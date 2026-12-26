@@ -52,8 +52,8 @@ export function dueReminderCopy(detail: string, detailedContent: boolean) {
   return {
     title: 'A gentle reminder',
     pushBody: detailedContent
-      ? `${detail} is due now.`
-      : 'Something in your Context plan is due now.',
+      ? `Get ready for “${detail}”.`
+      : 'A Context item is coming up.',
   }
 }
 

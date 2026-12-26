@@ -30,8 +30,8 @@ test('derives the recipient local date and time', () => {
 })
 
 test('keeps lock-screen copy private unless details are enabled', () => {
-  assert.equal(dueReminderCopy('Call the pharmacy', false).pushBody, 'Something in your Context plan is due now.')
-  assert.equal(dueReminderCopy('Call the pharmacy', true).pushBody, 'Call the pharmacy is due now.')
+  assert.equal(dueReminderCopy('Call the pharmacy', false).pushBody, 'A Context item is coming up.')
+  assert.equal(dueReminderCopy('Call the pharmacy', true).pushBody, 'Get ready for “Call the pharmacy”.')
 })
 
 test('uses a calendar title instead of its location as the due detail', () => {

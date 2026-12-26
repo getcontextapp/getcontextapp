@@ -18,9 +18,73 @@ export function getAppUrl() {
 }
 
 export const APP_URL = getAppUrl()
+export {
+  SMS_DOMAIN,
+  SMS_OPT_OUT_FOOTER,
+  SMS_UNKNOWN_NUMBER_REPLY,
+  SMS_CARE_PARTNER_LIMIT_REPLY,
+  SMS_HELP_REPLY,
+  SMS_STOP_REPLY,
+  SMS_START_REPLY,
+  SMS_EMPTY_REPLY,
+  dashboardLink,
+  reflectionLink,
+  itemLink,
+  isGsm7,
+  smsSegmentCount,
+  assertSingleGsm7Segment,
+  normalizeSmsTitle,
+  truncateSmsLabel,
+  quoteSmsItem,
+  formatSmsTime,
+  itemPhrase,
+  buildMorningPrompt,
+  buildPendingPlanReminderMessage,
+  buildTMinusReminderMessage,
+  buildDueReminderMessage,
+  buildContextRankNudgeMessage,
+  buildScheduledReminderSms,
+  buildCarePartnerReminderFallback,
+  buildResearchFollowupMessage,
+  buildPlanUpdateReply,
+  smsNoWaiting, smsNoCompleted, smsNoTasks, smsNoRepeating, smsAlreadyDone, smsMarkedDone, smsMovedBack,
+  smsDeleted, smsStoppedRepeating, smsKeptForLater, smsSetAside, smsActionError,
+  smsNothingDeleted, smsDeletePrompt, smsCancelled,
+  smsReflectionSaveError, smsInvalidMoveSelection, smsSafeUpdateError,
+  smsPendingChoice, smsCompletedChoice, smsDeleteChoice, smsDeleteConfirm, smsStopRepeatChoice,
+  smsKeepPossible, smsNothingMoved, smsMovedToTomorrow, smsReflectionSaved,
+  buildWelcomeMessage,
+  buildMorningFollowup,
+  buildCarePartnerNoResponse,
+  buildCarePartnerNoResponseAlert,
+  buildPlanSavedReply,
+  buildInboundAcknowledgement,
+  buildInternalPersonalDailySummaryMessage,
+  buildReentryMessage,
+  buildDailySummaryMessage,
+  buildPersonalDailySummaryMessage,
+  buildPersonalWeeklySummaryMessage,
+  buildCarePartnerWeeklySummaryMessage,
+  twiml,
+} from './sms-templates'
+export type { SmsPlanItem, TMinusSmsInput } from './sms-templates'
 
-export function dashboardLink(path: '/mci-user' | '/care-partner', source: 'sms_link' | 'direct' | 'home_screen' = 'sms_link') {
-  return `${APP_URL}${path}?source=${source}`
+export type SmsOptOutIntent = 'clear' | 'ambiguous' | null
+
+/**
+ * Twilio's keyword matcher is intentionally narrow. This catches clear
+ * sentence-form revocations without treating ordinary messages such as
+ * "I stopped by the shop" as an opt-out.
+ */
+export function detectSmsOptOutIntent(body: string): SmsOptOutIntent {
+  const value = body.trim().toLowerCase().replace(/[.!?,]+$/g, '').replace(/\s+/g, ' ')
+  if (!value) return null
+  if (/^(stop|stopall|unsubscribe|cancel|end|quit)$/.test(value)) return 'clear'
+  if (/^(please\s+)?(stop|unsubscribe|cancel|end|quit)(\s+please)?$/.test(value)) return 'clear'
+  if (/^(please\s+)?(stop|unsubscribe|cancel|end|quit)\s+(all|these|the|my)?\s*(texts?|messages?|sms|reminders?)$/.test(value)) return 'clear'
+  if (/\b(please\s+)?(stop\w*|unsubscribe|cancel)\b.*\b(texts?|messages?|sms|reminders?)\b/.test(value)) return 'clear'
+  if (/\b(stop\w*|unsubscribe|cancel|end|quit)\b/.test(value)) return 'ambiguous'
+  return null
 }
 
 export function normalizePhone(phone: string) {
@@ -110,57 +174,4 @@ export async function logSmsMessage(
 
     if (analyticsError) console.error('[SMS] Analytics log failed:', analyticsError.message)
   }
-}
-
-export function buildMorningPrompt(displayName: string) {
-  return [
-    `Good morning, ${displayName}. What are a few things you want to do today?`,
-    ``,
-    `You can reply here, or open Context: ${dashboardLink('/mci-user')}`,
-  ].join('\n')
-}
-
-export function buildWelcomeMessage(displayName: string, role: 'mci_user' | 'care_partner') {
-  if (role === 'care_partner') {
-    return [
-      `Welcome to Context, ${displayName}.`,
-      `This is the Context text number. We will send gentle household updates and daily summaries here.`,
-      `Your care partner dashboard: ${dashboardLink('/care-partner')}`,
-    ].join('\n\n')
-  }
-
-  return [
-    `Welcome to Context, ${displayName}. You can text this number naturally whenever you like.`,
-    `Try: "Walk, call Mary, dinner" to add today's plans.`,
-    `Text DONE to choose finished tasks, UNDO to reopen one, DELETE to remove one safely, STATUS to see what is waiting, or HELP for this guide.`,
-    `Your dashboard: ${dashboardLink('/mci-user')}`,
-  ].join('\n\n')
-}
-
-export function buildMorningFollowup(displayName: string) {
-  return [
-    `Just checking in, ${displayName}.`,
-    `If it helps, reply with one thing you want to do today, or open Context: ${dashboardLink('/mci-user')}`,
-  ].join('\n')
-}
-
-export function buildCarePartnerNoResponse(memberName: string) {
-  return [
-    `Context has not received today's plan from ${memberName} yet.`,
-    `You can check in when convenient or view Context: ${dashboardLink('/care-partner')}`,
-  ].join('\n')
-}
-
-export function buildPlanSavedReply(count: number) {
-  const itemText = count === 1 ? '1 item' : `${count} items`
-  return `I added ${itemText} to today's Context plan. Open it here: ${dashboardLink('/mci-user')}`
-}
-
-export function twiml(message: string) {
-  const escaped = message
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escaped}</Message></Response>`
 }
