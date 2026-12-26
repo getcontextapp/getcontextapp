@@ -1,0 +1,850 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "C1CP.dc.html": {
+   "h": 2209,
+   "is_interactive": true,
+   "title": "Care partner, his timezone (18, 24, rev)",
+   "w": 390,
+   "x": 2350,
+   "y": 0
+  },
+  "C1Calendar.dc.html": {
+   "h": 1572,
+   "is_interactive": true,
+   "title": "Calendar, week, two day bands (19, 32, rev)",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "C1Capture.dc.html": {
+   "h": 905,
+   "is_interactive": true,
+   "title": "Capture in your own words (8)",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "C1Confirm.dc.html": {
+   "h": 1371,
+   "is_interactive": true,
+   "title": "Check this, one sentence per plan (10, 39)",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "C1ConfirmEdit.dc.html": {
+   "h": 1124,
+   "is_interactive": true,
+   "title": "Change one thing (10, new)",
+   "w": 390,
+   "x": 3760,
+   "y": 0
+  },
+  "C1ConfirmUnsure.dc.html": {
+   "h": 1073,
+   "is_interactive": true,
+   "title": "When Context is unsure (10, new)",
+   "w": 390,
+   "x": 3290,
+   "y": 0
+  },
+  "C1Evening.dc.html": {
+   "h": 1913,
+   "is_interactive": true,
+   "title": "Before bed, tomorrow in bands (11, 32, rev)",
+   "w": 390,
+   "x": 8030,
+   "y": 0
+  },
+  "C1EveningHeavy.dc.html": {
+   "h": 2025,
+   "is_interactive": true,
+   "title": "Before bed, a fuller day, banded (11, 32, rev)",
+   "w": 390,
+   "x": 8500,
+   "y": 0
+  },
+  "C1Home.dc.html": {
+   "h": 3908,
+   "is_interactive": true,
+   "title": "Today, five bands, controls by type and time (1, 4, 5, 11, 13, 32, rev)",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "C1Important.dc.html": {
+   "h": 1020,
+   "is_interactive": true,
+   "title": "Important, a binary star (25, new)",
+   "w": 390,
+   "x": 4700,
+   "y": 0
+  },
+  "C1Invariant.dc.html": {
+   "h": 1638,
+   "title": "The invariant contract, order and controls (rev)",
+   "w": 900,
+   "x": 7050,
+   "y": 0
+  },
+  "C1More.dc.html": {
+   "h": 1102,
+   "is_interactive": true,
+   "title": "More options, a visible link (rev)",
+   "w": 390,
+   "x": 6110,
+   "y": 0
+  },
+  "C1Move.dc.html": {
+   "h": 1383,
+   "is_interactive": true,
+   "title": "Move, day then time (new)",
+   "w": 390,
+   "x": 6580,
+   "y": 0
+  },
+  "C1Recovery.dc.html": {
+   "h": 891,
+   "is_interactive": true,
+   "title": "Help remembering (12)",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "C1Solo.dc.html": {
+   "h": 2538,
+   "is_interactive": true,
+   "title": "Solo account, same sections (18, rev)",
+   "w": 390,
+   "x": 2820,
+   "y": 0
+  },
+  "C1TodayComplete.dc.html": {
+   "h": 1720,
+   "is_interactive": true,
+   "title": "Today is complete (1, new)",
+   "w": 390,
+   "x": 5640,
+   "y": 0
+  },
+  "C1TodayQuiet.dc.html": {
+   "h": 1843,
+   "is_interactive": true,
+   "title": "Today, quiet, empty states (1, rev)",
+   "w": 390,
+   "x": 5170,
+   "y": 0
+  },
+  "C1Yesterday.dc.html": {
+   "h": 1537,
+   "is_interactive": true,
+   "title": "Nothing disappears, in its band (1, rev)",
+   "w": 390,
+   "x": 4230,
+   "y": 0
+  },
+  "C2CP.dc.html": {
+   "h": 2011,
+   "is_interactive": true,
+   "title": "Care partner, nudging, banded (14, rev)",
+   "w": 390,
+   "x": 2820,
+   "y": 4568
+  },
+  "C2CPJournal.dc.html": {
+   "h": 1334,
+   "is_interactive": true,
+   "title": "Care partner journal (21, new)",
+   "w": 390,
+   "x": 6580,
+   "y": 4568
+  },
+  "C2Calendar.dc.html": {
+   "h": 1910,
+   "is_interactive": true,
+   "title": "Calendar, month, two day bands (19, 20, 32, rev)",
+   "w": 390,
+   "x": 470,
+   "y": 4568
+  },
+  "C2CalendarWrite.dc.html": {
+   "h": 1115,
+   "is_interactive": true,
+   "title": "Add to your calendar (19, new)",
+   "w": 390,
+   "x": 4230,
+   "y": 4568
+  },
+  "C2DayView.dc.html": {
+   "h": 1475,
+   "is_interactive": true,
+   "title": "A day, still waiting and marked (19, rev)",
+   "w": 390,
+   "x": 5640,
+   "y": 4568
+  },
+  "C2Home.dc.html": {
+   "h": 3381,
+   "is_interactive": true,
+   "title": "Today, five bands plus coordination (2, 3, 25, rev)",
+   "w": 390,
+   "x": 0,
+   "y": 4568
+  },
+  "C2Journal.dc.html": {
+   "h": 1137,
+   "is_interactive": true,
+   "title": "Journal, any time of day (9, 32, new)",
+   "w": 390,
+   "x": 4700,
+   "y": 4568
+  },
+  "C2JournalHistory.dc.html": {
+   "h": 1262,
+   "is_interactive": true,
+   "title": "Patterns over time (31, 32, new)",
+   "w": 390,
+   "x": 5170,
+   "y": 4568
+  },
+  "C2Medication.dc.html": {
+   "h": 876,
+   "is_interactive": true,
+   "title": "Medicine record (23, rev)",
+   "w": 390,
+   "x": 940,
+   "y": 4568
+  },
+  "C2NoteToReminder.dc.html": {
+   "h": 1302,
+   "is_interactive": true,
+   "title": "One note, several reminders (9, 39, new)",
+   "w": 390,
+   "x": 7050,
+   "y": 4568
+  },
+  "C2Notes.dc.html": {
+   "h": 1070,
+   "is_interactive": true,
+   "title": "Notes and journal, two kinds (9, new)",
+   "w": 390,
+   "x": 1880,
+   "y": 4568
+  },
+  "C2Notifications.dc.html": {
+   "h": 1495,
+   "is_interactive": true,
+   "title": "Reminders and quiet times (6, 7, 16, 33)",
+   "w": 390,
+   "x": 2350,
+   "y": 4568
+  },
+  "C2NudgeSent.dc.html": {
+   "h": 643,
+   "is_interactive": true,
+   "title": "Nudge sent and status (2, 14)",
+   "w": 390,
+   "x": 3760,
+   "y": 4568
+  },
+  "C2NudgeSheet.dc.html": {
+   "h": 956,
+   "is_interactive": true,
+   "title": "Nudge confirmation (14)",
+   "w": 390,
+   "x": 3290,
+   "y": 4568
+  },
+  "C2TaskDetail.dc.html": {
+   "h": 876,
+   "title": "Task detail, private or shared (15, 24, rev)",
+   "w": 390,
+   "x": 1410,
+   "y": 4568
+  },
+  "C2Trip.dc.html": {
+   "h": 799,
+   "is_interactive": true,
+   "title": "One trip, many stops (20, new)",
+   "w": 390,
+   "x": 6110,
+   "y": 4568
+  },
+  "C3Agent.dc.html": {
+   "h": 863,
+   "is_interactive": true,
+   "title": "Ask Context (38)",
+   "w": 390,
+   "x": 470,
+   "y": 8609
+  },
+  "C3Arrival.dc.html": {
+   "h": 1295,
+   "is_interactive": true,
+   "title": "Arrival card with what you need (35, new)",
+   "w": 390,
+   "x": 2820,
+   "y": 8609
+  },
+  "C3Calm.dc.html": {
+   "h": 871,
+   "is_interactive": true,
+   "title": "Calm mode (36)",
+   "w": 390,
+   "x": 1410,
+   "y": 8609
+  },
+  "C3Clinical.dc.html": {
+   "h": 1213,
+   "title": "Share with a clinician (44)",
+   "w": 390,
+   "x": 2350,
+   "y": 8609
+  },
+  "C3Escalation.dc.html": {
+   "h": 1208,
+   "title": "Escalation steps (22, 43)",
+   "w": 390,
+   "x": 1880,
+   "y": 8609
+  },
+  "C3HelpNow.dc.html": {
+   "h": 851,
+   "is_interactive": true,
+   "title": "I need help now (new)",
+   "w": 390,
+   "x": 3290,
+   "y": 8609
+  },
+  "C3Home.dc.html": {
+   "h": 2823,
+   "is_interactive": true,
+   "title": "Today with suggestions, banded (35, 38, 40, rev)",
+   "w": 390,
+   "x": 0,
+   "y": 8609
+  },
+  "C3Passive.dc.html": {
+   "h": 776,
+   "is_interactive": true,
+   "title": "Passive completion check (40, 41)",
+   "w": 390,
+   "x": 940,
+   "y": 8609
+  },
+  "C4Accessibility.dc.html": {
+   "h": 1300,
+   "is_interactive": true,
+   "title": "Seeing and hearing (new)",
+   "w": 390,
+   "x": 10340,
+   "y": 12092
+  },
+  "C4AssistTime.dc.html": {
+   "h": 1446,
+   "is_interactive": true,
+   "title": "Assist time (20, new)",
+   "w": 390,
+   "x": 11280,
+   "y": 12092
+  },
+  "C4Assistant.dc.html": {
+   "h": 1393,
+   "is_interactive": true,
+   "title": "Siri and Gemini (48, new)",
+   "w": 390,
+   "x": 7050,
+   "y": 12092
+  },
+  "C4CPComms.dc.html": {
+   "h": 909,
+   "is_interactive": true,
+   "title": "Care partner messages (21)",
+   "w": 390,
+   "x": 5170,
+   "y": 12092
+  },
+  "C4Completed.dc.html": {
+   "h": 1045,
+   "is_interactive": true,
+   "title": "Completed and undo, in its band (13, rev)",
+   "w": 390,
+   "x": 470,
+   "y": 12092
+  },
+  "C4Connected.dc.html": {
+   "h": 1486,
+   "title": "Connected things (42, 45, 46, 48)",
+   "w": 390,
+   "x": 6110,
+   "y": 12092
+  },
+  "C4Data.dc.html": {
+   "h": 1255,
+   "is_interactive": true,
+   "title": "Export and delete (new)",
+   "w": 390,
+   "x": 9400,
+   "y": 12092
+  },
+  "C4Delivery.dc.html": {
+   "h": 1135,
+   "is_interactive": true,
+   "title": "Cross device delivery (34)",
+   "w": 390,
+   "x": 4230,
+   "y": 12092
+  },
+  "C4Devices.dc.html": {
+   "h": 1204,
+   "is_interactive": true,
+   "title": "Notebook devices (28)",
+   "w": 390,
+   "x": 1880,
+   "y": 12092
+  },
+  "C4HomeDevices.dc.html": {
+   "h": 1188,
+   "is_interactive": true,
+   "title": "Home devices (48, new)",
+   "w": 390,
+   "x": 7520,
+   "y": 12092
+  },
+  "C4LocationPermission.dc.html": {
+   "h": 1289,
+   "is_interactive": true,
+   "title": "Location permission (35, new)",
+   "w": 390,
+   "x": 7990,
+   "y": 12092
+  },
+  "C4Model.dc.html": {
+   "h": 1363,
+   "title": "Noticing change over time (47)",
+   "w": 390,
+   "x": 6580,
+   "y": 12092
+  },
+  "C4MultiParticipant.dc.html": {
+   "h": 1013,
+   "is_interactive": true,
+   "title": "Two participants, one care partner (new)",
+   "w": 390,
+   "x": 10810,
+   "y": 12092
+  },
+  "C4Offline.dc.html": {
+   "h": 1463,
+   "is_interactive": true,
+   "title": "Offline (new)",
+   "w": 390,
+   "x": 8460,
+   "y": 12092
+  },
+  "C4Onboarding.dc.html": {
+   "h": 980,
+   "is_interactive": true,
+   "title": "Getting started (17)",
+   "w": 390,
+   "x": 0,
+   "y": 12092
+  },
+  "C4Patterns.dc.html": {
+   "h": 1137,
+   "is_interactive": true,
+   "title": "Recurring patterns (30)",
+   "w": 390,
+   "x": 3290,
+   "y": 12092
+  },
+  "C4PhotoCapture.dc.html": {
+   "h": 857,
+   "is_interactive": true,
+   "title": "Photo capture (27)",
+   "w": 390,
+   "x": 940,
+   "y": 12092
+  },
+  "C4PhotoConfirm.dc.html": {
+   "h": 1027,
+   "is_interactive": true,
+   "title": "Photo to tasks (27, 39)",
+   "w": 390,
+   "x": 1410,
+   "y": 12092
+  },
+  "C4Print.dc.html": {
+   "h": 917,
+   "is_interactive": true,
+   "title": "Print today (29)",
+   "w": 390,
+   "x": 2820,
+   "y": 12092
+  },
+  "C4Records.dc.html": {
+   "h": 969,
+   "is_interactive": true,
+   "title": "Expanded task record (26, rev)",
+   "w": 390,
+   "x": 2350,
+   "y": 12092
+  },
+  "C4Recovery.dc.html": {
+   "h": 1022,
+   "is_interactive": true,
+   "title": "New phone and recovery (new)",
+   "w": 390,
+   "x": 8930,
+   "y": 12092
+  },
+  "C4Research.dc.html": {
+   "h": 1211,
+   "is_interactive": true,
+   "title": "Research mode (new)",
+   "w": 390,
+   "x": 9870,
+   "y": 12092
+  },
+  "C4Scheduling.dc.html": {
+   "h": 1158,
+   "is_interactive": true,
+   "title": "Shared scheduling (20)",
+   "w": 390,
+   "x": 4700,
+   "y": 12092
+  },
+  "C4Takeover.dc.html": {
+   "h": 1264,
+   "is_interactive": true,
+   "title": "Care partner transition (37)",
+   "w": 390,
+   "x": 5640,
+   "y": 12092
+  },
+  "C4Trackers.dc.html": {
+   "h": 1076,
+   "is_interactive": true,
+   "title": "Trackers (31)",
+   "w": 390,
+   "x": 3760,
+   "y": 12092
+  },
+  "C5Failure.dc.html": {
+   "h": 1061,
+   "is_interactive": true,
+   "title": "When Context does not understand (new)",
+   "w": 390,
+   "x": 2350,
+   "y": 14238
+  },
+  "C5Listening.dc.html": {
+   "h": 712,
+   "is_interactive": true,
+   "title": "Listening (new)",
+   "w": 390,
+   "x": 940,
+   "y": 14238
+  },
+  "C5Resolve.dc.html": {
+   "h": 949,
+   "is_interactive": true,
+   "title": "Voice in, structure out (new)",
+   "w": 390,
+   "x": 1410,
+   "y": 14238
+  },
+  "C5Scoped.dc.html": {
+   "h": 806,
+   "is_interactive": true,
+   "title": "The mic follows the screen (rev)",
+   "w": 390,
+   "x": 1880,
+   "y": 14238
+  },
+  "C5Setting.dc.html": {
+   "h": 777,
+   "is_interactive": true,
+   "title": "Opening screen setting (new)",
+   "w": 390,
+   "x": 2820,
+   "y": 14238
+  },
+  "C5Test.dc.html": {
+   "h": 1166,
+   "title": "Landing screen test plan (new)",
+   "w": 900,
+   "x": 3290,
+   "y": 14238
+  },
+  "C5Today.dc.html": {
+   "h": 2473,
+   "is_interactive": true,
+   "title": "Arm A. Today with a mic, banded (rev)",
+   "w": 390,
+   "x": 0,
+   "y": 14238
+  },
+  "C5VoiceLanding.dc.html": {
+   "h": 860,
+   "is_interactive": true,
+   "title": "Arm B. Voice first landing (new)",
+   "w": 390,
+   "x": 470,
+   "y": 14238
+  },
+  "C6Button.dc.html": {
+   "h": 1350,
+   "is_interactive": true,
+   "title": "What the button does (new)",
+   "w": 390,
+   "x": 2390,
+   "y": 17371
+  },
+  "C6Captures.dc.html": {
+   "h": 1643,
+   "is_interactive": true,
+   "title": "Captures waiting (new)",
+   "w": 390,
+   "x": 1450,
+   "y": 17371
+  },
+  "C6Device.dc.html": {
+   "h": 1167,
+   "title": "The Context button (new)",
+   "w": 900,
+   "x": 0,
+   "y": 17371
+  },
+  "C6DeviceCare.dc.html": {
+   "h": 1488,
+   "is_interactive": true,
+   "title": "Battery and finding it (new)",
+   "w": 390,
+   "x": 1920,
+   "y": 17371
+  },
+  "C6Pairing.dc.html": {
+   "h": 1113,
+   "is_interactive": true,
+   "title": "Pairing (new)",
+   "w": 390,
+   "x": 980,
+   "y": 17371
+  },
+  "C1Card.dc.html": {
+   "h": 1675,
+   "is_interactive": true,
+   "title": "Card anatomy, the type scale (new)",
+   "w": 1180,
+   "x": 9350,
+   "y": 0
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-09-20T02:17:45Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "n0": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "Everything here already has a place in the current build. One chronological Today in five bands, always in the same order: In progress, Needs attention, Upcoming, Later today, Completed today. The first two are drawn only when something is in that state. A card's controls are a pure function of its type and whether its time has passed: a task always shows Done, In progress, Move and More options; an appointment before its time shows no outcome buttons at all; an appointment after its time asks Did this happen, Yes or No. Every mark is stored in Context and never written back to a linked calendar.",
+   "w": 1860,
+   "x": 0,
+   "y": -170
+  },
+  "n1": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "Additions are coordination, not new surfaces. The same five bands as Row 1, with a conflict advisory that offers to move a Context reminder and says plainly it cannot touch Google. Medicine as a record, never a dose checker. CP nudging is one tap, one task, an explicit confirmation, a capped daily count, and it stops the moment the participant answers.",
+   "w": 1860,
+   "x": 0,
+   "y": 4398
+  },
+  "n2": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "Nothing here is committed. Each screen states what it would need before it could be built. The rule that holds across all of them: a passive signal, an agent, or a location can ask, but only the person decides. Escalation and clinical sharing are off by default and require consent design before prototyping.",
+   "w": 1860,
+   "x": 0,
+   "y": 8439
+  },
+  "n3": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "The remaining backlog items, placed inside Today, Calendar, Notes and Settings rather than given icons of their own. Capture inputs (photo, OCR, notebook devices) all land on the same confirm screen as typing, so there is one thing to learn. Every board title carries its backlog numbers, and all 48 items are now accounted for.",
+   "w": 1860,
+   "x": 0,
+   "y": 11922
+  },
+  "n4": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "Not for now. This needs users, data and a test before it is built. The recommendation is Arm A: Today opens, and the microphone floats above four tabs as the loudest action in the app. The mic is an action, never a fifth tab, and its scope is whatever is on screen. Anything said comes back as something visible to check and undo. Arm B exists to be tested against, not to be shipped.",
+   "w": 1860,
+   "x": 0,
+   "y": 14068
+  },
+  "n5": {
+   "color": "gray",
+   "maxH": 130,
+   "text": "A one button wearable for the thought that arrives while the phone is in another room. Press, speak, let go. What it captures lands in Context and waits to be checked, exactly like typing, voice and photos. The software is five screens, not one: captures waiting, review, a failure path, battery and finding it, and what the button does. The app must stay complete for everyone who never buys one.",
+   "w": 1860,
+   "x": 0,
+   "y": 17201
+  },
+  "r0": {
+   "kind": "title1",
+   "maxW": 8000,
+   "text": "Stage 1. Urgent: the core loop",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "r1": {
+   "kind": "title1",
+   "maxW": 7440,
+   "text": "Stage 2. Urgent plus Next: coordination",
+   "w": 240,
+   "x": 0,
+   "y": 4268
+  },
+  "r2": {
+   "kind": "title1",
+   "maxW": 3680,
+   "text": "Stage 3. Later: strategic hypotheses",
+   "w": 240,
+   "x": 0,
+   "y": 8309
+  },
+  "r3": {
+   "kind": "title1",
+   "maxW": 8000,
+   "text": "Row 4. The rest of the backlog, each in a surface it belongs to",
+   "w": 240,
+   "x": 0,
+   "y": 11792
+  },
+  "r4": {
+   "kind": "title1",
+   "maxW": 4190,
+   "text": "Row 5. Later. One voice, one day, one place to look",
+   "w": 240,
+   "x": 0,
+   "y": 13938
+  },
+  "r5": {
+   "kind": "title1",
+   "maxW": 2780,
+   "text": "Row 6. Hardware capture, after adoption",
+   "w": 240,
+   "x": 0,
+   "y": 17071
+  },
+  "t0": {
+   "kind": "title1",
+   "maxW": 6970,
+   "text": "Context. The whole backlog, in one navigation model.",
+   "w": 240,
+   "x": 0,
+   "y": -420
+  }
+ },
+ "order": [
+  "C1Home.dc.html",
+  "C1Capture.dc.html",
+  "C1Confirm.dc.html",
+  "C1Recovery.dc.html",
+  "C1Calendar.dc.html",
+  "C1CP.dc.html",
+  "C1Solo.dc.html",
+  "C2Home.dc.html",
+  "C2Calendar.dc.html",
+  "C2Medication.dc.html",
+  "C2TaskDetail.dc.html",
+  "C2Notes.dc.html",
+  "C2Notifications.dc.html",
+  "C2CP.dc.html",
+  "C2NudgeSheet.dc.html",
+  "C2NudgeSent.dc.html",
+  "C3Home.dc.html",
+  "C3Agent.dc.html",
+  "C3Passive.dc.html",
+  "C3Calm.dc.html",
+  "C3Escalation.dc.html",
+  "C3Clinical.dc.html",
+  "C4Onboarding.dc.html",
+  "C4Completed.dc.html",
+  "C4PhotoCapture.dc.html",
+  "C4PhotoConfirm.dc.html",
+  "C4Devices.dc.html",
+  "C4Records.dc.html",
+  "C4Print.dc.html",
+  "C4Patterns.dc.html",
+  "C4Trackers.dc.html",
+  "C4Delivery.dc.html",
+  "C4Scheduling.dc.html",
+  "C4CPComms.dc.html",
+  "C4Takeover.dc.html",
+  "C4Connected.dc.html",
+  "C4Model.dc.html",
+  "C5Today.dc.html",
+  "C5VoiceLanding.dc.html",
+  "C5Listening.dc.html",
+  "C5Resolve.dc.html",
+  "C5Scoped.dc.html",
+  "C5Failure.dc.html",
+  "C5Setting.dc.html",
+  "C5Test.dc.html",
+  "C2CalendarWrite.dc.html",
+  "C3Arrival.dc.html",
+  "C3HelpNow.dc.html",
+  "C4Assistant.dc.html",
+  "C4HomeDevices.dc.html",
+  "C4LocationPermission.dc.html",
+  "C4Offline.dc.html",
+  "C4Recovery.dc.html",
+  "C4Data.dc.html",
+  "C4Research.dc.html",
+  "C4Accessibility.dc.html",
+  "C4MultiParticipant.dc.html",
+  "C6Device.dc.html",
+  "C6Pairing.dc.html",
+  "C6Captures.dc.html",
+  "C6DeviceCare.dc.html",
+  "C6Button.dc.html",
+  "C1ConfirmUnsure.dc.html",
+  "C1ConfirmEdit.dc.html",
+  "C1Yesterday.dc.html",
+  "C1Important.dc.html",
+  "C2Journal.dc.html",
+  "C2JournalHistory.dc.html",
+  "C2DayView.dc.html",
+  "C2Trip.dc.html",
+  "C2CPJournal.dc.html",
+  "C4AssistTime.dc.html",
+  "C2NoteToReminder.dc.html",
+  "C1TodayQuiet.dc.html",
+  "C1TodayComplete.dc.html",
+  "C1More.dc.html",
+  "C1Move.dc.html",
+  "C1Card.dc.html",
+  "C1Invariant.dc.html",
+  "C1Evening.dc.html",
+  "C1EveningHeavy.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "page-1",
+   "name": "Context Page 1"
+  }
+ ],
+ "title": "Context progressive concepts"
+}
