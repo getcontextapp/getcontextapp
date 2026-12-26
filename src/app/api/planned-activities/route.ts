@@ -108,7 +108,7 @@ export async function PATCH(request: NextRequest) {
 
   const body: {
     id?: string
-    action?: 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'remove_today' | 'stop_repeating' | 'move' | 'update'
+    action?: 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'remove_today' | 'stop_repeating' | 'move' | 'update' | 'in_progress' | 'stop_in_progress'
     planned_for?: string
     note?: string
     expected_period?: ExpectedPeriod
@@ -386,6 +386,7 @@ export async function PATCH(request: NextRequest) {
       .from('planned_activities')
       .update({
         status: 'planned',
+        mark_state: null,
         confirmed_activity_log_id: null,
         confirmed_at: null,
         updated_at: new Date().toISOString(),
@@ -419,15 +420,33 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ plannedActivity: updated, activity: null, deleted_activity_id: confirmedActivityLogId })
   }
 
+  if (body.action === 'in_progress' || body.action === 'stop_in_progress') {
+    const nextMark = body.action === 'in_progress' ? 'in_progress' : null
+    const { data: updated, error } = await supabase
+      .from('planned_activities')
+      .update({
+        mark_state: nextMark,
+        marked_at: nextMark ? new Date().toISOString() : null,
+        started_at: nextMark ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', plannedActivity.id)
+      .select()
+      .single()
+    if (error || !updated) return NextResponse.json({ error: error?.message ?? 'Could not update this task.' }, { status: 500 })
+    return NextResponse.json({ plannedActivity: updated, activity: null })
+  }
+
   if (body.action !== 'confirm') {
     if (body.action === 'not_now' && plannedActivity.status === 'confirmed') {
       return NextResponse.json({ plannedActivity, activity: null })
     }
     const { data: updated, error } = await supabase
       .from('planned_activities')
-      .update({
-        status: body.action,
-        updated_at: new Date().toISOString(),
+    .update({
+      status: body.action,
+      mark_state: body.action === 'not_now' ? 'deferred' : null,
+      updated_at: new Date().toISOString(),
       })
       .eq('id', plannedActivity.id)
       .select()
@@ -469,6 +488,7 @@ export async function PATCH(request: NextRequest) {
     .from('planned_activities')
     .update({
       status: 'confirmed',
+      mark_state: 'done',
       confirmed_at: confirmedAt,
       updated_at: confirmedAt,
     })
@@ -530,6 +550,7 @@ export async function PATCH(request: NextRequest) {
     .from('planned_activities')
     .update({
       status: 'confirmed',
+      mark_state: 'done',
       confirmed_activity_log_id: activity.id,
       confirmed_at: confirmedAt,
       updated_at: new Date().toISOString(),

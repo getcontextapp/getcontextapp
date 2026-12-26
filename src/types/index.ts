@@ -13,6 +13,9 @@ export interface Profile {
   daily_summary_time: string     // HH:MM in user local time, e.g. "20:00"
   timezone: string               // IANA tz string
   care_partner_calendar_management?: boolean
+  support_level?: 'light' | 'standard' | 'high'
+  support_level_accepted_by_person?: boolean
+  support_level_accepted_by_care_partner?: boolean
   created_at: string
 }
 
@@ -73,9 +76,14 @@ export interface PlannedActivity {
   external_event_id?: string | null
   sync_direction?: 'read' | 'read_write'
   link_decision?: 'linked' | 'separate' | null
-  mark_state?: 'done' | 'attended' | 'deferred' | null
+  mark_state?: 'done' | 'attended' | 'did_not_attend' | 'deferred' | 'in_progress' | null
+  started_at?: string | null
   marked_at?: string | null
   reminder_owner?: 'context' | 'external' | null
+  medication_packaging?: 'dose_pack' | 'pillbox' | 'none' | null
+  medication_high_risk?: boolean
+  notification_push_history?: string[]
+  notification_save_confirmation_consumed?: boolean
   created_at: string
   updated_at: string
 }
@@ -146,6 +154,7 @@ export type SmsPurpose =
   | 'care_partner_no_response'
   | 'pending_reminder'
   | 'due_reminder'
+  | 'calendar_reminder'
   | 'daily_summary'
   | 'reflection_prompt'
   | 'inbound_reflection'
@@ -206,9 +215,10 @@ export interface CalendarEvent {
   synced_at: string
   created_at: string
   updated_at: string
-  mark_state?: 'attended' | 'deferred' | null
+  mark_state?: 'attended' | 'did_not_attend' | 'deferred' | null
   marked_at?: string | null
   follow_up_at?: string | null
+  reminder_offset_minutes?: 15 | 30 | 60 | 120 | 1440 | null
 }
 
 // ─── API Payloads ─────────────────────────────────────────────────────────────

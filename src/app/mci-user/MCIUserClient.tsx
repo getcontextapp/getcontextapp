@@ -4,9 +4,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import { trackClientEvent } from '@/lib/client-analytics'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
-import { suppressNearbyDuplicateActivities } from '@/lib/activity-display'
 import { ACTIVITY_TILES } from '@/types'
-import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, Reflection } from '@/types'
+import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, Reflection, CalendarEvent } from '@/types'
 import HouseholdCode from '@/components/mci/HouseholdCode'
 import ReminderSettings from '@/components/mci/ReminderSettings'
 import NaturalLanguagePlanComposer from '@/components/mci/NaturalLanguagePlanComposer'
@@ -19,8 +18,10 @@ import { buildRecoveryAnswerText } from '@/lib/recovery-copy'
 import { isPlanForDisplayedDate } from '@/lib/calendar-plan'
 import type { ContinuityCard, RecoveryIntent, RecoverySession, ScoredCandidate } from '@/lib/context-rank'
 import type { CalendarDashboardData } from '@/lib/calendar-sync'
-import ActionPair from '@/components/today/ActionPair'
 import FeatureDiscoveryCard from '@/components/mci/FeatureDiscoveryCard'
+import MobileFooter, { CalendarIcon } from '@/components/mci/MobileFooter'
+import TodayCard from '@/components/today/TodayCard'
+import { todayItemDomId } from '@/lib/today-view'
 
 interface Props {
   profile: Profile
@@ -34,6 +35,7 @@ interface Props {
   dashboardSource: 'sms_link' | 'direct' | 'home_screen'
   initialNotificationTaskId: string | null
   initialNotificationEventId: string | null
+  initialNotificationCalendarEventId: string | null
   unifiedTodayEnabled?: boolean
   featureDiscoveryEnabled?: boolean
 }
@@ -65,29 +67,18 @@ const MORE_RECOVERY_INTENTS: Array<{ intent: RecoveryIntent; label: string }> = 
 ]
 
 const VISIBLE_PLAN_STATUSES = new Set(['planned', 'not_now', 'confirmed'])
-type PlanAction = 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'remove_today' | 'stop_repeating'
+type PlanAction = 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'remove_today' | 'stop_repeating' | 'in_progress' | 'stop_in_progress'
 type TaskRemovalAction = 'remove_today' | 'stop_repeating' | 'delete'
 
-function formatReminderTiming(task: PlannedActivity) {
-  if (task.reminder_window_start && task.reminder_window_end) {
-    const format = (value: string) => {
-      const [hour, minute] = value.split(':').map(Number)
-      return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-    }
-    return `${format(task.reminder_window_start)}–${format(task.reminder_window_end)}`
-  }
-  return formatTaskTiming(task.expected_time, task.expected_period)
-}
-
-export default function MCIUserClient({ profile, initialActivities, initialPlannedActivities, initialTimelineEvents, initialReflection, carePartner, household, calendar, dashboardSource, initialNotificationTaskId, initialNotificationEventId, unifiedTodayEnabled = false, featureDiscoveryEnabled = false }: Props) {
+export default function MCIUserClient({ profile, initialActivities, initialPlannedActivities, initialTimelineEvents, initialReflection, carePartner, household, calendar, dashboardSource, initialNotificationTaskId, initialNotificationEventId, initialNotificationCalendarEventId, unifiedTodayEnabled = false, featureDiscoveryEnabled = false }: Props) {
   const [supabase] = useState(createClient)
 
-  const [activities, setActivities] = useState<ActivityLog[]>(initialActivities)
+  const [, setActivities] = useState<ActivityLog[]>(initialActivities)
   const [plannedActivities, setPlannedActivities] = useState<PlannedActivity[]>(initialPlannedActivities)
-  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>(initialTimelineEvents)
+  const [, setTimelineEvents] = useState<TimelineEvent[]>(initialTimelineEvents)
   const [calendarConnection, setCalendarConnection] = useState(calendar.connection)
   const [calendarEvents, setCalendarEvents] = useState(calendar.events)
-  const [showSettings, setShowSettings] = useState(false)
+  const [showSettings, setShowSettings] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('settings') === '1')
   const [discoveryReset, setDiscoveryReset] = useState(0)
   const [showHousehold, setShowHousehold] = useState(false)
   const [deleteCandidate, setDeleteCandidate] = useState<{ task: PlannedActivity; action: TaskRemovalAction } | null>(null)
@@ -110,12 +101,14 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
   const [recoveryFeedbackSaving, setRecoveryFeedbackSaving] = useState(false)
   const [recoveryCorrection, setRecoveryCorrection] = useState('')
   const [recoveryCorrectionFor, setRecoveryCorrectionFor] = useState<string | null>(null)
-  const [notificationTaskId, setNotificationTaskId] = useState<string | null>(initialNotificationTaskId)
-  const [notificationEventId, setNotificationEventId] = useState<string | null>(initialNotificationEventId)
-  const [notificationActionSaving, setNotificationActionSaving] = useState(false)
-  const [notificationActionError, setNotificationActionError] = useState<string | null>(null)
+  const notificationTaskId = initialNotificationTaskId
+  const notificationEventId = initialNotificationEventId
+  const notificationCalendarEventId = initialNotificationCalendarEventId
   const [appointmentSavingIds, setAppointmentSavingIds] = useState<string[]>([])
   const [appointmentError, setAppointmentError] = useState<string | null>(null)
+  const [appointmentActionId, setAppointmentActionId] = useState<string | null>(null)
+  const [recentlyHiddenAppointment, setRecentlyHiddenAppointment] = useState<CalendarEvent | null>(null)
+  const [planError, setPlanError] = useState<string | null>(null)
   const [completedOpen, setCompletedOpen] = useState(false)
 
   const localHour = Number(clockNow.toLocaleString('en-US', {
@@ -149,6 +142,11 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
   const tomorrowKey = addDaysToKey(todayKey, 1)
 
   const scheduleContextCardRefresh = useCallback(() => {}, [])
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('settings') !== '1') return
+    window.history.replaceState({}, '', '/mci-user')
+  }, [])
 
   const refreshDashboardData = useCallback(async () => {
     const todayRange = getUtcRangeForLocalDay(new Date(), profile.timezone)
@@ -397,6 +395,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
     action: PlanAction,
     notification?: { source: 'notification_action'; eventId: string | null },
   ) => {
+    setPlanError(null)
     if (action === 'confirm') {
       if (confirmingPlanIds.includes(plannedActivity.id)) return false
       setConfirmingPlanIds(current => [...current, plannedActivity.id])
@@ -416,11 +415,14 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
       })
     } catch {
       setConfirmingPlanIds(current => current.filter(id => id !== plannedActivity.id))
+      setPlanError('Context could not update that task. Please try again.')
       return false
     }
 
     if (!res.ok) {
       setConfirmingPlanIds(current => current.filter(id => id !== plannedActivity.id))
+      const detail = await res.json().catch(() => null) as { error?: string } | null
+      setPlanError(detail?.error ? `Context could not update that task: ${detail.error}` : 'Context could not update that task. Please try again.')
       return false
     }
 
@@ -466,38 +468,37 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
   }, [confirmingPlanIds, scheduleContextCardRefresh])
 
   useEffect(() => {
-    if (!notificationTaskId) return
-    window.history.replaceState({}, '', window.location.pathname)
-  }, [notificationTaskId])
-
-  const notificationTask = notificationTaskId
-    ? plannedActivities.find(item => item.id === notificationTaskId) ?? null
-    : null
-
-  async function handleNotificationTaskAction(action: 'confirm' | 'not_now') {
-    if (!notificationTask || notificationActionSaving) return
-    setNotificationActionSaving(true)
-    setNotificationActionError(null)
-    const success = await handlePlanAction(notificationTask, action, {
-      source: 'notification_action',
-      eventId: notificationEventId,
-    })
-    if (!success) {
-      setNotificationActionError('That did not save. Please try again.')
-      setNotificationActionSaving(false)
-      return
+    if (!notificationTaskId && !notificationCalendarEventId && !notificationEventId) return
+    const targetId = notificationTaskId
+      ? todayItemDomId('task', notificationTaskId)
+      : notificationCalendarEventId
+        ? todayItemDomId('appointment', notificationCalendarEventId)
+        : null
+    let cancelled = false
+    let attempts = 0
+    const focusTarget = () => {
+      if (cancelled) return
+      const target = targetId ? document.getElementById(targetId) : null
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        target.setAttribute('data-notification-target', 'true')
+        window.setTimeout(() => target.removeAttribute('data-notification-target'), 2400)
+        return
+      }
+      if (attempts++ < 10) window.setTimeout(focusTarget, 100)
+      else document.getElementById('todays-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+    window.requestAnimationFrame(focusTarget)
     if (notificationEventId) {
-      await fetch('/api/notifications', {
+      void fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'mark_read', eventId: notificationEventId }),
       }).catch(() => undefined)
     }
-    setNotificationActionSaving(false)
-    setNotificationTaskId(null)
-    setNotificationEventId(null)
-  }
+    window.history.replaceState({}, '', window.location.pathname)
+    return () => { cancelled = true }
+  }, [notificationTaskId, notificationCalendarEventId, notificationEventId, unifiedTodayEnabled, plannedActivities.length])
 
   async function movePlanToDate(task: PlannedActivity, plannedFor: string) {
     setMoveError(null)
@@ -545,10 +546,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
     window.location.href = '/auth/login'
   }
 
-  const todayActivities = activities
-    .filter(activity => getLocalDateKey(new Date(activity.occurred_at), profile.timezone) === todayKey)
   const todayPlannedActivities = plannedActivities.filter(item => item.planned_for === todayKey)
-  const displayActivities = suppressNearbyDuplicateActivities(todayActivities, todayPlannedActivities)
 
   const sortedPlannedActivities = [...todayPlannedActivities].sort((a, b) => {
     const periodDiff = (PERIOD_ORDER[a.expected_period] ?? 9) - (PERIOD_ORDER[b.expected_period] ?? 9)
@@ -569,24 +567,13 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
     .filter(event => !event.hidden_at && getLocalDateKey(new Date(event.starts_at), profile.timezone) === todayKey)
     .sort((left, right) => Date.parse(left.starts_at) - Date.parse(right.starts_at))
   const linkedEventIds = new Set(visiblePlannedActivities.flatMap(item => item.external_event_id ? [item.external_event_id] : []))
-  const agendaItems = [
-    ...todayCalendarEvents
-      .filter(event => !linkedEventIds.has(event.id))
-      .map(event => ({ kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at) })),
-    ...visiblePlannedActivities.map(task => ({ kind: 'task' as const, task, time: task.expected_time ? Date.parse(`${task.planned_for}T${task.expected_time}:00`) : null })),
-  ].sort((left, right) => {
-    if (left.time === null && right.time !== null) return 1
-    if (left.time !== null && right.time === null) return -1
-    if (left.time !== null && right.time !== null) return left.time - right.time
-    return 0
-  })
   const carePartnerFirstName = carePartner?.display_name?.trim().split(/\s+/)[0] || 'care partner'
 
   function recoveryIntentTitle(intent: RecoveryIntent) {
     return [...PRIMARY_RECOVERY_INTENTS, ...MORE_RECOVERY_INTENTS].find(item => item.intent === intent)?.label ?? 'Memory help'
   }
 
-  async function handleAppointmentMark(eventId: string, markState: 'attended' | 'deferred') {
+  async function handleAppointmentMark(eventId: string, markState: 'attended' | 'did_not_attend' | null) {
     if (appointmentSavingIds.includes(eventId)) return
     setAppointmentError(null)
     setAppointmentSavingIds(current => [...current, eventId])
@@ -601,6 +588,82 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
       setAppointmentError(result.error ?? 'Context could not save that response. Please try again.')
     }
     setAppointmentSavingIds(current => current.filter(id => id !== eventId))
+  }
+
+  async function handleAppointmentReminder(eventId: string, offsetMinutes: number) {
+    if (appointmentSavingIds.includes(eventId)) return
+    setAppointmentError(null)
+    setAppointmentSavingIds(current => [...current, eventId])
+    const response = await fetch('/api/calendar/reminder', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: eventId, offset_minutes: offsetMinutes }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (response.ok && result.calendar?.events) {
+      setCalendarEvents(result.calendar.events)
+      setAppointmentActionId(null)
+    } else {
+      setAppointmentError(result.error ?? 'Context could not set that reminder. Please try again.')
+    }
+    setAppointmentSavingIds(current => current.filter(id => id !== eventId))
+  }
+
+  async function handleAppointmentAddToContext(eventId: string) {
+    if (appointmentSavingIds.includes(eventId)) return
+    setAppointmentError(null)
+    setAppointmentSavingIds(current => [...current, eventId])
+    const response = await fetch('/api/calendar/add-to-context', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: eventId }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (response.ok && result.plannedActivity) {
+      setPlannedActivities(current => current.some(item => item.id === result.plannedActivity.id) ? current : [...current, result.plannedActivity])
+      if (result.calendar?.events) setCalendarEvents(result.calendar.events)
+      setAppointmentActionId(null)
+    } else {
+      setAppointmentError(result.error ?? 'Context could not add that reminder. Please try again.')
+    }
+    setAppointmentSavingIds(current => current.filter(id => id !== eventId))
+  }
+
+  async function handleAppointmentHide(eventId: string) {
+    if (appointmentSavingIds.includes(eventId)) return
+    setAppointmentError(null)
+    setAppointmentSavingIds(current => [...current, eventId])
+    const response = await fetch('/api/calendar/hide', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: eventId }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (response.ok) {
+      setRecentlyHiddenAppointment(calendarEvents.find(event => event.id === eventId) ?? null)
+      setCalendarEvents(current => current.filter(event => event.id !== eventId))
+      setAppointmentActionId(null)
+    } else {
+      setAppointmentError(result.error ?? 'Context could not hide that event. Please try again.')
+    }
+    setAppointmentSavingIds(current => current.filter(id => id !== eventId))
+  }
+
+  async function handleAppointmentRestore() {
+    const event = recentlyHiddenAppointment
+    if (!event || appointmentSavingIds.includes(event.id)) return
+    setAppointmentError(null)
+    setAppointmentSavingIds(current => [...current, event.id])
+    const response = await fetch('/api/calendar/hide', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_id: event.id, action: 'restore' }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (response.ok) {
+      const restoredEvents = result.events as CalendarEvent[] | undefined
+      setCalendarEvents(current => restoredEvents ?? [...current.filter(item => item.id !== event.id), { ...event, hidden_at: null }])
+      setRecentlyHiddenAppointment(null)
+    } else {
+      setAppointmentError(result.error ?? 'Context could not restore that event. Please try again.')
+    }
+    setAppointmentSavingIds(current => current.filter(id => id !== event.id))
   }
 
   function recoveryConfidenceLabel(candidate: ScoredCandidate) {
@@ -657,7 +720,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           {answerText}
         </p>
         <div className="mt-4 rounded-2xl bg-cream-50 p-4">
-          <p className="text-sm font-semibold text-warm-700">Here's why</p>
+          <p className="text-sm font-semibold text-warm-700">Here&apos;s why</p>
           <p className="mt-1 text-sm leading-5 text-warm-500">{candidate.because.summary}</p>
           {evidenceSnippets.length > 0 && (
             <ul className="mt-3 space-y-2">
@@ -727,7 +790,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
   }
 
   return (
-    <div className="min-h-svh bg-cream-50 pb-8 safe-bottom">
+    <div className="min-h-svh bg-cream-50 safe-bottom-content">
       <div className="bg-cream-100 border-b border-cream-200 safe-top">
         <div className="max-w-lg mx-auto px-5 py-4">
           <div className="flex items-center justify-between">
@@ -747,18 +810,10 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
               >
                 🏡
               </button>
-              <button
-                onClick={() => setShowSettings(true)}
-                className="w-9 h-9 rounded-full bg-cream-200 flex items-center justify-center text-lg hover:bg-cream-300 focus:outline-none focus:ring-2 focus:ring-sage-300 transition-colors"
-                title="Settings"
-                aria-label="Open settings"
-              >
-                ⚙️
-              </button>
             </div>
           </div>
           <h2 className="mt-8 font-serif text-display leading-tight font-semibold text-warm-900">
-            It's {orientationTime},<br />
+            It&apos;s {orientationTime},<br />
             {weekday} {partOfDay}.
           </h2>
         </div>
@@ -775,34 +830,37 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
 
         {featureDiscoveryEnabled && <FeatureDiscoveryCard profileId={profile.id} resetToken={discoveryReset} />}
 
-        {unifiedTodayEnabled && <section id="todays-plan" tabIndex={-1} className="rounded-[20px] border-2 border-cream-300 bg-white p-4 shadow-card focus:outline-none">
-          <div className="flex items-center justify-between border-b border-cream-200 pb-3">
-            <h2 className="font-serif text-2xl font-semibold text-warm-900">Today</h2>
-            <span className="text-xs text-warm-400">{agendaItems.length} items</span>
-          </div>
-          {agendaItems.length === 0 ? <p className="py-5 text-center text-sm text-warm-400">Nothing planned yet.</p> : (
-            <div className="space-y-3 pt-3">
-              {agendaItems.map(item => {
-                if (item.kind === 'appointment') {
-                  const time = item.event.all_day ? 'All day' : new Date(item.event.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: profile.timezone })
-                  return <div key={`calendar-${item.event.id}`} className="rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3">
-                    <div className="flex items-start gap-3"><span className="w-[70px] shrink-0 text-sm font-semibold text-warm-500">{time}</span><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-warm-900">{item.event.title}</p><div className="mt-1 flex flex-wrap gap-1"><span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">Appointment</span><span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-warm-500">Google Calendar</span></div>{item.event.location && <p className="mt-1 text-xs text-warm-400">{item.event.location}</p>}</div></div>
-                    {item.event.mark_state === 'attended' ? <p className="mt-3 text-sm font-semibold text-sage-700">Attended</p> : item.event.mark_state === 'deferred' ? <p className="mt-3 text-sm font-semibold text-warm-600">Not yet — Context will follow up</p> : <ActionPair primary={{ label: 'I went', onClick: () => void handleAppointmentMark(item.event.id, 'attended'), disabled: appointmentSavingIds.includes(item.event.id) }} secondary={{ label: 'Not yet', onClick: () => void handleAppointmentMark(item.event.id, 'deferred'), disabled: appointmentSavingIds.includes(item.event.id) }} />}
-                  </div>
-                }
-                const task = item.task
-                return <div key={`task-${task.id}`} className="rounded-xl border border-cream-100 bg-white px-4 py-3 shadow-sm">
-                  <div className="flex items-start gap-3"><span className="text-xl">{ACTIVITY_TILES.find(tile => tile.category === task.category)?.icon ?? '📌'}</span><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-warm-900">{task.note?.trim() || task.label}</p><div className="mt-1 flex flex-wrap gap-1"><span className="rounded-full bg-sage-100 px-2 py-0.5 text-xs font-semibold text-sage-700">Context task</span><span className="text-xs text-warm-400">{formatReminderTiming(task)}{task.reminder_window_start && task.reminder_window_end ? ' reminder window' : ''}{task.repeat_rule !== 'none' ? ` · ${REPEAT_LABELS[task.repeat_rule]}` : ''}</span></div></div></div>
-                  <ActionPair primary={{ label: confirmingPlanIds.includes(task.id) ? 'Saving…' : 'Done', onClick: () => void handlePlanAction(task, 'confirm'), disabled: confirmingPlanIds.includes(task.id) }} secondary={{ label: 'Move', onClick: () => { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) } }} />
-                  <button type="button" onClick={() => setOpenMoreId(current => current === task.id ? null : task.id)} className="mt-2 min-h-10 w-full text-sm font-semibold text-warm-600 underline underline-offset-4">More options</button>
-                  {openMoreId === task.id && <div className="mt-2 rounded-xl bg-cream-100 p-2"><button type="button" onClick={() => { setEditCandidate(task); setOpenMoreId(null) }} className="min-h-11 w-full rounded-lg bg-white text-sm font-medium text-warm-700">Edit task</button><button type="button" onClick={() => setDeleteCandidate({ task, action: task.repeat_rule !== 'none' ? 'stop_repeating' : 'delete' })} className="mt-2 min-h-11 w-full rounded-lg bg-white text-sm font-medium text-terracotta-700">{task.repeat_rule !== 'none' ? 'Stop repeating' : 'Delete task'}</button></div>}
-                </div>
-              })}
-            </div>
-          )}
-          {appointmentError && <p role="alert" className="mt-3 rounded-xl bg-terracotta-50 px-3 py-2 text-sm text-terracotta-700">{appointmentError}</p>}
-          <Link prefetch href="/mci-user/calendar" className="mt-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border-2 border-cream-300 bg-white px-4 text-base font-semibold text-warm-800 active:scale-[0.99] transition-transform"><span aria-hidden="true">📅</span>View full calendar</Link>
-        </section>}
+        {unifiedTodayEnabled && <TodayCard
+          tasks={todayPlannedActivities}
+          events={todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))}
+          timeZone={profile.timezone}
+          onTaskAction={(task, action) => void handlePlanAction(task, action)}
+          onAppointmentMark={(eventId, state) => void handleAppointmentMark(eventId, state)}
+          onAppointmentReminder={(eventId, offsetMinutes) => void handleAppointmentReminder(eventId, offsetMinutes)}
+          onAppointmentAddToContext={eventId => void handleAppointmentAddToContext(eventId)}
+          onAppointmentHide={eventId => void handleAppointmentHide(eventId)}
+          onMove={task => { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) }}
+          onMore={task => { setEditCandidate(task); setOpenMoreId(null) }}
+          openMoreId={openMoreId}
+          onToggleMore={task => setOpenMoreId(current => current === task.id ? null : task.id)}
+          openAppointmentActionId={appointmentActionId}
+          onToggleAppointmentAction={(eventId, action) => setAppointmentActionId(current => current === `${action}:${eventId}` ? null : `${action}:${eventId}`)}
+          busyTaskIds={confirmingPlanIds}
+          busyEventIds={appointmentSavingIds}
+          appointmentError={appointmentError}
+          planError={planError}
+          hiddenAppointmentTitle={recentlyHiddenAppointment?.title ?? null}
+          onUndoAppointmentHide={() => void handleAppointmentRestore()}
+        />}
+
+        {unifiedTodayEnabled && <Link
+          prefetch
+          href="/mci-user/calendar"
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-cream-300 bg-white px-4 text-[17px] font-semibold leading-none text-warm-800 active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-sage-300/60"
+        >
+          <CalendarIcon />
+          View full calendar
+        </Link>}
 
         <div aria-hidden={unifiedTodayEnabled} className={unifiedTodayEnabled ? 'hidden' : ''}>
         {/* Legacy Today's Plan retained for action compatibility during rollout. */}
@@ -816,7 +874,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           {todayCalendarEvents.length > 0 && (
             <div className="divide-y divide-cream-200">
               {todayCalendarEvents.map(event => (
-                <div key={event.id} className="flex items-start gap-3 py-4">
+                <div id={todayItemDomId('appointment', event.id)} key={event.id} className="flex items-start gap-3 py-4">
                   <p className="w-[70px] shrink-0 text-sm font-semibold text-warm-500">
                     {event.all_day ? 'All day' : new Date(event.starts_at).toLocaleTimeString('en-US', {
                       hour: 'numeric', minute: '2-digit', hour12: true, timeZone: profile.timezone,
@@ -843,7 +901,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                 const taskName = item.note?.trim() || item.label
                 const categoryName = tile?.label ?? item.label
                 return (
-                  <div key={item.id} className="bg-white rounded-xl px-4 py-3 shadow-sm border border-cream-100">
+                  <div id={todayItemDomId('task', item.id)} key={item.id} className="bg-white rounded-xl px-4 py-3 shadow-sm border border-cream-100">
                     <div className="flex items-start gap-3">
                       <span className="text-xl mt-0.5">{tile?.icon ?? '📌'}</span>
                       <div className="flex-1 min-w-0">
@@ -1079,7 +1137,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                       {recoveryCard.message}
                     </p>
                     <p className="mt-3 text-base font-medium leading-6 text-warm-500">
-                      You can check today's plan or add a quick note when you remember.
+                      You can check today&apos;s plan or add a quick note when you remember.
                     </p>
                     <div className="mt-5 grid grid-cols-1 gap-3">
                       <button
@@ -1099,7 +1157,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                         onClick={closeRecoveryAndShowPlan}
                         className="min-h-[60px] rounded-xl border-2 border-cream-300 bg-white text-lg font-semibold text-warm-800 focus:outline-none focus:ring-4 focus:ring-sage-300/60"
                       >
-                        Show today's plan
+                        Show today&apos;s plan
                       </button>
                       <button
                         type="button"
@@ -1176,6 +1234,8 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           onOpenDiscovery={() => setDiscoveryReset(current => current + 1)}
         />
       )}
+
+      <MobileFooter onSettings={() => setShowSettings(true)} />
 
       {/* Household Code Sheet */}
       {showHousehold && household && (
@@ -1258,36 +1318,6 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
             {moveError && <p className="mt-3 text-sm font-medium text-terracotta-700">{moveError}</p>}
             <button onClick={handleMoveConfirmed} className="mt-5 min-h-12 w-full rounded-xl bg-warm-700 text-base font-medium text-cream-50">Move task</button>
             <button onClick={() => { setMoveCandidate(null); setMoveError(null) }} className="mt-2 min-h-11 w-full text-sm font-medium text-warm-500">Cancel</button>
-          </div>
-        </div>
-      )}
-      {notificationTaskId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-warm-900/35 px-5" role="dialog" aria-modal="true" aria-labelledby="notification-task-title">
-          <div className="w-full max-w-sm rounded-3xl border border-cream-200 bg-white p-6 shadow-float">
-            {notificationTask ? (
-              <>
-                <p className="text-sm font-semibold uppercase tracking-wide text-sage-700">Gentle reminder</p>
-                <h2 id="notification-task-title" className="mt-2 font-serif text-2xl font-semibold text-warm-900">
-                  {notificationTask.note || notificationTask.label}
-                </h2>
-                <p className="mt-2 text-base leading-6 text-warm-600">Were you able to do this?</p>
-                {notificationActionError && <p className="mt-3 rounded-xl bg-terracotta-50 p-3 text-sm font-medium text-terracotta-700">{notificationActionError}</p>}
-                <button disabled={notificationActionSaving} onClick={() => handleNotificationTaskAction('confirm')}
-                  className="mt-5 min-h-14 w-full rounded-2xl bg-warm-800 text-lg font-semibold text-white disabled:opacity-60">
-                  {notificationActionSaving ? 'Saving…' : 'Yes, done'}
-                </button>
-                <button disabled={notificationActionSaving} onClick={() => handleNotificationTaskAction('not_now')}
-                  className="mt-3 min-h-14 w-full rounded-2xl border-2 border-warm-200 bg-white text-lg font-semibold text-warm-700 disabled:opacity-60">
-                  Later
-                </button>
-              </>
-            ) : (
-              <>
-                <h2 id="notification-task-title" className="font-serif text-xl font-semibold text-warm-900">This reminder is no longer active.</h2>
-                <p className="mt-2 text-base leading-6 text-warm-600">It may already be completed or moved.</p>
-                <button onClick={() => setNotificationTaskId(null)} className="mt-5 min-h-12 w-full rounded-xl bg-warm-800 text-base font-semibold text-white">Okay</button>
-              </>
-            )}
           </div>
         </div>
       )}

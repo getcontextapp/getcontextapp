@@ -10,6 +10,11 @@ const EMPTY_NODES: ReflectionNodes = {
   feelings: [],
 }
 
+type ReflectionRow = Omit<Reflection, 'nodes' | 'source'> & {
+  nodes: unknown
+  source: string | null
+}
+
 function normalizeNodes(value: unknown): ReflectionNodes {
   const input = value && typeof value === 'object' ? value as Record<string, unknown> : {}
   const clean = (items: unknown) => Array.isArray(items)
@@ -23,7 +28,7 @@ function normalizeNodes(value: unknown): ReflectionNodes {
   }
 }
 
-export function reflectionToClient(row: any): Reflection {
+export function reflectionToClient(row: ReflectionRow): Reflection {
   return {
     id: row.id,
     user_id: row.user_id,

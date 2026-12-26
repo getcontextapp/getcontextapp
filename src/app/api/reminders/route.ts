@@ -5,8 +5,8 @@ import { sendSMS, buildContextRankNudgeMessage, buildPendingPlanReminderMessage 
 import { ACTIVITY_TILES, type PlannedActivity, type Profile } from '@/types'
 import { trackEvent } from '@/lib/analytics'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
-import { getMciProfilesForSms } from '@/lib/household-links'
-import { APP_URL, logSmsMessage } from '@/lib/sms'
+import { getCarePartnersForHousehold, getMciProfilesForSms } from '@/lib/household-links'
+import { APP_URL, logSmsMessage, buildCarePartnerNoResponseAlert } from '@/lib/sms'
 import { ensureRepeatOccurrencesForDate } from '@/lib/task-scheduling-server'
 import { loadCalendarLinkedPlanIds } from '@/lib/nudge-rank'
 import { buildContextRankInput } from '@/lib/context-rank-adapter'
@@ -18,8 +18,9 @@ import {
   rankedNudgeSafety,
 } from '@/lib/context-rank-nudges'
 import { sendPushNotification } from '@/lib/push-notifications'
+import { hasValidCronAuth } from '@/lib/cron-auth'
+import { decideNoonPrompt } from '@/lib/sms-followup'
 
-const CRON_SECRET = process.env.CRON_SECRET
 
 function reminderSlot(pathname: string) {
   if (pathname.includes('/noon')) return 'noon'
@@ -46,6 +47,68 @@ type RankedNudgeResult = {
   channels?: string[]
   score?: number
   confidence?: number
+}
+
+async function notifyNoonPromptLimit(
+  supabase: SupabaseClient,
+  profile: ReminderProfile,
+) {
+  const carePartners = await getCarePartnersForHousehold(supabase, profile.household_id)
+  for (const carePartner of carePartners) {
+    if (!carePartner.phone_e164) continue
+    const { data: preference } = await supabase.from('notification_preferences')
+      .select('sms_enabled')
+      .eq('profile_id', carePartner.id)
+      .maybeSingle()
+    if (preference?.sms_enabled === false) continue
+    const { data: already } = await supabase.from('sms_messages').select('id')
+      .eq('profile_id', carePartner.id)
+      .eq('purpose', 'care_partner_no_response')
+      .contains('metadata', { noon_prompt_limit: true })
+      .gte('created_at', getUtcRangeForLocalDay(new Date(), carePartner.timezone).start)
+      .maybeSingle()
+    if (already) continue
+    const body = buildCarePartnerNoResponseAlert(profile.display_name)
+    const result = await sendSMS(carePartner.phone_e164, body)
+    await logSmsMessage(supabase, {
+      householdId: profile.household_id,
+      profileId: carePartner.id,
+      direction: 'outbound',
+      purpose: 'care_partner_no_response',
+      phoneE164: carePartner.phone_e164,
+      body,
+      twilioSid: result.sid,
+      status: result.status,
+      metadata: { mci_profile_id: profile.id, noon_prompt_limit: true },
+    })
+  }
+}
+
+async function countUnansweredNoonPrompts(
+  supabase: SupabaseClient,
+  profileId: string,
+  since: string,
+) {
+  const [{ data: prompts }, { data: replies }] = await Promise.all([
+    supabase.from('sms_messages')
+      .select('created_at')
+      .eq('profile_id', profileId)
+      .eq('direction', 'outbound')
+      .eq('purpose', 'pending_reminder')
+      .contains('metadata', { reminder_slot: 'noon' })
+      .gte('created_at', since),
+    supabase.from('sms_messages')
+      .select('created_at')
+      .eq('profile_id', profileId)
+      .eq('direction', 'inbound')
+      .gte('created_at', since),
+  ])
+
+  const replyTimes = (replies ?? []).map(row => new Date(row.created_at).getTime())
+  return (prompts ?? []).filter(prompt => {
+    const promptTime = new Date(prompt.created_at).getTime()
+    return !replyTimes.some(replyTime => replyTime > promptTime)
+  }).length
 }
 
 async function sendRankedNudge(
@@ -214,7 +277,21 @@ async function sendRankedNudge(
     }
   }
 
-  if (hasSms && profile.phone_e164) {
+  const { data: recentOpen } = channels.includes('push')
+    ? await supabase.from('analytics_events').select('id')
+      .eq('profile_id', profile.id)
+      .eq('event_name', 'mci_dashboard_viewed')
+      .gte('created_at', new Date(now.getTime() - 20 * 60_000).toISOString())
+      .limit(1)
+      .maybeSingle()
+    : { data: null }
+  const { count: textsToday } = await supabase.from('sms_messages').select('id', { count: 'exact', head: true })
+    .eq('profile_id', profile.id)
+    .eq('direction', 'outbound')
+    .gte('created_at', dayStart)
+  const smsBackstopAllowed = hasSms && (!channels.includes('push') || !recentOpen) && (textsToday ?? 0) < 3
+
+  if (smsBackstopAllowed && profile.phone_e164) {
     const smsBody = buildContextRankNudgeMessage(profile.display_name, choice.detail, APP_URL)
     const sms = await sendSMS(profile.phone_e164, smsBody)
     smsStatus = { sent: Boolean(sms.sid && sms.status !== 'failed'), status: sms.status, error: sms.error }
@@ -284,8 +361,7 @@ async function sendRankedNudge(
 // Called by scheduled reminder touchpoints.
 export async function GET(request: NextRequest) {
   // Verify cron secret
-  const authHeader = request.headers.get('authorization')
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!hasValidCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -294,6 +370,11 @@ export async function GET(request: NextRequest) {
   const isFixedSlot = slot === 'noon' || slot === 'afternoon'
   const force = request.nextUrl.searchParams.get('force') === '1'
   const forcedProfileId = force ? request.nextUrl.searchParams.get('profile_id') : null
+
+  // The retired afternoon endpoint remains harmless for stale cron invocations.
+  if (slot === 'afternoon') {
+    return NextResponse.json({ processed: 0, sent: 0, failed: 0, slot, force, retired: true, results: [] })
+  }
 
   let smsReadyProfiles
   try {
@@ -353,12 +434,7 @@ export async function GET(request: NextRequest) {
       results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_wrong_local_hour' })
       continue
     }
-    if (!force && slot === 'afternoon' && localHour !== 16) {
-      results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_wrong_local_hour' })
-      continue
-    }
-
-    if (isFixedSlot) {
+    if (isFixedSlot && slot !== 'noon') {
       const rankedResult = await sendRankedNudge(
         supabase,
         profile,
@@ -377,6 +453,19 @@ export async function GET(request: NextRequest) {
         outcome: 'using_pending_sms_fallback',
         context_rank_outcome: rankedResult.outcome,
       })
+    }
+
+    // The noon touchpoint is SMS-only. Push-only profiles, missing phone
+    // numbers, and opted-out profiles must never reach the SMS fallback.
+    if (slot === 'noon') {
+      const { data: noonPreference } = await supabase.from('notification_preferences')
+        .select('sms_enabled')
+        .eq('profile_id', profile.id)
+        .maybeSingle()
+      if (!profile.phone_e164 || noonPreference?.sms_enabled === false) {
+        results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_noon_sms_channel' })
+        continue
+      }
     }
 
     const gapMinutes = profile.reminder_gap_minutes ?? 240
@@ -432,6 +521,14 @@ export async function GET(request: NextRequest) {
       continue
     }
 
+    const smsCandidates = slot === 'noon'
+      ? nudgeablePendingItems.filter(item => !item.expected_time && item.expected_period === 'anytime').slice(0, 1)
+      : nudgeablePendingItems
+    if (slot === 'noon' && smsCandidates.length === 0) {
+      results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_no_untimed_items' })
+      continue
+    }
+
     const duplicateSince = isFixedSlot
       ? getUtcRangeForLocalDay(new Date(), profile.timezone).start
       : checkFrom
@@ -452,14 +549,45 @@ export async function GET(request: NextRequest) {
 
     const { data: recentReminder } = await recentReminderQuery.maybeSingle()
 
-    if (!force && recentReminder) {
+    let unansweredNoonPrompts = 0
+    if (!force && slot === 'noon') {
+      // Three calendar days avoids dropping the first prompt because two cron
+      // runs happened a few minutes apart around the exact 48-hour boundary.
+      const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()
+      unansweredNoonPrompts = await countUnansweredNoonPrompts(
+        supabase,
+        profile.id,
+        threeDaysAgo,
+      )
+    }
+    const noonDecision = slot === 'noon'
+      ? decideNoonPrompt(unansweredNoonPrompts, Boolean(recentReminder), force)
+      : recentReminder && !force ? 'already_sent' : 'send'
+    if (noonDecision === 'stop_after_two_unanswered') {
+      await notifyNoonPromptLimit(supabase, profile)
+      results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'stopped_after_two_unanswered_noon_prompts' })
+      continue
+    }
+    if (noonDecision === 'already_sent') {
       results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_already_sent' })
       continue
     }
 
-    const pendingForSms = nudgeablePendingItems.map(item => {
+    const { count: textsToday } = await supabase.from('sms_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('profile_id', profile.id)
+      .eq('direction', 'outbound')
+      .gte('created_at', getUtcRangeForLocalDay(new Date(), profile.timezone).start)
+      .lt('created_at', getUtcRangeForLocalDay(new Date(), profile.timezone).end)
+    if (!force && (textsToday ?? 0) >= 3) {
+      results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'skipped_daily_sms_cap' })
+      continue
+    }
+
+    const pendingForSms = smsCandidates.map(item => {
       const tile = ACTIVITY_TILES.find(t => t.category === item.category)
       return {
+        id: item.id,
         icon: tile?.icon ?? '📌',
         label: tile?.label ?? item.label,
         note: item.note,
@@ -485,7 +613,7 @@ export async function GET(request: NextRequest) {
       twilioSid: sid,
       status,
       metadata: {
-        pending_count: pendingItems.length,
+        pending_count: smsCandidates.length,
         reminder_slot: slot,
         scheduler_test: force,
         error,
@@ -509,7 +637,7 @@ export async function GET(request: NextRequest) {
         status,
         sid,
         gap_minutes: gapMinutes,
-        pending_count: pendingItems.length,
+        pending_count: smsCandidates.length,
         reminder_slot: slot,
       },
     })

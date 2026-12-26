@@ -24,9 +24,11 @@ export default function HouseholdPage() {
     const savedSetup = window.sessionStorage.getItem('context-onboarding-setup')
     const nextSetup = [querySetup, savedSetup].find(value => ['solo', 'shared', 'care-partner'].includes(value ?? '')) as Setup | undefined
     const resolved = nextSetup ?? 'legacy'
-    setSetup(resolved)
-    setMode(resolved === 'care-partner' ? 'join' : resolved === 'solo' || resolved === 'shared' ? 'create' : 'choose')
-    setReady(true)
+    queueMicrotask(() => {
+      setSetup(resolved)
+      setMode(resolved === 'care-partner' ? 'join' : resolved === 'solo' || resolved === 'shared' ? 'create' : 'choose')
+      setReady(true)
+    })
   }, [])
 
   async function getMyProfile() {
@@ -58,8 +60,8 @@ export default function HouseholdPage() {
 
       window.sessionStorage.removeItem('context-onboarding-setup')
       router.push('/')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to create household')
     } finally {
       setLoading(false)
     }
@@ -87,8 +89,8 @@ export default function HouseholdPage() {
 
       window.sessionStorage.removeItem('context-onboarding-setup')
       router.push('/')
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to join household')
     } finally {
       setLoading(false)
     }

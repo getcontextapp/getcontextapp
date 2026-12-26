@@ -18,7 +18,7 @@ const INTENTS = new Set<RecoveryIntent>([
 
 async function recordShownCandidates(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
-  profile: any,
+  profile: { id: string; user_id: string; household_id: string; timezone: string },
   session: RecoverySession,
   card: ContinuityCard,
 ) {

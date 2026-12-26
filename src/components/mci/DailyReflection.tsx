@@ -106,7 +106,7 @@ export default function DailyReflection({ initialReflection }: { initialReflecti
   if (reflection && !inputOpen) {
     const nodes = reflection.nodes ?? EMPTY_NODES
     return (
-      <section className="rounded-[20px] border border-[#DDD0B8] bg-[#F5EFE6] p-4 animate-fade-up" aria-label="Daily Reflection">
+      <section id="daily-reflection" className="mb-24 rounded-[20px] border border-[#DDD0B8] bg-[#F5EFE6] p-4 animate-fade-up" aria-label="Daily Reflection">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="text-base font-bold text-warm-900">🌿 Daily Reflection</h2>
           <div className="flex items-center gap-3">
@@ -183,7 +183,7 @@ export default function DailyReflection({ initialReflection }: { initialReflecti
   }
 
   return (
-    <section className="rounded-[20px] border border-[#DDD0B8] bg-[#F5EFE6] p-4 animate-fade-up" aria-label="Daily Reflection">
+    <section id="daily-reflection" className="mb-24 rounded-[20px] border border-[#DDD0B8] bg-[#F5EFE6] p-4 animate-fade-up" aria-label="Daily Reflection">
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-warm-900">🌿 Daily Reflection</h2>
         {!reflection && (

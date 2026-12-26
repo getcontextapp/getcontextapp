@@ -22,9 +22,7 @@ export function researchStudyDay(onboardingAt: string | Date, now: string | Date
   return Math.max(1, Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1)
 }
 
-export function buildResearchFollowupMessage(recipientName: string, day: number) {
-  return `Hi ${firstName(recipientName)}, this is Ibrahim from the Context memory-support app research team. You’ve reached Day ${day} of the pilot, and I’d like to briefly check how things are going. Would you be available for a quick text chat or short phone call at a convenient time today? Reply with what works best for you.`
-}
+export { buildResearchFollowupMessage } from '@/lib/sms-templates'
 
 export function buildSmsComposeHref(phone: string, message: string, appleDevice: boolean) {
   const separator = appleDevice ? '&' : '?'

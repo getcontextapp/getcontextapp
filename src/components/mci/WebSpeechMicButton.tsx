@@ -75,6 +75,7 @@ export default function WebSpeechMicButton({
   const sessionTranscriptRef = useRef('')
   const finalSegmentsRef = useRef<Record<number, string>>({})
   const latestValueRef = useRef(value)
+  const lastEmittedValueRef = useRef(value)
   const startedAtRef = useRef<number | null>(null)
   const resultEventCountRef = useRef(0)
 
@@ -90,7 +91,16 @@ export default function WebSpeechMicButton({
 
   useEffect(() => {
     latestValueRef.current = value
-  }, [value])
+    // If the person edits or clears the field while recognition is active,
+    // the next browser result must continue from the edited text—not from the
+    // text that was present when the microphone started.
+    if (listening && value !== lastEmittedValueRef.current) {
+      baseTextRef.current = value
+      sessionTranscriptRef.current = ''
+      finalSegmentsRef.current = {}
+      lastEmittedValueRef.current = value
+    }
+  }, [value, listening])
 
   useEffect(() => {
     return () => {
@@ -115,6 +125,7 @@ export default function WebSpeechMicButton({
     const recognition = new Recognition()
     recognitionRef.current = recognition
     baseTextRef.current = baseText
+    lastEmittedValueRef.current = baseText
     sessionTranscriptRef.current = ''
     finalSegmentsRef.current = {}
     recognition.continuous = true
@@ -134,7 +145,9 @@ export default function WebSpeechMicButton({
       finalSegmentsRef.current = merged.finalSegments
       sessionTranscriptRef.current = merged.transcript
       if (merged.duplicateSuppressed) trackVoiceEvent('voice_duplicate_result_suppressed')
-      onChange(joinSpeech(baseTextRef.current, sessionTranscriptRef.current))
+      const nextValue = joinSpeech(baseTextRef.current, sessionTranscriptRef.current)
+      lastEmittedValueRef.current = nextValue
+      onChange(nextValue)
     }
 
     recognition.onerror = event => {
@@ -150,6 +163,7 @@ export default function WebSpeechMicButton({
 
     recognition.onend = () => {
       const committedText = joinSpeech(baseTextRef.current, sessionTranscriptRef.current)
+      lastEmittedValueRef.current = committedText
       onChange(committedText)
       latestValueRef.current = committedText
       setListening(false)

@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- Legacy Supabase SMS command rows are narrowed by the command handlers below. */
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { parseSmsPlanReply } from '@/lib/anthropic'
 import { getLocalDateKey } from '@/lib/dates'
-import { buildPlanSavedReply, dashboardLink, logSmsMessage, normalizePhone, twiml, APP_URL } from '@/lib/sms'
+import { buildInboundAcknowledgement, detectSmsOptOutIntent, logSmsMessage, normalizePhone, twiml, SMS_UNKNOWN_NUMBER_REPLY, SMS_CARE_PARTNER_LIMIT_REPLY, SMS_HELP_REPLY, SMS_STOP_REPLY, SMS_START_REPLY, SMS_EMPTY_REPLY, smsNoWaiting, smsNoCompleted, smsNoTasks, smsNoRepeating, smsAlreadyDone, smsMarkedDone, smsMovedBack, smsDeleted, smsStoppedRepeating, smsKeptForLater, smsSetAside, smsActionError, smsNothingDeleted, smsDeletePrompt, smsCancelled, smsReflectionSaveError, smsInvalidMoveSelection, smsSafeUpdateError, smsPendingChoice, smsCompletedChoice, smsDeleteChoice, smsDeleteConfirm, smsStopRepeatChoice, smsKeepPossible, smsNothingMoved, smsMovedToTomorrow, smsReflectionSaved } from '@/lib/sms'
 import { getSmsProfileMatch } from '@/lib/household-links'
 import { trackEvent } from '@/lib/analytics'
 import { addDaysToKey } from '@/lib/task-scheduling'
@@ -33,17 +34,6 @@ function emptyXmlResponse() {
   })
 }
 
-const UNKNOWN_NUMBER_REPLY = [
-  'This number is not signed up with Context yet.',
-  'Context helps older adults and care partners stay oriented with gentle reminders, simple check-ins, and daily summaries.',
-  `Learn more or sign in here: ${APP_URL}`,
-].join('\n')
-
-const CARE_PARTNER_LIMIT_REPLY = [
-  'This number is registered as a Context care partner.',
-  'Care partner SMS is limited to updates and summaries right now. Activity confirmations must come from the MCI member.',
-  `Open your care partner view here: ${dashboardLink('/care-partner')}`,
-].join('\n')
 
 async function getPendingItems(supabase: ReturnType<typeof createServiceClient>, profile: any) {
   return supabase
@@ -156,6 +146,13 @@ function pendingItemLabel(item: any) {
   return item.note?.trim() || item.label || 'Plan item'
 }
 
+function normalizedSmsTaskLabel(value: unknown) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
 function categoryLabel(category: ActivityCategory) {
   return category === 'custom' ? 'Other' : category[0].toUpperCase() + category.slice(1)
 }
@@ -227,37 +224,19 @@ function promptItemIds(items: any[], limit = 6) {
 }
 
 function buildPendingChoiceReply(pendingItems: any[], actionLabel = 'finished') {
-  const lines = pendingItems
-    .slice(0, 6)
-    .map((item, index) => `${index + 1}. ${pendingItemLabel(item)}`)
-
-  return [
-    `I see a few things waiting:`,
-    ...lines,
-    ``,
-    `Reply with the number you ${actionLabel}, or open Context: ${dashboardLink('/mci-user')}`,
-  ].join('\n')
+  return smsPendingChoice(pendingItems.slice(0, 6).map(pendingItemLabel), actionLabel)
 }
 
 function buildPendingStatusReply(pendingItems: any[]) {
   if (pendingItems.length === 0) {
-    return `I do not see anything waiting in today's plan. You can open Context here: ${dashboardLink('/mci-user')}`
+    return smsNoWaiting()
   }
 
   return buildPendingChoiceReply(pendingItems)
 }
 
 function buildCompletedChoiceReply(completedItems: any[]) {
-  const lines = completedItems
-    .slice(0, 6)
-    .map((item, index) => `${index + 1}. ${pendingItemLabel(item)}`)
-
-  return [
-    `I see these completed today:`,
-    ...lines,
-    ``,
-    `Reply with the number or numbers to move back to waiting.`,
-  ].join('\n')
+  return smsCompletedChoice(completedItems.slice(0, 6).map(pendingItemLabel))
 }
 
 function statusLabel(status: string) {
@@ -268,36 +247,15 @@ function statusLabel(status: string) {
 }
 
 function buildDeleteChoiceReply(items: any[]) {
-  const lines = items
-    .slice(0, 8)
-    .map((item, index) => `${index + 1}. ${pendingItemLabel(item)} (${statusLabel(item.status)})`)
-
-  return [
-    `Which task should I delete?`,
-    ...lines,
-    ``,
-    `Reply with the number or numbers to delete, or say cancel.`,
-  ].join('\n')
+  return smsDeleteChoice(items.slice(0, 8).map(item => ({ label: pendingItemLabel(item), status: statusLabel(item.status) })))
 }
 
 function buildDeleteConfirmReply(items: any[]) {
-  return [
-    `Are you sure you want to delete ${formatItemList(items.map(pendingItemLabel))}?`,
-    `Reply YES to delete, or NO to keep it.`,
-  ].join('\n')
+  return smsDeleteConfirm(items.map(pendingItemLabel))
 }
 
 function buildStopRepeatChoiceReply(items: any[]) {
-  const lines = items
-    .slice(0, 8)
-    .map((item, index) => `${index + 1}. ${pendingItemLabel(item)}`)
-
-  return [
-    `Which repeating task should I stop?`,
-    ...lines,
-    ``,
-    `Reply with the number or numbers, or say cancel.`,
-  ].join('\n')
+  return smsStopRepeatChoice(items.slice(0, 8).map(pendingItemLabel))
 }
 
 async function updatePendingItem(
@@ -312,7 +270,7 @@ async function updatePendingItem(
       updated_at: new Date().toISOString(),
     }).eq('id', item.id)
     if (error) throw new Error(`Could not update planned activity: ${error.message}`)
-    return 'No problem. I left it in your Context plan for later.'
+    return smsKeptForLater(pendingItemLabel(item))
   }
 
   if (confirmation === 'skip') {
@@ -321,11 +279,11 @@ async function updatePendingItem(
       updated_at: new Date().toISOString(),
     }).eq('id', item.id)
     if (error) throw new Error(`Could not update planned activity: ${error.message}`)
-    return 'Okay. I marked that aside for today.'
+    return smsSetAside(pendingItemLabel(item))
   }
 
   if (item.status === 'confirmed') {
-    return `Thank you. "${pendingItemLabel(item)}" is already marked as done in Context.`
+    return smsAlreadyDone(pendingItemLabel(item))
   }
 
   const confirmedAt = new Date().toISOString()
@@ -344,7 +302,7 @@ async function updatePendingItem(
 
   if (claimError) throw new Error(`Could not claim planned activity: ${claimError.message}`)
   if (!claimedItem) {
-    return `Thank you. "${pendingItemLabel(item)}" is already marked as done in Context.`
+    return smsAlreadyDone(pendingItemLabel(item))
   }
 
   const { data: activity, error: activityError } = await supabase
@@ -391,7 +349,7 @@ async function updatePendingItem(
     },
   })
 
-  return `Thank you. I marked "${pendingItemLabel(item)}" as done in Context.`
+  return smsMarkedDone(pendingItemLabel(item))
 }
 
 function isCancelReply(body: string) {
@@ -414,7 +372,7 @@ async function reopenMostRecentConfirmedItem(supabase: ReturnType<typeof createS
     .limit(6)
 
   if (!completedItems || completedItems.length === 0) {
-    return `I do not see a completed planned item to undo today. You can open Context here: ${dashboardLink('/mci-user')}`
+    return smsNoCompleted()
   }
 
   return buildCompletedChoiceReply(completedItems)
@@ -458,7 +416,7 @@ async function reopenConfirmedItems(
     })
   }
 
-  return `No problem. I moved ${formatItemList(labels)} back to waiting in your Context plan.`
+  return smsMovedBack(formatItemList(labels))
 }
 
 async function loadPromptItems(
@@ -554,7 +512,7 @@ async function deletePlannedItems(
     })
   }
 
-  return `Okay. I deleted ${formatItemList(labels)} from today's Context plan.`
+  return smsDeleted(formatItemList(labels))
 }
 
 async function getTodaysRepeatingItems(supabase: ReturnType<typeof createServiceClient>, profile: any) {
@@ -591,7 +549,7 @@ async function stopRepeatingItems(
     })
   }
 
-  return `Okay. I stopped repeating ${formatItemList(labels)}. It will not come back tomorrow.`
+  return smsStoppedRepeating(formatItemList(labels))
 }
 
 async function handleStopRepeatRequest(supabase: ReturnType<typeof createServiceClient>, profile: any, body: string) {
@@ -600,7 +558,7 @@ async function handleStopRepeatRequest(supabase: ReturnType<typeof createService
 
   if (repeatingItems.length === 0) {
     return {
-      reply: `I do not see repeating tasks in today's Context plan.`,
+      reply: smsNoRepeating(),
       prompt: false,
       selectedItems: [] as PlannedActivity[],
     }
@@ -637,7 +595,7 @@ async function handleStopRepeatSelection(
   body: string,
   prompt: SelectionPrompt,
 ) {
-  if (isCancelReply(body)) return 'Okay. I did not stop any repeating tasks.'
+  if (isCancelReply(body)) return smsCancelled('stop')
 
   const selections = parseNumberedSelections(body)
   if (!selections) return null
@@ -663,7 +621,7 @@ async function handleStopRepeatSelection(
 async function handleDeleteRequest(supabase: ReturnType<typeof createServiceClient>, profile: any) {
   const { data: items } = await getTodaysPlannedItems(supabase, profile)
   if (!items || items.length === 0) {
-    return `I do not see any tasks in today's Context plan. You can open Context here: ${dashboardLink('/mci-user')}`
+    return smsNoTasks()
   }
 
     return buildDeleteChoiceReply(items.filter(Boolean))
@@ -674,7 +632,7 @@ async function handleNamedDeleteRequest(supabase: ReturnType<typeof createServic
   const todaysItems = (items ?? []) as PlannedActivity[]
   if (todaysItems.length === 0) {
     return {
-      reply: `I do not see any tasks in today's Context plan. You can open Context here: ${dashboardLink('/mci-user')}`,
+      reply: smsNoTasks(),
       selectedItems: [] as PlannedActivity[],
       promptAction: 'none' as const,
     }
@@ -755,13 +713,13 @@ async function handleDeleteConfirmation(
   body: string,
   prompt: SelectionPrompt,
 ) {
-  if (isCancelReply(body)) return 'Okay. I did not delete anything.'
+  if (isCancelReply(body)) return smsCancelled('delete')
   if (!isConfirmDeleteReply(body)) {
-    return 'Please reply YES to delete, or NO to keep it.'
+    return smsDeletePrompt()
   }
 
   const itemIds = prompt.itemIds
-  if (itemIds.length === 0) return 'I could not find those tasks anymore. Nothing was deleted.'
+  if (itemIds.length === 0) return smsNothingDeleted()
 
   const { data: items } = await supabase
     .from('planned_activities')
@@ -769,7 +727,7 @@ async function handleDeleteConfirmation(
     .eq('household_id', profile.household_id)
     .in('id', itemIds)
 
-  if (!items || items.length === 0) return 'I could not find those tasks anymore. Nothing was deleted.'
+  if (!items || items.length === 0) return smsNothingDeleted()
 
   const orderedItems = itemIds
     .map(id => items.find(item => item.id === id))
@@ -828,7 +786,7 @@ async function handleNumberedSelection(
 
   const promptItems = await loadPromptItems(supabase, profile, prompt.itemIds)
   if (promptItems.every(item => !item)) {
-    return `I do not see anything waiting in today's plan. You can open Context here: ${dashboardLink('/mci-user')}`
+    return smsNoWaiting()
   }
 
   const selectedIndexes = selections === 'all'
@@ -849,7 +807,7 @@ async function handleNumberedSelection(
     await updatePendingItem(supabase, profile, item, 'yes')
   }
 
-  return `Thank you. I marked ${formatItemList(labels)} as done in Context.`
+  return smsMarkedDone(formatItemList(labels))
 }
 
 async function updateSelectedPendingItems(
@@ -865,21 +823,21 @@ async function updateSelectedPendingItems(
   }
 
   if (confirmation === 'not_now') {
-    return `No problem. I left ${formatItemList(labels)} in your Context plan for later.`
+    return smsKeptForLater(formatItemList(labels))
   }
 
   if (confirmation === 'skip') {
-    return `Okay. I set ${formatItemList(labels)} aside for today.`
+    return smsSetAside(formatItemList(labels))
   }
 
-  return `Thank you. I marked ${formatItemList(labels)} as done in Context.`
+  return smsMarkedDone(formatItemList(labels))
 }
 
 async function handleConfirmation(supabase: ReturnType<typeof createServiceClient>, profile: any, confirmation: 'yes' | 'not_now' | 'skip') {
   const { data: pendingItems } = await getPendingItems(supabase, profile)
 
   if (!pendingItems || pendingItems.length === 0) {
-    return `I do not see anything waiting in today's plan. You can open Context here: ${dashboardLink('/mci-user')}`
+    return smsNoWaiting()
   }
 
   if (pendingItems.length > 1) {
@@ -891,7 +849,8 @@ async function handleConfirmation(supabase: ReturnType<typeof createServiceClien
 }
 
 function isBareDone(body: string) {
-  return /^(done|finished|complete|completed|i am done|i'm done|im done)$/i.test(body.trim())
+  const normalized = body.trim().toLowerCase().replace(/[.!?,;:]+$/g, '').replace(/\s+/g, ' ')
+  return /^(done|finished|complete|completed|i am done|i'm done|im done)$/.test(normalized)
 }
 
 function isBareUndo(body: string) {
@@ -910,17 +869,6 @@ function isBareHelp(body: string) {
   return /^(help|commands|guide|instructions)$/i.test(body.trim())
 }
 
-function buildSmsHelpReply() {
-  return [
-    `Text plans naturally, such as "Walk, call Mary, dinner."`,
-    `DONE: choose finished tasks.`,
-    `UNDO: move completed tasks back.`,
-    `DELETE: safely remove tasks.`,
-    `STATUS: see what is waiting.`,
-    `Dashboard: ${dashboardLink('/mci-user')}`,
-  ].join('\n')
-}
-
 export async function POST(request: NextRequest) {
   const formData = await request.formData()
   const from = normalizePhone(String(formData.get('From') ?? ''))
@@ -928,7 +876,10 @@ export async function POST(request: NextRequest) {
   const messageSid = String(formData.get('MessageSid') ?? '')
   const supabase = createServiceClient()
 
-  if (!from || !body) return xmlResponse('Context received an empty message.')
+  if (!from) return xmlResponse(SMS_EMPTY_REPLY)
+  // A blank reply to the morning prompt is a valid no-op. Do not turn silence
+  // into a task, an error, or a later follow-up.
+  if (!body) return emptyXmlResponse()
 
   if (messageSid) {
     const { data: existingMessage } = await supabase
@@ -958,7 +909,7 @@ export async function POST(request: NextRequest) {
       status: 'unmatched',
       metadata: { match_debug: match.debug },
     })
-    return xmlResponse(UNKNOWN_NUMBER_REPLY)
+    return xmlResponse(SMS_UNKNOWN_NUMBER_REPLY)
   }
 
   const promptingReminderLogId = await getPromptingReminderLogId(supabase, profile.id)
@@ -993,8 +944,39 @@ export async function POST(request: NextRequest) {
     } : undefined,
   })
 
+  const { data: latestPrompt } = await supabase
+    .from('sms_messages')
+    .select('purpose,metadata,created_at')
+    .eq('profile_id', profile.id)
+    .eq('direction', 'outbound')
+    .in('purpose', ['morning_prompt', 'pending_reminder', 'daily_summary', 'due_reminder'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (latestPrompt) {
+    await trackEvent(supabase, {
+      eventName: 'sms_reply_routed',
+      profile,
+      userId: profile.user_id,
+      properties: {
+        prompt_purpose: latestPrompt.purpose,
+        reply_age_minutes: Math.max(0, Math.round((Date.now() - Date.parse(latestPrompt.created_at)) / 60000)),
+      },
+    })
+  }
+
   const smsCommand = body.trim().toUpperCase().replace(/\s+/g, ' ')
-  if (['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'].includes(smsCommand)) {
+  const optOutIntent = detectSmsOptOutIntent(body)
+  if (optOutIntent === 'ambiguous') {
+    await trackEvent(supabase, {
+      eventName: 'sms_opt_out_review_required',
+      profile,
+      userId: profile.user_id,
+      properties: { body_length: body.length },
+    })
+    return emptyXmlResponse()
+  }
+  if (optOutIntent === 'clear') {
     const { error } = await supabase.from('notification_preferences').upsert({
       profile_id: profile.id,
       user_id: profile.user_id,
@@ -1003,7 +985,7 @@ export async function POST(request: NextRequest) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'profile_id' })
     if (error) console.error('[SMS] Could not save SMS opt-out:', error.message)
-    return xmlResponse('Context SMS is paused. Reply START to receive messages again.')
+    return xmlResponse(SMS_STOP_REPLY)
   }
 
   if (['START', 'UNSTOP'].includes(smsCommand)) {
@@ -1015,7 +997,7 @@ export async function POST(request: NextRequest) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'profile_id' })
     if (error) console.error('[SMS] Could not save SMS opt-in:', error.message)
-    return xmlResponse('Context SMS is on again. You will receive messages as usual.')
+    return xmlResponse(SMS_START_REPLY)
   }
 
   if (profile.role !== 'mci_user') {
@@ -1027,11 +1009,11 @@ export async function POST(request: NextRequest) {
       direction: 'outbound',
       purpose: 'inbound_other',
       phoneE164: from,
-      body: CARE_PARTNER_LIMIT_REPLY,
+      body: SMS_CARE_PARTNER_LIMIT_REPLY,
       status: 'twiml_reply',
       metadata: { blocked_role: profile.role },
     })
-    return xmlResponse(CARE_PARTNER_LIMIT_REPLY)
+    return xmlResponse(SMS_CARE_PARTNER_LIMIT_REPLY)
   }
 
   await ensureRepeatOccurrencesForDate(
@@ -1078,7 +1060,7 @@ export async function POST(request: NextRequest) {
           })
         }
         return sendActionReply(
-          `Okay. I will keep ${itemLabel} as a possible next step. Reply DONE when you finish it, or open Context to update your plan.`,
+      smsKeepPossible(itemLabel),
           {
             context_rank_nudge_response: 'accepted',
             planned_activity_id: rankedNudgeItem.id,
@@ -1099,7 +1081,7 @@ export async function POST(request: NextRequest) {
         ? ids.map((_, index) => index + 1)
         : carrySelection.filter(number => number > 0 && number <= ids.length)
       if (!numbers.length) {
-        return sendActionReply('Please reply with MOVE and the task numbers, for example: MOVE 1, 3.', { carry_over: 'invalid_selection' })
+        return sendActionReply(smsInvalidMoveSelection(), { carry_over: 'invalid_selection' })
       }
       const tomorrowKey = addDaysToKey(getLocalDateKey(new Date(), profile.timezone), 1)
       let moved = 0
@@ -1135,14 +1117,20 @@ export async function POST(request: NextRequest) {
         movedLabels.push(pendingItemLabel(item))
       }
       if (moved === 0) {
-        return sendActionReply('I could not find those waiting tasks anymore. Nothing was moved.', { carry_over: true, moved })
+        return sendActionReply(smsNothingMoved(), { carry_over: true, moved })
       }
-      return sendActionReply(`Okay. I moved ${formatItemList(movedLabels)} to tomorrow.`, { carry_over: true, moved })
+      return sendActionReply(smsMovedToTomorrow(formatItemList(movedLabels)), { carry_over: true, moved })
     }
 
     if (isBareDone(body)) {
       const { data: pendingItems } = await getPendingItems(supabase, profile)
       const reply = await handleConfirmation(supabase, profile, 'yes')
+      await trackEvent(supabase, {
+        eventName: 'sms_done_reply',
+        profile,
+        userId: profile.user_id,
+        properties: { pending_count: pendingItems?.length ?? 0 },
+      })
       return sendActionReply(reply, {
         deterministic_command: 'done',
         completion_prompt: (pendingItems?.length ?? 0) > 1,
@@ -1223,7 +1211,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (isBareHelp(body)) {
-      return sendActionReply(buildSmsHelpReply(), { deterministic_command: 'help' })
+      return sendActionReply(SMS_HELP_REPLY, { deterministic_command: 'help' })
     }
 
     const activePrompt = await getActiveSelectionPrompt(supabase, profile)
@@ -1270,7 +1258,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[SMS] Planned activity action failed:', error)
     return sendActionReply(
-      `I could not update that item safely. Nothing else was changed. Please open Context: ${dashboardLink('/mci-user')}`,
+      smsSafeUpdateError(),
       { action_error: error instanceof Error ? error.message : 'unknown' },
     )
   }
@@ -1283,7 +1271,7 @@ export async function POST(request: NextRequest) {
         household_id: profile.household_id,
         timezone: profile.timezone,
       }, body, 'sms')
-      const reply = 'Thank you. I saved that in your Daily Reflection.'
+      const reply = smsReflectionSaved()
       await logSmsMessage(supabase, {
         householdId: profile.household_id,
         profileId: profile.id,
@@ -1297,7 +1285,7 @@ export async function POST(request: NextRequest) {
       return xmlResponse(reply)
     } catch (error) {
       console.error('[SMS] Reflection save failed:', error)
-      const reply = 'Context had trouble saving that reflection. Please try again in the app.'
+      const reply = smsReflectionSaveError()
       await logSmsMessage(supabase, {
         householdId: profile.household_id,
         profileId: profile.id,
@@ -1335,7 +1323,7 @@ export async function POST(request: NextRequest) {
 
     if (error || !updated) {
       console.error('[SMS] Plan update failed:', error?.message)
-      return xmlResponse(`I had trouble changing that task. Please open Context here: ${dashboardLink('/mci-user')}`)
+    return xmlResponse(smsActionError('changing'))
     }
 
     await trackEvent(supabase, {
@@ -1519,7 +1507,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('[SMS] Completed activity insert failed:', error.message)
-      return xmlResponse(`I had trouble saving that. Please open Context here: ${dashboardLink('/mci-user')}`)
+    return xmlResponse(smsActionError('saving'))
     }
 
     await trackEvent(supabase, {
@@ -1583,6 +1571,28 @@ export async function POST(request: NextRequest) {
 
   const plannedItems: PlannedActivity[] = []
   for (const row of rows) {
+    const incomingLabel = normalizedSmsTaskLabel(row.note || row.label)
+    const { data: existingItems } = await supabase
+      .from('planned_activities')
+      .select('*')
+      .eq('household_id', profile.household_id)
+      .eq('planned_for', todayKey)
+      .in('status', ['planned', 'not_now', 'confirmed'])
+      .limit(100)
+    const duplicate = (existingItems ?? []).find(existing =>
+      normalizedSmsTaskLabel(existing.note || existing.label) === incomingLabel &&
+      (row.expected_time == null || existing.expected_time == null || row.expected_time === existing.expected_time),
+    )
+    if (duplicate) {
+      plannedItems.push(duplicate as PlannedActivity)
+      await trackEvent(supabase, {
+        eventName: 'sms_duplicate_reported',
+        profile,
+        userId: profile.user_id,
+        properties: { planned_activity_id: duplicate.id, same_day: true },
+      })
+      continue
+    }
     if (row.repeat_rule !== 'none') {
       const existingRepeat = await findMatchingRepeatOccurrence(supabase, row as PlannedActivity, todayKey)
       if (existingRepeat) {
@@ -1599,7 +1609,7 @@ export async function POST(request: NextRequest) {
 
     if (error || !created) {
       console.error('[SMS] Planned insert failed:', error?.message)
-      return xmlResponse(`I had trouble saving that. Please open Context here: ${dashboardLink('/mci-user')}`)
+    return xmlResponse(smsActionError('saving'))
     }
     plannedItems.push(created as PlannedActivity)
   }
@@ -1626,7 +1636,10 @@ export async function POST(request: NextRequest) {
     },
   })
 
-  const reply = buildPlanSavedReply(plannedItems?.length ?? parsed.items.length)
+  const firstItem = plannedItems[0]
+  const reply = firstItem
+    ? buildInboundAcknowledgement(firstItem.note || firstItem.label, firstItem.expected_time)
+    : 'Thanks, noted.'
   await logSmsMessage(supabase, {
     householdId: profile.household_id,
     profileId: profile.id,

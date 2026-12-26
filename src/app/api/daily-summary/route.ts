@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase-server'
-import { sendSMS, buildDailySummaryMessage, buildInternalPersonalDailySummaryMessage, buildPersonalDailySummaryMessage } from '@/lib/twilio'
+import { sendSMS, buildDailySummaryMessage, buildInternalPersonalDailySummaryMessage } from '@/lib/twilio'
 import { ACTIVITY_TILES } from '@/types'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import { trackEvent } from '@/lib/analytics'
 import { getLinkedMciProfile } from '@/lib/household-links'
 import { APP_URL, logSmsMessage } from '@/lib/sms'
+import { addDaysToKey } from '@/lib/task-scheduling'
 import { ensureRepeatOccurrencesForDate } from '@/lib/task-scheduling-server'
 import { runWeeklySummaryNotifications } from '@/lib/weekly-summary-notifications'
-import { latestFeatureRolloutEnabled } from '@/lib/feature-rollout'
+import { hasValidCronAuth } from '@/lib/cron-auth'
 
-const CRON_SECRET = process.env.CRON_SECRET
 
 function getLocalHour(profile: any) {
   return Number(new Date().toLocaleString('en-US', {
@@ -61,8 +61,7 @@ export async function POST(request: NextRequest) {
 
 // GET: Vercel cron runs every hour and checks if any care partner is due.
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization')
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!hasValidCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -106,11 +105,103 @@ export async function GET(request: NextRequest) {
     sent++
   }
 
+  // Solo participants do not pass through the care-partner summary path, but
+  // they still receive the same 8pm personal recap.
+  const { data: soloProfiles } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('role', 'mci_user')
+    .not('phone_e164', 'is', null)
+    .not('household_id', 'is', null)
+  const careHouseholds = new Set((careProfiles ?? []).map(profile => profile.household_id))
+  for (const profile of soloProfiles ?? []) {
+    if (careHouseholds.has(profile.household_id)) continue
+    if (getLocalHour(profile) !== getScheduledSummaryHour(profile)) continue
+    const todayRange = getUtcRangeForLocalDay(new Date(), profile.timezone)
+    const { data: already } = await supabase.from('reminder_logs')
+      .select('id')
+      .eq('profile_id', profile.id)
+      .eq('type', 'daily_summary')
+      .gte('sent_at', todayRange.start)
+      .lt('sent_at', todayRange.end)
+      .limit(1)
+      .maybeSingle()
+    if (already) continue
+    await sendPersonalDailySummary(profile.household_id, profile)
+    sent++
+  }
+
   return NextResponse.json({ sent, weeklySent })
+}
+
+async function sendPersonalDailySummary(householdId: string, profile: any) {
+  const supabase = createServiceClient()
+  const { data: preference } = await supabase
+    .from('notification_preferences')
+    .select('sms_enabled')
+    .eq('profile_id', profile.id)
+    .maybeSingle()
+  if (preference?.sms_enabled === false) return { skipped: true, reason: 'sms_opted_out' }
+  const todayKey = getLocalDateKey(new Date(), profile.timezone)
+  await ensureRepeatOccurrencesForDate(supabase, householdId, todayKey)
+  const todayRange = getUtcRangeForLocalDay(new Date(), profile.timezone)
+  const { data: activities } = await supabase.from('activity_logs')
+    .select('label,note,occurred_at')
+    .eq('household_id', householdId)
+    .gte('occurred_at', todayRange.start)
+    .lt('occurred_at', todayRange.end)
+    .order('occurred_at', { ascending: true })
+    .limit(20)
+  const tomorrowKey = addDaysToKey(todayKey, 1)
+  const { data: tomorrowItems } = await supabase.from('planned_activities')
+    .select('label,note,expected_time')
+    .eq('household_id', householdId)
+    .eq('planned_for', tomorrowKey)
+    .in('status', ['planned', 'not_now'])
+    .not('expected_time', 'is', null)
+    .order('expected_time', { ascending: true })
+    .limit(1)
+  const dateStr = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', timeZone: profile.timezone || undefined,
+  })
+  const body = buildInternalPersonalDailySummaryMessage(
+    profile.display_name,
+    dateStr,
+    (activities ?? []).map(item => ({ icon: '', label: item.note || item.label, occurred_at: item.occurred_at })),
+    (tomorrowItems ?? []).map(item => ({ id: '', label: item.note || item.label, expected_time: item.expected_time })),
+    APP_URL,
+  )
+  const result = await sendSMS(profile.phone_e164, body)
+  await logSmsMessage(supabase, {
+    householdId,
+    profileId: profile.id,
+    direction: 'outbound',
+    purpose: 'daily_summary',
+    phoneE164: profile.phone_e164,
+    body,
+    twilioSid: result.sid,
+    status: result.status,
+    metadata: { activity_count: activities?.length ?? 0, recipient_role: 'mci_user', spec_evening: true },
+  })
+  await supabase.from('reminder_logs').insert({
+    household_id: householdId,
+    profile_id: profile.id,
+    type: 'daily_summary',
+    twilio_sid: result.sid,
+    status: result.status,
+  })
+  return result
 }
 
 async function sendDailySummary(householdId: string, careProfile: any, profileSupabase = createServiceClient()) {
   const supabase = createServiceClient()
+
+  const { data: carePreference } = await supabase
+    .from('notification_preferences')
+    .select('sms_enabled')
+    .eq('profile_id', careProfile.id)
+    .maybeSingle()
+  if (carePreference?.sms_enabled === false) return { skipped: true, reason: 'care_partner_sms_opted_out' }
 
   const mciProfile = await getLinkedMciProfile(profileSupabase, householdId, careProfile.id)
   const todayKey = getLocalDateKey(new Date(), careProfile.timezone)
@@ -193,6 +284,12 @@ async function sendDailySummary(householdId: string, careProfile: any, profileSu
 
   let mciStatus: string | null = null
   if (mciProfile?.phone_e164) {
+    const { data: mciPreference } = await supabase
+      .from('notification_preferences')
+      .select('sms_enabled')
+      .eq('profile_id', mciProfile.id)
+      .maybeSingle()
+    if (mciPreference?.sms_enabled === false) return { sent: true, status, mciStatus: 'sms_opted_out' }
     const mciTodayRange = getUtcRangeForLocalDay(new Date(), mciProfile.timezone)
     const { data: existingMciSummary } = await supabase
       .from('reminder_logs')
@@ -214,27 +311,23 @@ async function sendDailySummary(householdId: string, careProfile: any, profileSu
       day: 'numeric',
       timeZone: mciProfile.timezone || undefined,
     })
-    const { data: householdRow } = await supabase.from('households').select('name,created_at').eq('id', householdId).maybeSingle()
-    const onboardingAt = householdRow?.created_at && mciProfile.created_at
-      ? new Date(Math.min(new Date(householdRow.created_at).getTime(), new Date(mciProfile.created_at).getTime())).toISOString()
-      : householdRow?.created_at ?? mciProfile.created_at
-    const latestFeaturesEnabled = latestFeatureRolloutEnabled(householdRow?.name ?? '', onboardingAt)
-    const mciBody = latestFeaturesEnabled
-      ? buildInternalPersonalDailySummaryMessage(
-          mciProfile.display_name,
-          mciDateStr,
-          activityList,
-          (pendingItems ?? []).map(item => ({ id: item.id, label: item.note || item.label })),
-          APP_URL,
-        )
-      : buildPersonalDailySummaryMessage(
-          mciProfile.display_name,
-          mciDateStr,
-          activityList,
-          pendingItems?.length ?? 0,
-          APP_URL,
-          mciProfile.timezone,
-        )
+    // The participant-facing evening message is one consistent recap for the
+    // entire cohort. Rollout flags must not change the copy or reintroduce the
+    // old pending-task list.
+    const mciBody = buildInternalPersonalDailySummaryMessage(
+      mciProfile.display_name,
+      mciDateStr,
+      activityList,
+      (await supabase.from('planned_activities')
+        .select('label,note,expected_time')
+        .eq('household_id', householdId)
+        .eq('planned_for', addDaysToKey(todayKey, 1))
+        .in('status', ['planned', 'not_now'])
+        .not('expected_time', 'is', null)
+        .order('expected_time', { ascending: true })
+        .limit(1)).data?.map(item => ({ id: '', label: item.note || item.label, expected_time: item.expected_time })) ?? [],
+      APP_URL,
+    )
     const mciResult = await sendSMS(mciProfile.phone_e164, mciBody)
     mciStatus = mciResult.status
 
@@ -252,8 +345,7 @@ async function sendDailySummary(householdId: string, careProfile: any, profileSu
         pending_count: pendingItems?.length ?? 0,
         recipient_role: 'mci_user',
         reflection_prompt: true,
-        combined_evening_prompt: latestFeaturesEnabled,
-        prompt_item_ids: latestFeaturesEnabled ? (pendingItems ?? []).slice(0, 3).map(item => item.id) : undefined,
+        combined_evening_prompt: true,
       },
     })
 

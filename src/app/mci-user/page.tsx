@@ -117,6 +117,7 @@ export default async function MCIUserPage({
       dashboardSource={dashboardSource(params?.source)}
       initialNotificationTaskId={firstParam(params?.notificationTask)}
       initialNotificationEventId={firstParam(params?.notificationEvent)}
+      initialNotificationCalendarEventId={firstParam(params?.notificationCalendarEvent)}
       unifiedTodayEnabled={unifiedTodayFlag?.enabled === true || latestFeaturesEnabled}
       featureDiscoveryEnabled={latestFeaturesEnabled}
     />

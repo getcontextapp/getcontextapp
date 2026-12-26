@@ -80,14 +80,18 @@ export default function NotificationUpdates() {
   }, [])
 
   useEffect(() => {
-    setSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)
-    setIosNeedsInstall(isIosDevice() && !isStandaloneApp())
+    const nextSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+    const nextIosNeedsInstall = isIosDevice() && !isStandaloneApp()
+    queueMicrotask(() => {
+      setSupported(nextSupported)
+      setIosNeedsInstall(nextIosNeedsInstall)
+    })
     if ('serviceWorker' in navigator) {
       void navigator.serviceWorker.getRegistration('/sw.js')
         .then(registration => registration?.pushManager.getSubscription())
         .then(subscription => setDeviceSubscribed(Boolean(subscription)))
     }
-    void load()
+    queueMicrotask(() => void load())
   }, [load])
 
   const events = useMemo(() => state?.events ?? [], [state?.events])

@@ -38,6 +38,15 @@ export async function runWeeklySummaryNotifications(
     const schedule = getLocalScheduleParts(profile, now)
     if (schedule.weekday !== 'Sun' || schedule.hour !== WEEKLY_SEND_HOUR) continue
 
+    const { data: preference, error: preferenceError } = await supabase
+      .from('notification_preferences')
+      .select('sms_enabled')
+      .eq('profile_id', profile.id)
+      .maybeSingle()
+    // Fail closed if preference state cannot be read. A research summary must
+    // never bypass a participant's STOP/opt-out because of a lookup error.
+    if (preferenceError || preference?.sms_enabled === false) continue
+
     const mciProfile = profile.role === 'mci_user'
       ? profile
       : await getLinkedMciProfile(supabase, profile.household_id, profile.id)
@@ -86,7 +95,7 @@ export async function runWeeklySummaryNotifications(
         recipient_role: profile.role,
       },
     })
-    sent++
+    if (result.sid && result.status !== 'failed') sent++
   }
 
   return { sent }

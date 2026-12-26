@@ -20,11 +20,14 @@ export default function FeatureDiscoveryCard({ profileId, onClose, resetToken = 
   useEffect(() => {
     if (resetToken > 0) {
       window.localStorage.removeItem(storageKey)
-      setStep(0)
-      setVisible(true)
+      queueMicrotask(() => {
+        setStep(0)
+        setVisible(true)
+      })
       return
     }
-    setVisible(window.localStorage.getItem(storageKey) !== 'done' && window.localStorage.getItem(storageKey) !== 'skipped')
+    const shouldShow = window.localStorage.getItem(storageKey) !== 'done' && window.localStorage.getItem(storageKey) !== 'skipped'
+    queueMicrotask(() => setVisible(shouldShow))
   }, [storageKey, resetToken])
 
   function finish(value: 'done' | 'skipped') {

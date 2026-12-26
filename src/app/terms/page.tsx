@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 export const metadata = {
   title: 'Terms and Conditions | Context',
 }
@@ -7,9 +9,9 @@ export default function TermsPage() {
     <main className="min-h-svh bg-cream-50 px-6 py-10">
       <article className="mx-auto max-w-3xl space-y-8">
         <header className="space-y-3">
-          <a href="/" className="text-sm font-medium text-terracotta-500 underline underline-offset-2">
+          <Link href="/" className="text-sm font-medium text-terracotta-500 underline underline-offset-2">
             Context
-          </a>
+          </Link>
           <h1 className="font-serif text-3xl font-semibold text-warm-900">Terms and Conditions</h1>
           <p className="text-sm text-warm-400">Last updated: September 18, 2026</p>
         </header>

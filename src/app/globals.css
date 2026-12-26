@@ -81,6 +81,14 @@ body {
 .safe-top { padding-top: env(safe-area-inset-top); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 
+/* Content that scrolls behind the fixed mobile footer needs its own clearance.
+   Keep the device safe area in addition to the reserved footer space; the
+   standalone .safe-bottom rule is intentionally retained for overlays/footer
+   surfaces that should only follow the device inset. */
+.safe-bottom-content {
+  padding-bottom: calc(13rem + env(safe-area-inset-bottom));
+}
+
 .tile-morning  { background: linear-gradient(135deg, #FEF9EC, #FDEFC4); border-color: #F2D77E; }
 .tile-meal     { background: linear-gradient(135deg, #F5F0FB, #E9DEFF); border-color: #C9B3F5; }
 .tile-movement { background: linear-gradient(135deg, #EDFCF2, #D1F5DF); border-color: #86D9A4; }

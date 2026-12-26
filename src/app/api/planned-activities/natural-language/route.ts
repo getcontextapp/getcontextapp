@@ -7,7 +7,7 @@ import { addDaysToKey, periodForTime } from '@/lib/task-scheduling'
 import { ensureNextOccurrence, findMatchingRepeatOccurrence, retireRepeatFamily } from '@/lib/task-scheduling-server'
 import { getLocalDateKey } from '@/lib/dates'
 import { isRecallRequest } from '@/lib/recall-intent'
-import { findPlanUpdateIntent, isPlanTimeUpdateMessage } from '@/lib/plan-update-intent'
+import { findPlanUpdateIntent, isPlanEditMessage, isPlanTimeUpdateMessage } from '@/lib/plan-update-intent'
 import {
   ambiguousTimeRangeClarification,
   countPlanWords,
@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ recall_request: true })
     }
 
-    if (isPlanTimeUpdateMessage(message) || /\b(change|move|rename|edit|repeat|stop repeating)\b/i.test(message)) {
+    if (isPlanEditMessage(message)) {
       const todayKey = getLocalDateKey(new Date(), profile.timezone)
       const { data: waiting } = await supabase.from('planned_activities').select('*')
         .eq('household_id', profile.household_id).eq('planned_for', todayKey)

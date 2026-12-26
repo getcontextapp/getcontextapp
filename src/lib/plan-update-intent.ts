@@ -1,7 +1,11 @@
 import { formatTaskTiming, periodForTime } from '@/lib/task-scheduling'
+import { buildPlanUpdateReply as buildSmsPlanUpdateReply } from '@/lib/sms-templates'
 import type { ExpectedPeriod, PlannedActivity, RepeatRule } from '@/types'
 
-const UPDATE_WORDS = /\b(?:update|change|set|edit|adjust)\b/i
+// "Change" is also a common noun (for example, “oil change appointment”).
+// Treat it as an edit command only when it starts the message; otherwise a
+// normal plan containing that word must continue through the capture parser.
+const UPDATE_WORDS = /\b(?:update|set|edit|adjust)\b|^\s*(?:please\s+)?change\b/i
 const TIME_WORDS = /\b(?:time|at|to)\b/i
 
 export interface PlanUpdateIntent {
@@ -50,6 +54,12 @@ export function extractPlanUpdateTarget(message: string) {
 
 export function isPlanTimeUpdateMessage(message: string) {
   return UPDATE_WORDS.test(message) && TIME_WORDS.test(message) && Boolean(parsePlanUpdateTime(message))
+}
+
+export function isPlanEditMessage(message: string) {
+  return isPlanTimeUpdateMessage(message)
+    || /\b(move|rename|edit|repeat|stop repeating)\b/i.test(message)
+    || /^\s*(?:please\s+)?change\b/i.test(message)
 }
 
 export function normalizePlanText(text: string) {
@@ -131,7 +141,7 @@ export function findPlanUpdateIntent(
 }
 
 export function formatPlanUpdateReply(intent: PlanUpdateIntent) {
-  return `Okay. I updated ${intent.note} to ${formatTaskTiming(intent.expected_time, intent.expected_period)} in today's Context plan.`
+  return buildSmsPlanUpdateReply(intent.note, formatTaskTiming(intent.expected_time, intent.expected_period))
 }
 
 function cleanTarget(target: string) {

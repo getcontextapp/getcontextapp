@@ -3,9 +3,15 @@
 import Link from 'next/link'
 import { useMemo, useState, useEffect } from 'react'
 import { addDays, buildUnifiedCalendarItems, monthGrid, startOfWeek } from '@/lib/unified-calendar'
-import type { CalendarEvent, PlannedActivity } from '@/types'
+import type { CalendarEvent, PlannedActivity, Profile } from '@/types'
+import MobileFooter from '@/components/mci/MobileFooter'
+import ReminderSettings from '@/components/mci/ReminderSettings'
+import HouseholdCode from '@/components/mci/HouseholdCode'
 
 type Props = {
+  profile?: Profile
+  carePartner?: Profile | null
+  household?: { join_code: string; name: string } | null
   firstName: string
   todayKey: string
   timeZone: string
@@ -26,7 +32,7 @@ function readableDate(dateKey: string, options?: Intl.DateTimeFormatOptions) {
   })
 }
 
-export default function CalendarView({ firstName, todayKey, timeZone, events, plans, linkedPlanIds, connected, canManage, ownerProfileId, homeHref = '/mci-user', viewLabel = 'Your schedule', futureCalendarEnabled = false }: Props) {
+export default function CalendarView({ profile, carePartner, household, firstName, todayKey, timeZone, events, plans, linkedPlanIds, connected, canManage, ownerProfileId, homeHref = '/mci-user', viewLabel = 'Your schedule', futureCalendarEnabled = false }: Props) {
   const [view, setView] = useState<'week' | 'month'>('week')
   const [selectedDate, setSelectedDate] = useState(todayKey)
   const [localEvents, setLocalEvents] = useState(events)
@@ -38,6 +44,8 @@ export default function CalendarView({ firstName, todayKey, timeZone, events, pl
   const [busy, setBusy] = useState(false)
   const [connectionBusy, setConnectionBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showSettings, setShowSettings] = useState(false)
+  const [showHousehold, setShowHousehold] = useState(false)
   const items = useMemo(
     () => buildUnifiedCalendarItems({ events: localEvents, plans: localPlans, linkedPlanIds, timeZone }),
     [localEvents, localPlans, linkedPlanIds, timeZone],
@@ -157,7 +165,7 @@ export default function CalendarView({ firstName, todayKey, timeZone, events, pl
   }
 
   return (
-    <main className="min-h-svh bg-cream-50 pb-10 safe-bottom">
+    <main className="min-h-svh bg-cream-50 safe-bottom-content">
       <header className="border-b border-cream-200 bg-cream-100 safe-top">
         <div className="mx-auto max-w-lg px-5 py-5">
           <Link href={homeHref} className="inline-flex min-h-11 items-center text-base font-semibold text-sage-700 active:scale-[0.98] transition-transform focus:outline-none focus:ring-2 focus:ring-sage-300">
@@ -298,6 +306,17 @@ export default function CalendarView({ firstName, todayKey, timeZone, events, pl
         )}
         <p className="px-2 text-center text-sm leading-5 text-warm-400">Hi {firstName}, linked calendar events are view-only. Context will never silently change them.</p>
       </div>
+      <MobileFooter active="calendar" onSettings={profile ? () => setShowSettings(true) : undefined} />
+      {showSettings && profile && (
+        <ReminderSettings
+          profile={profile}
+          carePartner={carePartner ?? null}
+          onOpenHousehold={() => { setShowSettings(false); setShowHousehold(true) }}
+          onClose={() => setShowSettings(false)}
+          onSignOut={() => { window.location.href = '/auth/login' }}
+        />
+      )}
+      {showHousehold && household && <HouseholdCode household={household} carePartner={carePartner ?? null} onClose={() => setShowHousehold(false)} />}
     </main>
   )
 }

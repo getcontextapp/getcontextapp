@@ -547,8 +547,10 @@ Return exactly this shape:
     const items = Array.isArray(parsed.items)
       ? parsed.items
         .slice(0, 12)
-        .map((item: any) => ({
-          category: safeCategory(item.category),
+        .map((rawItem: unknown) => {
+          const item = rawItem && typeof rawItem === 'object' ? rawItem as Record<string, unknown> : {}
+          return {
+          category: safeCategory(String(item.category ?? '')),
           note: intent === 'completed'
             ? String(item.note ?? '').trim().slice(0, 160)
             : normalizePlannedNote(String(item.note ?? '')),
@@ -558,9 +560,10 @@ Return exactly this shape:
           planned_for: allowFutureDates && /^\d{4}-\d{2}-\d{2}$/.test(String(item.planned_for ?? ''))
             ? String(item.planned_for)
             : undefined,
-          confidence: ['high', 'medium', 'low'].includes(item.confidence) ? item.confidence : 'medium',
-        }))
-        .filter((item: any) => item.note && item.confidence !== 'low')
+          confidence: ['high', 'medium', 'low'].includes(String(item.confidence)) ? String(item.confidence) : 'medium',
+        }
+        })
+        .filter((item: { note: string; confidence: string }) => item.note && item.confidence !== 'low')
       : []
 
     return {
@@ -875,8 +878,6 @@ export async function generateRecallAnswersBatch(
   if (moments.length === 0) return []
 
   const displayName = moments[0].input.displayName
-  const timeZone = moments[0].input.timeZone
-
   const unknowns = moments.filter(m => m.input.confidence === 'unknown')
   const toGenerate = moments.filter(m => m.input.confidence !== 'unknown')
 

@@ -146,7 +146,10 @@ export function googleAuthUrl({ state, redirectUri }: { state: string; redirectU
   url.searchParams.set('scope', GOOGLE_OAUTH_SCOPES)
   url.searchParams.set('access_type', 'offline')
   url.searchParams.set('prompt', 'consent')
-  url.searchParams.set('include_granted_scopes', 'true')
+  // Do not carry forward legacy grants that Google has removed or that this
+  // application no longer requests. Users should receive only the current,
+  // reviewed Calendar read-only scope during re-consent.
+  url.searchParams.set('include_granted_scopes', 'false')
   url.searchParams.set('state', state)
   return url.toString()
 }

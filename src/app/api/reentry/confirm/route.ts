@@ -16,7 +16,12 @@ function isMissingRecoveryMomentTable(error: { code?: string; message?: string }
   )
 }
 
-async function getOrCreateSession(supabase: Awaited<ReturnType<typeof createServerClient>>, profile: any, userId: string, todayKey: string) {
+async function getOrCreateSession(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  profile: { id: string; household_id: string },
+  userId: string,
+  todayKey: string,
+) {
   const { data: existing, error: lookupError } = await supabase
     .from('recovery_sessions')
     .select('*')

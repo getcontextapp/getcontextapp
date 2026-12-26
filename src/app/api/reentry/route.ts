@@ -129,7 +129,7 @@ function tokenSimilarity(left: string, right: string) {
   return overlap / Math.min(leftTokens.size, rightTokens.size)
 }
 
-function reflectionEvidence(nodes: any, summary?: string | null) {
+function reflectionEvidence(nodes: unknown, summary?: string | null) {
   const safeNodes = nodes && typeof nodes === 'object' ? nodes as Record<string, unknown> : {}
   const values = ['activities', 'people', 'places', 'feelings']
     .flatMap(key => Array.isArray(safeNodes[key]) ? safeNodes[key] as unknown[] : [])
@@ -291,7 +291,7 @@ function recoverySessionMemoryAnswer(session: RecoverySession, timeZone?: string
 
 async function getOrCreateRecoverySession(
   supabase: Awaited<ReturnType<typeof createServerClient>>,
-  profile: any,
+  profile: { id: string; household_id: string },
   userId: string,
   todayKey: string,
 ) {

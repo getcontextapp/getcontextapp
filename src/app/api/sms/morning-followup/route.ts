@@ -2,15 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { sendSMS } from '@/lib/twilio'
 import { buildCarePartnerNoResponse, buildMorningFollowup, logSmsMessage } from '@/lib/sms'
-import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
+import { getUtcRangeForLocalDay } from '@/lib/dates'
 import { getCarePartnersForHousehold, getMciProfilesForSms } from '@/lib/household-links'
 import { trackEvent } from '@/lib/analytics'
 import { shouldSendCarePartnerAlert, shouldSendMorningFollowup } from '@/lib/sms-followup'
-import { ensureRepeatOccurrencesForDate } from '@/lib/task-scheduling-server'
 import type { SmsReadyProfile } from '@/lib/household-links'
 import type { Profile } from '@/types'
+import { hasValidCronAuth } from '@/lib/cron-auth'
 
-const CRON_SECRET = process.env.CRON_SECRET
 
 function localHour(profile: Pick<Profile, 'timezone'>) {
   return Number(new Date().toLocaleString('en-US', {
@@ -25,9 +24,7 @@ async function hasMorningEngagement(
   profile: SmsReadyProfile,
 ) {
   const range = getUtcRangeForLocalDay(new Date(), profile.timezone)
-  const todayKey = getLocalDateKey(new Date(), profile.timezone)
-  await ensureRepeatOccurrencesForDate(supabase, profile.household_id, todayKey)
-  const [inboundResult, planResult, activityResult] = await Promise.all([
+  const [inboundResult, participantEventResult] = await Promise.all([
     supabase
       .from('sms_messages')
       .select('id')
@@ -38,29 +35,35 @@ async function hasMorningEngagement(
       .limit(1)
       .maybeSingle(),
     supabase
-      .from('planned_activities')
+      .from('analytics_events')
       .select('id')
-      .eq('household_id', profile.household_id)
-      .eq('planned_for', todayKey)
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from('activity_logs')
-      .select('id')
-      .eq('household_id', profile.household_id)
-      .gte('occurred_at', range.start)
-      .lt('occurred_at', range.end)
+      .eq('profile_id', profile.id)
+      .in('event_name', [
+        'mci_dashboard_viewed',
+        'natural_language_plan_saved',
+        'natural_language_exact_note_saved',
+        'timeline_event_saved',
+        'planned_activity_confirmed',
+        'planned_activity_not_now',
+        'planned_activity_moved',
+        'activity_logged',
+        'reflection_saved',
+        'reentry_recall_requested',
+        'recovery_opened',
+      ])
+      .gte('created_at', range.start)
+      .lt('created_at', range.end)
       .limit(1)
       .maybeSingle(),
   ])
 
-  const lookupError = inboundResult.error || planResult.error || activityResult.error
+  const lookupError = inboundResult.error || participantEventResult.error
   if (lookupError) {
     console.error('[Morning follow-up] Engagement lookup failed:', lookupError.message)
     return true
   }
 
-  return Boolean(inboundResult.data || planResult.data || activityResult.data)
+  return Boolean(inboundResult.data || participantEventResult.data)
 }
 
 async function hasPurposeToday(
@@ -114,8 +117,7 @@ async function hasCarePartnerAlertToday(
 }
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization')
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!hasValidCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -132,36 +134,20 @@ export async function GET(request: NextRequest) {
     const engaged = await hasMorningEngagement(supabase, profile)
     if (engaged) continue
 
-    const morningFollowupSent = await hasPurposeToday(supabase, profile, 'morning_followup')
-    if (shouldSendMorningFollowup(hour, engaged, morningFollowupSent)) {
-      const body = buildMorningFollowup(profile.display_name)
-      const { sid, status } = await sendSMS(profile.phone_e164, body)
-      await logSmsMessage(supabase, {
-        householdId: profile.household_id,
-        profileId: profile.id,
-        direction: 'outbound',
-        purpose: 'morning_followup',
-        phoneE164: profile.phone_e164,
-        body,
-        twilioSid: sid,
-        status,
-      })
-
-      await trackEvent(supabase, {
-        eventName: 'morning_followup_sms_attempted',
-        profile,
-        userId: profile.user_id,
-        properties: { status, sid },
-      })
-
-      mciFollowups++
-    }
+    // The new 8am message is the only participant morning message. Keep this
+    // route for care-partner no-response alerts during the migration window.
 
     if (hour >= 12) {
       const carePartners = await getCarePartnersForHousehold(supabase, profile.household_id)
 
       for (const carePartner of carePartners) {
         if (!carePartner.phone_e164) continue
+        const { data: carePreference } = await supabase
+          .from('notification_preferences')
+          .select('sms_enabled')
+          .eq('profile_id', carePartner.id)
+          .maybeSingle()
+        if (carePreference?.sms_enabled === false) continue
         const alertSent = await hasCarePartnerAlertToday(supabase, carePartner, profile.id)
         if (!shouldSendCarePartnerAlert(hour, engaged, alertSent)) continue
         const body = buildCarePartnerNoResponse(profile.display_name)

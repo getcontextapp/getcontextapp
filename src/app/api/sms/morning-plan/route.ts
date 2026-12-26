@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { sendSMS } from '@/lib/twilio'
 import { buildMorningPrompt, logSmsMessage } from '@/lib/sms'
-import { getUtcRangeForLocalDay } from '@/lib/dates'
+import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import { getMciProfilesForSms } from '@/lib/household-links'
 import { trackEvent } from '@/lib/analytics'
-
-const CRON_SECRET = process.env.CRON_SECRET
+import { hasValidCronAuth } from '@/lib/cron-auth'
 
 function localHour(profile: any) {
   return Number(new Date().toLocaleString('en-US', {
@@ -17,8 +16,7 @@ function localHour(profile: any) {
 }
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization')
-  if (CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`) {
+  if (!hasValidCronAuth(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -47,6 +45,14 @@ export async function GET(request: NextRequest) {
   const results: Array<Record<string, unknown>> = []
 
   for (const profile of profiles) {
+    const { data: preference } = await supabase.from('notification_preferences')
+      .select('sms_enabled')
+      .eq('profile_id', profile.id)
+      .maybeSingle()
+    if (preference?.sms_enabled === false) {
+      results.push({ profile_id: profile.id, timezone: profile.timezone, outcome: 'skipped_sms_opt_out' })
+      continue
+    }
     const hour = localHour(profile)
     if (!force && hour !== 8) {
       results.push({
@@ -85,7 +91,26 @@ export async function GET(request: NextRequest) {
       continue
     }
 
-    const body = buildMorningPrompt(profile.display_name)
+    const { data: planRows, error: planError } = await supabase
+      .from('planned_activities')
+      .select('label,note,expected_time,expected_period,status,planned_for')
+      .eq('household_id', profile.household_id)
+      .eq('planned_for', getLocalDateKey(new Date(), profile.timezone))
+      .in('status', ['planned', 'not_now'])
+      .order('expected_time', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true })
+      .limit(3)
+    if (planError) {
+      results.push({ profile_id: profile.id, timezone: profile.timezone, outcome: 'plan_lookup_failed', error: planError.message })
+      failed++
+      continue
+    }
+
+    const body = buildMorningPrompt(profile.display_name, (planRows ?? []).map(item => ({
+      label: item.note?.trim() || item.label,
+      expected_time: item.expected_time,
+      expected_period: item.expected_period,
+    })))
     const { sid, status, error } = await sendSMS(profile.phone_e164, body)
 
     await logSmsMessage(supabase, {

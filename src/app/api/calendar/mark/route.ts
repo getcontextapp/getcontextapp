@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
-import { getCalendarDashboardData } from '@/lib/calendar-sync'
+import { getCalendarDashboardData, resolveCalendarOwnerProfile } from '@/lib/calendar-sync'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -10,17 +10,28 @@ export async function POST(request: NextRequest) {
   const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
   if (!profile?.household_id) return NextResponse.json({ error: 'Household setup is needed first.' }, { status: 403 })
 
-  const body = await request.json().catch(() => ({})) as { event_id?: string; mark_state?: 'attended' | 'deferred' }
-  if (!body.event_id || !body.mark_state) return NextResponse.json({ error: 'Choose an appointment response.' }, { status: 400 })
+  const body = await request.json().catch(() => ({})) as { owner_profile_id?: string; event_id?: string; mark_state?: 'attended' | 'did_not_attend' | 'deferred' | null }
+  if (!body.event_id || body.mark_state === undefined) return NextResponse.json({ error: 'Choose an appointment response.' }, { status: 400 })
+
+  const ownerProfile = await resolveCalendarOwnerProfile(supabase, profile, body.owner_profile_id, true)
+  if (!ownerProfile?.household_id || ownerProfile.household_id !== profile.household_id) {
+    return NextResponse.json({ error: 'Calendar management is not enabled for this care partner.' }, { status: 403 })
+  }
 
   const { data: event } = await supabase.from('calendar_events')
     .select('id,household_id,owner_profile_id,starts_at')
-    .eq('id', body.event_id).eq('household_id', profile.household_id).eq('status', 'confirmed').maybeSingle()
+    .eq('id', body.event_id).eq('household_id', ownerProfile.household_id).eq('owner_profile_id', ownerProfile.id).eq('status', 'confirmed').maybeSingle()
   if (!event) return NextResponse.json({ error: 'Appointment not found.' }, { status: 404 })
 
-  const followUpAt = body.mark_state === 'deferred'
-    ? new Date(Date.now() + 60 * 60 * 1000).toISOString()
-    : null
+  if (body.mark_state === null) {
+    const { error } = await supabase.from('calendar_event_marks')
+      .delete().eq('calendar_event_id', event.id).eq('profile_id', event.owner_profile_id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    const calendar = await getCalendarDashboardData(supabase, ownerProfile)
+    return NextResponse.json({ calendar })
+  }
+
+  const followUpAt = null
   const { error } = await supabase.from('calendar_event_marks').upsert({
     household_id: event.household_id,
     calendar_event_id: event.id,
@@ -32,6 +43,6 @@ export async function POST(request: NextRequest) {
   }, { onConflict: 'calendar_event_id,profile_id' })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  const calendar = await getCalendarDashboardData(supabase, profile.role === 'mci_user' ? profile : null)
+  const calendar = await getCalendarDashboardData(supabase, ownerProfile)
   return NextResponse.json({ calendar })
 }

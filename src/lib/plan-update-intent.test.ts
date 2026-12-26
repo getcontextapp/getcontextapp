@@ -4,6 +4,7 @@ import {
   extractPlanUpdateTarget,
   findPlanUpdateIntent,
   isPlanTimeUpdateMessage,
+  isPlanEditMessage,
   parsePlanUpdateTime,
 } from './plan-update-intent'
 import type { PlannedActivity } from '@/types'
@@ -40,6 +41,11 @@ test('detects a natural time update as an edit intent', () => {
 
 test('does not treat a normal plan as a task edit', () => {
   assert.equal(isPlanTimeUpdateMessage('Go to church at 1pm'), false)
+})
+
+test('does not treat an oil change appointment as an edit command', () => {
+  assert.equal(isPlanTimeUpdateMessage('Oil change appointment at 11 AM tomorrow'), false)
+  assert.equal(isPlanEditMessage('Oil change appointment at 11 AM tomorrow'), false)
 })
 
 test('matches a target against an existing task with a typo', () => {

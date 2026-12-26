@@ -89,7 +89,14 @@ export default function ReminderSettings({ profile, carePartner, onOpenHousehold
 
         <div className="flex items-center justify-between mb-6">
           <h2 className="font-serif text-xl font-semibold text-warm-900">Settings</h2>
-          <button onClick={onClose} className="text-warm-400 hover:text-warm-700 text-2xl">×</button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close settings"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-cream-300 bg-cream-100 text-2xl leading-none text-warm-700 hover:bg-cream-200 focus:outline-none focus:ring-4 focus:ring-sage-300/60"
+          >
+            ×
+          </button>
         </div>
 
         <div className="space-y-6">
