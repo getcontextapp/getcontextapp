@@ -1,4 +1,4 @@
--- Batch B: check exact-time plans every five minutes.
+-- Notification scheduler poll: recompute eligible deliveries every five minutes.
 -- Uses the existing Context app URL and cron secret already stored in Supabase Vault.
 
 create extension if not exists pg_cron;

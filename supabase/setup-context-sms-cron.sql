@@ -34,26 +34,10 @@ where jobname in (
   'context-morning-plan',
   'context-morning-followup',
   'context-noon-reminder',
-  'context-afternoon-reminder',
   'context-daily-summary',
   'context-weekly-summary',
-  'context-carry-over'
-);
-
-select cron.schedule(
   'context-carry-over',
-  '10 * * * *',
-  $$
-    select net.http_get(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'context_app_url')
-        || '/api/reminders/carry-over',
-      headers := jsonb_build_object(
-        'Authorization',
-        'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'context_cron_secret')
-      ),
-      timeout_milliseconds := 30000
-    );
-  $$
+  'context-due-reminders'
 );
 
 -- Jobs run hourly and the Context route checks each profile's local timezone.
@@ -107,12 +91,12 @@ select cron.schedule(
 );
 
 select cron.schedule(
-  'context-afternoon-reminder',
-  '6 * * * *',
+  'context-daily-summary',
+  '8 * * * *',
   $$
     select net.http_get(
       url := (select decrypted_secret from vault.decrypted_secrets where name = 'context_app_url')
-        || '/api/reminders/afternoon',
+        || '/api/daily-summary',
       headers := jsonb_build_object(
         'Authorization',
         'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'context_cron_secret')
@@ -122,13 +106,33 @@ select cron.schedule(
   $$
 );
 
+-- Keep the Sunday weekly summary independently triggerable. The daily-summary
+-- route also runs it as a migration fallback, with per-profile deduplication.
 select cron.schedule(
-  'context-daily-summary',
-  '8 * * * *',
+  'context-weekly-summary',
+  '10 * * * *',
   $$
     select net.http_get(
       url := (select decrypted_secret from vault.decrypted_secrets where name = 'context_app_url')
-        || '/api/daily-summary',
+        || '/api/weekly-summary',
+      headers := jsonb_build_object(
+        'Authorization',
+        'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'context_cron_secret')
+      ),
+      timeout_milliseconds := 30000
+    );
+  $$
+);
+
+-- Carry-over is separate from due-time reminders: it brings unanswered items
+-- forward according to the participant's local-day rules.
+select cron.schedule(
+  'context-carry-over',
+  '10 * * * *',
+  $$
+    select net.http_get(
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'context_app_url')
+        || '/api/reminders/carry-over',
       headers := jsonb_build_object(
         'Authorization',
         'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'context_cron_secret')
