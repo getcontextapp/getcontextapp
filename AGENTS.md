@@ -7,8 +7,20 @@ violate them.
 ## What this project is
 
 Context is a cognitive support app for older adults with mild cognitive impairment, and
-for their care partners. React Native, Expo, TypeScript, one codebase for iOS and
-Android, Supabase backend.
+for their care partners. TypeScript throughout, Supabase backend, Vercel hosting.
+
+**Current phase, decided 26 Dec 2026.** The web app ships first and replaces the
+existing one, carrying the full redesign. Payment is Stripe on the web. Native iOS and
+Android follow on Expo and React Native, once the company entity, D-U-N-S and the two
+developer accounts exist, which is a six to ten week wait that runs in parallel.
+
+So today this repo is **Next.js 16 and React 19**, not React Native. Write web code.
+Keep anything platform-independent (object model, dedup, reminder scheduling, quiet
+hours, ranking, parsing, nudge caps, SMS) on the server, because the Expo app will be a
+second client against this same backend and must not reimplement any of it.
+
+Three boards are out of scope for web and are not built yet: `E21Arrival`, `E63Pair`,
+`E64Button`. All three need background location or the wearable.
 
 The users forget things. That is the whole design constraint. Recognition over recall,
 in every decision.
