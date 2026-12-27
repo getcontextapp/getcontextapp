@@ -1,0 +1,209 @@
+'use client'
+
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { BottomNav, Card, ChoiceGrid, Control, SentenceConfirm } from '@/components/today/primitives'
+import WebSpeechMicButton from '@/components/mci/WebSpeechMicButton'
+import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
+import type { CreatePlannedActivityPayload } from '@/types'
+import { Frame, field, inset, stack, writtenClock, writtenDate } from './Frame'
+
+const plansUrl = '/api/planned-activities/natural-language'
+const add = '/mci-user/add'
+const today = '/mci-user'
+type Draft = Pick<CreatePlannedActivityPayload, 'category' | 'note' | 'expected_period' | 'expected_time' |
+  'reminder_window_start' | 'reminder_window_end' | 'repeat_rule'> & {
+    planned_for?: string; preparation_minutes?: number
+  }
+const repeat = { none: 'just once', daily: 'every day', weekdays: 'on weekdays', weekly: 'every week' }
+
+function useDraftState(plannedFor: string) {
+  const router = useRouter()
+  const [text, setText] = useState('')
+  const [clarification, setClarification] = useState<{ question: string; suggestedMessage?: string } | null>(null)
+  const [items, setItems] = useState<Draft[]>([])
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const [duplicate, setDuplicate] = useState(false)
+  const [manual, setManual] = useState(false)
+  const active = useRef(false)
+  const inputMode = useRef<'keyboard' | 'voice'>('keyboard')
+
+  function write(value: string) {
+    inputMode.current = 'keyboard'
+    setText(value)
+  }
+
+  function startVoice() {
+    inputMode.current = 'voice'
+  }
+
+  async function request(body: object, onSuccess: (data: { items?: Draft[]; clarification?: { question: string; suggestedMessage?: string } }) => void) {
+    if (active.current) return
+    active.current = true
+    setPending(true)
+    setError('')
+    try {
+      const response = await fetch(plansUrl, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, input_mode: inputMode.current }),
+      })
+      const result = await response.json()
+      if (response.status === 409 && result.duplicate_warning) {
+        setDuplicate(true)
+      } else if (!response.ok) {
+        setError(result.error ?? 'Context could not complete that. Please try again.')
+      } else {
+        onSuccess(result)
+      }
+    } catch {
+      setError('Context could not connect. Your words are still here.')
+    } finally {
+      active.current = false
+      setPending(false)
+    }
+  }
+
+  function review(drafts: Draft[]) {
+    setItems(drafts)
+    setDuplicate(false)
+    router.push(`${add}/check`)
+  }
+
+  function check() {
+    const note = text.trim()
+    if (!note) return
+    if (manual) return review([{ category: 'custom', note, expected_period: 'anytime', planned_for: plannedFor }])
+    parse(note)
+  }
+
+  function parse(message: string) {
+    void request({ action: 'parse', message }, result => {
+      setClarification(result.clarification ?? null)
+      if (result.items?.length) review(result.items)
+      else if (result.clarification) router.push(`${add}/check`)
+      else {
+        setError('Context did not find a plan. You can write one manually.')
+        router.push(add)
+      }
+    })
+  }
+
+  function reviseTime(time: 'morning' | 'afternoon') {
+    setItems(current => {
+      const [item, ...rest] = current
+      if (!item?.expected_time) return current
+      const [hour, minute] = item.expected_time.split(':')
+      const newHour = Number(hour) % 12 + (time === 'afternoon' ? 12 : 0)
+      return [{ ...item, expected_time: `${String(newHour).padStart(2, '0')}:${minute}`, expected_period: time }, ...rest]
+    })
+    setDuplicate(false)
+  }
+
+  function save() {
+    const [first, ...rest] = items
+    if (!first) return
+    void request({ action: 'save', planned_for: plannedFor, confirm_duplicates: duplicate,
+      items: [{ ...first, planned_for: first.planned_for ?? plannedFor }] }, () => {
+      setDuplicate(false)
+      setItems(rest)
+      if (!rest.length) {
+        setText('')
+        router.push(today)
+        router.refresh()
+      }
+    })
+  }
+
+  function change() {
+    setItems([])
+    setClarification(null)
+    setDuplicate(false)
+    setError('')
+    router.push(add)
+  }
+
+  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, save, change, clarification, parse, reviseTime }
+}
+
+const DraftContext = createContext<ReturnType<typeof useDraftState> | null>(null)
+function useDraft() {
+  const draft = useContext(DraftContext)
+  if (!draft) throw new Error('Missing capture draft')
+  return draft
+}
+
+export function CaptureDraft({ plannedFor, children }: { plannedFor: string; children: ReactNode }) {
+  const draft = useDraftState(plannedFor)
+  return <DraftContext.Provider value={draft}>{children}</DraftContext.Provider>
+}
+
+export function AddScreen() {
+  const draft = useDraft()
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null)
+  const limit = draft.manual ? 160 : PLAN_PRESERVATION_LIMIT
+  const canCheck = draft.text.trim() && draft.text.trim().length <= limit &&
+    (draft.manual || countPlanWords(draft.text) <= PLAN_PROCESSING_WORD_LIMIT)
+  return <Frame title="Add a plan" back={today}>
+    <section aria-label="Tell Context your plan" style={stack}>
+      <p>Use your own words. You can check it before it is saved.</p>
+      <form style={stack} onSubmit={event => { event.preventDefault(); draft.check() }}>
+        <textarea aria-label="Your plan" style={field} rows={4} maxLength={limit} value={draft.text}
+          disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
+        <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
+        {!draft.pending && <WebSpeechMicButton value={draft.text} onChange={draft.setText}
+          onStart={draft.startVoice} onNotice={setVoiceNotice} ariaLabel="Speak instead" useControl />}
+        {voiceNotice && <p role="status">{voiceNotice}</p>}
+        {draft.error && <p role="alert">{draft.error}</p>}
+        {draft.error && !draft.manual && <Control label="Write one plan manually" onClick={() => draft.setManual(true)} />}
+      </form>
+      <p>You can add more than one thing at a time. Just keep typing.</p>
+    </section>
+    <BottomNav active="Add" destinations={{ Today: today, Add: add, Find: '/mci-user/calendar', Help: '/mci-user#recovery-entry' }} />
+  </Frame>
+}
+
+export function CheckScreen() {
+  const draft = useDraft()
+  const item = draft.items[0]
+  const [timeQuestion, setTimeQuestion] = useState(false)
+  const clarification = draft.clarification
+  const timeLabel = (time: string) => {
+    const [hours, minutes] = time.split(':').map(Number)
+    return writtenClock(hours, minutes)
+  }
+  const timing = item?.reminder_window_start && item.reminder_window_end
+    ? `between ${timeLabel(item.reminder_window_start)} and ${timeLabel(item.reminder_window_end)}`
+    : item?.expected_time ? `at ${timeLabel(item.expected_time)}`
+      : item?.expected_period === 'anytime' ? 'any time' : `in the ${item?.expected_period}`
+  return <Frame title="Check your plan" back={add}>
+    {clarification ? <Card title="What you told Context"><div style={inset}>
+      <blockquote>“{draft.text}”</blockquote>
+      <p>{clarification.question.replace(/ AM\b/g, ' in the morning').replace(/ PM\b/g, ' in the afternoon')}</p>
+      {clarification.suggestedMessage && <Control label="Yes, check that time" disabled={draft.pending}
+        onClick={() => draft.parse(clarification.suggestedMessage!)} />}
+      <Control label="Change" onClick={draft.change} disabled={draft.pending} />
+      {draft.error && <p role="alert">{draft.error}</p>}
+    </div></Card> : !item ? <p>Add a plan before checking it.</p> : <Card title="What you told Context">
+      <div style={inset}>
+        <blockquote>“{draft.text}”</blockquote>
+        {timeQuestion && item.expected_time ? <>
+          <p>Morning or afternoon?</p>
+          <ChoiceGrid label="Morning or afternoon?" selected={null}
+            options={[{ value: 'morning', label: 'In the morning' }, { value: 'afternoon', label: 'In the afternoon' }] as const}
+            onSelect={value => { draft.reviseTime(value); setTimeQuestion(false) }} />
+          <Control label="Change something else" onClick={draft.change} />
+        </> : draft.pending ? <p role="status">Saving your plan…</p> : <SentenceConfirm
+          sentences={[{ id: 'current', parts: [
+            `${item.note}, ${writtenDate(item.planned_for ?? draft.plannedFor)}, `,
+            item.expected_time ? { field: 'time', text: timing } : timing,
+            `, ${repeat[item.repeat_rule ?? 'none']}`,
+            item.preparation_minutes ? `, with ${item.preparation_minutes} minutes to get ready.` : '.',
+          ] }]}
+          onConfirm={draft.save} onChange={draft.change} onEdit={() => setTimeQuestion(true)} />}
+        {draft.duplicate && <p role="alert">This looks like a plan you already have. Confirm again to keep both, or choose Change.</p>}
+        {draft.error && <p role="alert">{draft.error}</p>}
+      </div>
+    </Card>}
+  </Frame>
+}

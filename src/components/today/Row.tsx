@@ -3,12 +3,13 @@
 import type { ReactNode } from 'react'
 import designTokens from '../../../docs/handoff/design-tokens.json'
 import { bodyFont, detail } from './component-styles'
+import Link from 'next/link'
 import { SourceChip, type Source } from './SourceChip'
 
-const { card, color, space } = designTokens
+const { card, color, space, target } = designTokens
 
-export function Row({ title, time, timeFixed = false, source, description, property, important, actions }: {
-  title: string; time: string; timeFixed?: boolean; source?: Source | readonly [Source, Source];
+export function Row({ title, href, time, timeFixed = false, source, description, property, important, actions }: {
+  title: string; href?: string; time: string; timeFixed?: boolean; source?: Source | readonly [Source, Source];
   description?: ReactNode; property?: string; important?: boolean; actions?: ReactNode
 }) {
   const timeStyle = timeFixed ? card.type.timeFixed : card.type.timeAny
@@ -24,7 +25,7 @@ export function Row({ title, time, timeFixed = false, source, description, prope
       letterSpacing: card.type.title.tracking, lineHeight: card.type.title.lineHeight, color: card.type.title.color,
       overflowWrap: 'anywhere' }}>
       {sources.length === 0 && <span className="sr-only">Your own task: </span>}
-      {important && <><span aria-hidden="true">★ </span><span className="sr-only">Important: </span></>}{title}
+      {important && <><span aria-hidden="true">★ </span><span className="sr-only">Important: </span></>}{href ? <Link href={href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: target.standard, minWidth: target.standard }}>{title}</Link> : title}
       <span aria-hidden="true" style={{ float: 'inline-end', color: color.text.muted.value }}>›</span>
     </p>
     {description && <div style={{ ...detail, marginBlockStart: card.gapDetail }}>{description}</div>}

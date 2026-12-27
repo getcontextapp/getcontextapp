@@ -8,6 +8,9 @@ import { ACTIVITY_TILES } from '@/types'
 import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, Reflection, CalendarEvent } from '@/types'
 import HouseholdCode from '@/components/mci/HouseholdCode'
 import ReminderSettings from '@/components/mci/ReminderSettings'
+import { useRouter } from 'next/navigation'
+import { MoveUndo } from '@/components/daily-loop/MoveUndo'
+import { Capture } from '@/components/today/primitives'
 import NaturalLanguagePlanComposer from '@/components/mci/NaturalLanguagePlanComposer'
 import EditTaskSheet from '@/components/mci/EditTaskSheet'
 import DailyReflection from '@/components/mci/DailyReflection'
@@ -71,6 +74,7 @@ type PlanAction = 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'rem
 type TaskRemovalAction = 'remove_today' | 'stop_repeating' | 'delete'
 
 export default function MCIUserClient({ profile, initialActivities, initialPlannedActivities, initialTimelineEvents, initialReflection, carePartner, household, calendar, dashboardSource, initialNotificationTaskId, initialNotificationEventId, initialNotificationCalendarEventId, unifiedTodayEnabled = false, featureDiscoveryEnabled = false }: Props) {
+  const router = useRouter()
   const [supabase] = useState(createClient)
 
   const [, setActivities] = useState<ActivityLog[]>(initialActivities)
@@ -821,14 +825,16 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
 
       <div className="max-w-lg mx-auto px-5 space-y-5 pt-5">
 
-        <div id="capture-entry"><NaturalLanguagePlanComposer
+        <div id="capture-entry">{unifiedTodayEnabled ? <Capture onOpen={() => router.push('/mci-user/add')} /> : <NaturalLanguagePlanComposer
           plannedFor={todayKey}
           onSaved={handleNaturalPlansSaved}
           onTimelineSaved={handleTimelineSaved}
           onRecallRequested={openRecovery}
-        /></div>
+        />}</div>
 
         {featureDiscoveryEnabled && <FeatureDiscoveryCard profileId={profile.id} resetToken={discoveryReset} />}
+
+        {unifiedTodayEnabled && <MoveUndo today={todayKey} refresh={() => void refreshDashboardData()} />}
 
         {unifiedTodayEnabled && <TodayCard
           tasks={todayPlannedActivities}
@@ -840,7 +846,11 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           onAppointmentReminder={(eventId, offsetMinutes) => void handleAppointmentReminder(eventId, offsetMinutes)}
           onAppointmentAddToContext={eventId => void handleAppointmentAddToContext(eventId)}
           onAppointmentHide={eventId => void handleAppointmentHide(eventId)}
-          onMove={task => { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) }}
+          onMove={task => {
+            if (task.assigned_to === profile.id) router.push(`/mci-user/move?task=${encodeURIComponent(task.id)}`)
+            else { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) }
+          }}
+          appointmentDetailsHref={eventId => `/mci-user/appointments/${encodeURIComponent(eventId)}`}
           onMore={task => { setEditCandidate(task); setOpenMoreId(null) }}
           openMoreId={openMoreId}
           onToggleMore={task => setOpenMoreId(current => current === task.id ? null : task.id)}
