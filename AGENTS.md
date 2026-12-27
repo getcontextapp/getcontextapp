@@ -29,6 +29,10 @@ in every decision.
 
 In `docs/handoff/`:
 
+0. `phase-2-brief.md` — **read this first.** What changed since September, the
+   web-first decision, every product decision made in phase 2, the backend findings in
+   priority order, and the open questions. Where it disagrees with an older doc it
+   wins, except on behaviour, where `build-spec.md` still wins
 1. `README.md` — the eight rules that explain everything
 2. `build-spec.md` — behaviour, wiring, flows, failure states, tone. **Source of truth**
 3. `platforms.md` — what iOS, Android and web each allow, and what web must not promise
