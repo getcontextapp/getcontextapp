@@ -10,6 +10,8 @@
 --   marked_by        who said it
 --   marked_by_name   who said it, as they were called at the time
 --
+-- Rows written before this migration carry no author. They read as unknown.
+--
 -- marked_by is nullable so a profile can still be deleted. marked_by_name is the
 -- snapshot that keeps a past export readable after someone leaves the household.
 -- Both are set by trigger, never by the caller, so attribution cannot be forged.
@@ -48,22 +50,9 @@ alter table public.planned_activities
   add column if not exists status_changed_by_name text,
   add column if not exists status_changed_at timestamptz;
 
--- Every existing mark was the participant's own. Nothing else was possible.
-update public.calendar_event_marks m
-   set marked_by = m.profile_id,
-       marked_by_name = p.display_name
-  from public.profiles p
- where p.id = m.profile_id
-   and m.marked_by is null;
-
-update public.planned_activities pa
-   set status_changed_by = p.id,
-       status_changed_by_name = p.display_name,
-       status_changed_at = coalesce(pa.confirmed_at, pa.updated_at, pa.created_at)
-  from public.profiles p
- where p.household_id = pa.household_id
-   and p.role = 'mci_user'
-   and pa.status_changed_by is null;
+-- No backfill. Authorship was never recorded before this migration, so it is
+-- left null and the clinician export reads it as unknown. Asserting the
+-- participant wrote them would be a guess written into the record.
 
 create index if not exists calendar_event_marks_marked_by
   on public.calendar_event_marks (marked_by);
@@ -71,6 +60,13 @@ create index if not exists planned_activities_status_changed_by
   on public.planned_activities (status_changed_by);
 
 -- 4. Attribution is stamped, never supplied -----------------------------------
+--
+-- The triggers fire on EVERY insert and update, not only on the ones that touch
+-- state. An update that changed nothing else could otherwise rewrite the author,
+-- and attribution that can be edited is not attribution.
+--
+-- When the state did not change, the stored author is forced back to what it was.
+-- When it did, the author becomes whoever is acting.
 
 create or replace function public.stamp_mark_author()
 returns trigger
@@ -82,15 +78,17 @@ declare
   actor_id uuid;
   actor_name text;
 begin
-  select id, display_name into actor_id, actor_name
-    from public.profiles where user_id = auth.uid();
-
-  -- Server-role writes (cron, sync, backfill) carry no auth.uid(). Leave whatever
-  -- the caller set rather than blanking a legitimate backfill.
-  if actor_id is null then
+  if tg_op = 'UPDATE' and new.mark_state is not distinct from old.mark_state then
+    new.marked_by := old.marked_by;
+    new.marked_by_name := old.marked_by_name;
     return new;
   end if;
 
+  select id, display_name into actor_id, actor_name
+    from public.profiles where user_id = auth.uid();
+
+  -- No auth.uid() means a service-role write: cron, sync or a backfill. Those
+  -- carry no author, and the export reads them as unknown rather than guessing.
   new.marked_by := actor_id;
   new.marked_by_name := actor_name;
   return new;
@@ -99,7 +97,7 @@ $fn$;
 
 drop trigger if exists stamp_mark_author on public.calendar_event_marks;
 create trigger stamp_mark_author
-  before insert or update of mark_state on public.calendar_event_marks
+  before insert or update on public.calendar_event_marks
   for each row execute function public.stamp_mark_author();
 
 create or replace function public.stamp_task_author()
@@ -113,14 +111,14 @@ declare
   actor_name text;
 begin
   if tg_op = 'UPDATE' and new.status is not distinct from old.status then
+    new.status_changed_by := old.status_changed_by;
+    new.status_changed_by_name := old.status_changed_by_name;
+    new.status_changed_at := old.status_changed_at;
     return new;
   end if;
 
   select id, display_name into actor_id, actor_name
     from public.profiles where user_id = auth.uid();
-  if actor_id is null then
-    return new;
-  end if;
 
   new.status_changed_by := actor_id;
   new.status_changed_by_name := actor_name;
@@ -131,7 +129,7 @@ $fn$;
 
 drop trigger if exists stamp_task_author on public.planned_activities;
 create trigger stamp_task_author
-  before insert or update of status on public.planned_activities
+  before insert or update on public.planned_activities
   for each row execute function public.stamp_task_author();
 
 -- 5. Policies -----------------------------------------------------------------

@@ -13,6 +13,7 @@ export interface Profile {
   daily_summary_time: string     // HH:MM in user local time, e.g. "20:00"
   timezone: string               // IANA tz string
   care_partner_calendar_management?: boolean
+  care_partner_marking?: boolean
   support_level?: 'light' | 'standard' | 'high'
   support_level_accepted_by_person?: boolean
   support_level_accepted_by_care_partner?: boolean

@@ -13,9 +13,9 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({})) as { owner_profile_id?: string; event_id?: string; mark_state?: 'attended' | 'did_not_attend' | 'deferred' | null }
   if (!body.event_id || body.mark_state === undefined) return NextResponse.json({ error: 'Choose an appointment response.' }, { status: 400 })
 
-  const ownerProfile = await resolveCalendarOwnerProfile(supabase, profile, body.owner_profile_id, true)
+  const ownerProfile = await resolveCalendarOwnerProfile(supabase, profile, body.owner_profile_id, true, 'marking')
   if (!ownerProfile?.household_id || ownerProfile.household_id !== profile.household_id) {
-    return NextResponse.json({ error: 'Calendar management is not enabled for this care partner.' }, { status: 403 })
+    return NextResponse.json({ error: 'Marking is not enabled for this care partner.' }, { status: 403 })
   }
 
   const { data: event } = await supabase.from('calendar_events')

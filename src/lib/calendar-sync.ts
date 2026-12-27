@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getLocalDateKey, getUtcRangeForLocalDateKey } from '@/lib/dates'
 import { calendarPlanTiming } from '@/lib/calendar-plan'
-import { resolveParticipantScheduleOwner } from '@/lib/care-partner-access'
+import { resolveParticipantScheduleOwner, type ParticipantCapability } from '@/lib/care-partner-access'
 import type { CalendarConnectionSummary, CalendarEvent, Profile } from '@/types'
 
 export const GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly'
@@ -191,8 +191,9 @@ export async function resolveCalendarOwnerProfile(
   currentProfile: Profile,
   ownerProfileId?: string | null,
   requireManage = false,
+  capability: ParticipantCapability = 'schedule',
 ) {
-  return resolveParticipantScheduleOwner(supabase, currentProfile, ownerProfileId, requireManage)
+  return resolveParticipantScheduleOwner(supabase, currentProfile, ownerProfileId, requireManage, capability)
 }
 
 function dayWindowForProfile(profile: Profile) {
