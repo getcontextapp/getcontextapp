@@ -101,7 +101,9 @@ export default function OnboardingPage() {
 
     const setup = role === 'care_partner' ? 'care-partner' : supportMode ?? 'solo'
     window.sessionStorage.setItem('context-onboarding-setup', setup)
-    router.push(`/onboarding/household?setup=${setup}`)
+    const invitation = window.sessionStorage.getItem('context-pending-invite')
+    const code = setup === 'care-partner' && invitation && /^[A-Z0-9]{6}$/.test(invitation) ? `&code=${invitation}` : ''
+    router.push(`/onboarding/household?setup=${setup}${code}`)
   }
 
   if (step === 'role') {

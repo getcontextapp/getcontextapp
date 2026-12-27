@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('')
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('phone')
   const [code, setCode] = useState('')
+  const [codeHelp, setCodeHelp] = useState(false)
   const [step, setStep] = useState<'number' | 'code' | 'stay'>('number')
   const [loading, setLoading] = useState(false)
   const [verifying, setVerifying] = useState(false)
@@ -239,6 +240,21 @@ export default function LoginPage() {
     </OnboardingFrame>
   }
 
+  if (codeHelp) {
+    return <OnboardingFrame title="If the message does not come" description="Check where Context sent the code. Messages can take a few minutes.">
+      <p>{destination}</p>
+      {feedback}
+      <Control label="Change the number or email" disabled={loading} onClick={() => {
+        setCodeHelp(false); setCode(''); setStep('number')
+      }} />
+      <Control label={loading ? 'Sending…' : 'Send it again'} variant="hero" disabled={loading} onClick={() => {
+        setCode(''); void sendCode()
+      }} />
+      <Control label="Back to the code" disabled={loading} onClick={() => setCodeHelp(false)} />
+      <Control label="My number has changed" onClick={() => router.push('/auth/no-code')} />
+    </OnboardingFrame>
+  }
+
   if (step === 'code') {
     return <OnboardingFrame title={deliveryMethod === 'email' ? 'Check your email' : 'Check your messages'}
       description={deliveryMethod === 'email'
@@ -256,6 +272,7 @@ export default function LoginPage() {
           setCode(''); void sendCode()
         } }} />
       </form>
+      <Control label="If the message does not come" onClick={() => setCodeHelp(true)} />
     </OnboardingFrame>
   }
 
@@ -281,5 +298,6 @@ export default function LoginPage() {
         label={demoLoading === account ? 'Opening…' : ['Solo participant', 'Shared participant', 'Care partner'][index]}
         disabled={demoLoading !== null} onClick={() => void handleDemoLogin(account)} />)}
     </section>}
+    <Control label="Using a new phone?" onClick={() => router.push('/auth/new-phone')} />
   </OnboardingFrame>
 }
