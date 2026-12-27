@@ -4,6 +4,8 @@ import { useRef, useState } from 'react'
 import { ACTIVITY_TILES } from '@/types'
 import TaskScheduleFields from './TaskScheduleFields'
 import WebSpeechMicButton from './WebSpeechMicButton'
+import { ActionPair, Capture, SentenceConfirm, captureLabel } from '@/components/today/primitives'
+import tokens from '../../../docs/handoff/design-tokens.json'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT, TIMELINE_CAPTURE_LIMIT } from '@/lib/natural-language-input'
 import type { ActivityCategory, ExpectedPeriod, PlannedActivity, RepeatRule, TimelineEvent } from '@/types'
 
@@ -17,6 +19,22 @@ interface DraftPlan {
   preparation_minutes?: number
   repeat_rule?: RepeatRule
   planned_for?: string
+}
+
+const repeatDescription = { none: 'just once', daily: 'every day', weekdays: 'on weekdays', weekly: 'every week' }
+
+function describeClock(time: string) {
+  const [hour, minute] = time.split(':').map(Number)
+  const clock = minute ? `${hour % 12 || 12}:${String(minute).padStart(2, '0')}` : String(hour % 12 || 12)
+  return `${clock} in the ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`
+}
+
+function describeDraftTime(draft: DraftPlan) {
+  if (draft.reminder_window_start && draft.reminder_window_end) {
+    return `between ${describeClock(draft.reminder_window_start)} and ${describeClock(draft.reminder_window_end)}`
+  }
+  if (draft.expected_time) return `at ${describeClock(draft.expected_time)}`
+  return draft.expected_period === 'anytime' ? 'any time' : `in the ${draft.expected_period}`
 }
 
 interface Clarification {
@@ -41,15 +59,19 @@ interface DuplicateWarning {
 
 interface Props {
   plannedFor: string
+  initiallyOpen?: boolean
+  initialMessage?: string
+  confirmAsSentence?: boolean
   onSaved: (items: PlannedActivity[]) => void
   onTimelineSaved?: (event: TimelineEvent) => void
   onRecallRequested?: () => void
 }
 
-export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTimelineSaved, onRecallRequested }: Props) {
-  const [expanded, setExpanded] = useState(false)
-  const [message, setMessage] = useState('')
+export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTimelineSaved, onRecallRequested, initiallyOpen = false, initialMessage = '', confirmAsSentence = false }: Props) {
+  const [expanded, setExpanded] = useState(initiallyOpen)
+  const [message, setMessage] = useState(initialMessage)
   const [drafts, setDrafts] = useState<DraftPlan[]>([])
+  const [editingDraft, setEditingDraft] = useState(false)
   const [modification, setModification] = useState<DraftModification | null>(null)
   const [capture, setCapture] = useState<{ type: 'doing_now' | 'did'; text: string; originalText?: string } | null>(null)
   const [savedCapture, setSavedCapture] = useState<TimelineEvent | null>(null)
@@ -81,6 +103,7 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
     }
 
     setParsing(true)
+    setEditingDraft(false)
     setError(null)
     setDuplicateWarning([])
     setSavedCapture(null)
@@ -195,8 +218,8 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
     setModification(null); setMessage(''); setExpanded(false)
   }
 
-  async function savePlans() {
-    const validDrafts = drafts.filter(item => item.note.trim())
+  async function savePlans(confirmedDraft?: DraftPlan) {
+    const validDrafts = (confirmedDraft ? [confirmedDraft] : drafts).filter(item => item.note.trim())
     if (validDrafts.length === 0) {
       setError('Keep at least one plan before saving.')
       return
@@ -228,6 +251,13 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
         return
       }
 
+      const remainingDrafts = confirmedDraft ? drafts.filter(item => item !== confirmedDraft) : []
+      if (remainingDrafts.length) {
+        setDrafts(remainingDrafts)
+        setDuplicateWarning([])
+        setEditingDraft(false)
+        return
+      }
       onSaved(result.items)
       setMessage('')
       setDrafts([])
@@ -285,7 +315,8 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
   return (
     <>
       <div className="animate-fade-up">
-        {!expanded && (
+        {!expanded && confirmAsSentence && <Capture onOpen={openComposer} />}
+        {!expanded && !confirmAsSentence && (
           <button
             type="button"
             onClick={openComposer}
@@ -295,7 +326,7 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
             aria-expanded={expanded}
           >
             <span className="text-lg" aria-hidden="true">＋</span>
-            <span className="flex-1 text-base font-medium text-warm-600">{message.trim() ? 'Draft saved — continue your message' : 'Tell Context your plans...'}</span>
+            <span className="flex-1 text-base font-medium text-warm-600">{message.trim() ? 'Draft saved — continue your message' : captureLabel}</span>
             <span className="w-9 h-9 shrink-0 rounded-full bg-warm-700 text-cream-50 flex items-center justify-center text-lg" aria-hidden="true">→</span>
           </button>
         )}
@@ -331,7 +362,7 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
                 onStart={() => { inputModeRef.current = 'voice' }}
                 surface="plan"
                 onNotice={setVoiceNotice}
-                className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-sage-100 text-base"
+                className={`absolute bottom-3 right-3 flex items-center justify-center rounded-full bg-sage-100 text-base ${confirmAsSentence ? 'min-h-12 min-w-12' : 'h-8 w-8'}`}
                 activeClassName="bg-terracotta-100"
                 ariaLabel="Speak plan"
               />
@@ -343,7 +374,15 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
             {voiceNotice && <p className="text-sm text-warm-400 mt-2">{voiceNotice}</p>}
             {error && drafts.length === 0 && <p className="text-sm text-terracotta-600 mt-2">{error}</p>}
             {exactSaved && <p className="mt-3 rounded-xl bg-sage-50 px-4 py-3 text-sm font-medium text-sage-700">Your exact words were saved as a note.</p>}
-            <div className="grid grid-cols-[1fr_2fr] gap-2 mt-4">
+            {confirmAsSentence ? <div style={{ marginBlockStart: tokens.space.sectionGap }}>
+              <ActionPair primary={{ label: 'Cancel', variant: 'secondary', onClick: () => {
+                if (message.trim()) setCancelPrompt(true)
+                else setExpanded(false)
+              } }} secondary={{ label: parsing ? 'Checking…' : 'Check it', variant: 'primary',
+                disabled: parsing || wordCount > PLAN_PROCESSING_WORD_LIMIT || !message.trim(),
+                onClick: () => void interpretPlans(),
+              }} />
+            </div> : <div className="grid grid-cols-[1fr_2fr] gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -361,10 +400,10 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
                 disabled={parsing || wordCount > PLAN_PROCESSING_WORD_LIMIT}
                 className="rounded-xl bg-warm-700 py-3 text-sm font-medium text-cream-50 disabled:opacity-50"
               >
-                {parsing ? 'Understanding...' : 'Continue'}
+                {parsing ? 'Understanding...' : confirmAsSentence ? 'Check it' : 'Continue'}
               </button>
-            </div>
-            {message.trim() && (
+            </div>}
+            {!confirmAsSentence && message.trim() && (
               <button
                 type="button"
                 onClick={saveExactWords}
@@ -378,7 +417,29 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
         )}
       </div>
 
-      {drafts.length > 0 && (
+      {confirmAsSentence && !editingDraft && drafts[0] && <section aria-label="Check your plan">
+        {saving ? <p role="status">Saving your plan…</p> : <SentenceConfirm
+          sentences={[{ id: 'first-plan', parts: [
+            `“${drafts[0].note}”`,
+            ' is for ',
+            { field: 'day', text: new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: 'UTC' })
+              .format(new Date(`${drafts[0].planned_for ?? plannedFor}T12:00:00Z`)) },
+            ', ',
+            { field: 'time', text: describeDraftTime(drafts[0]) },
+            ', ',
+            { field: 'repeat', text: repeatDescription[drafts[0].repeat_rule ?? 'none'] },
+            ...(drafts[0].preparation_minutes ? [`, with ${drafts[0].preparation_minutes} minutes to get ready`] : []),
+            '.',
+          ] }]}
+          onConfirm={() => void savePlans(drafts[0])}
+          onEdit={() => setEditingDraft(true)}
+          onChange={() => { setDrafts([]); inputRef.current?.focus() }}
+        />}
+        {duplicateWarning.length > 0 && <p role="alert">This looks like something already on your day. Confirm again to keep both, or choose Change.</p>}
+        {error && <p role="alert">{error}</p>}
+      </section>}
+
+      {drafts.length > 0 && (!confirmAsSentence || editingDraft) && (
         <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-labelledby="plan-preview-title">
           <div className="absolute inset-0 bg-warm-900/30 backdrop-blur-sm" />
           <div className="relative w-full max-w-lg mx-auto max-h-[90svh] overflow-y-auto rounded-t-3xl bg-cream-50 px-5 pt-3 pb-8 shadow-float animate-fade-up safe-bottom">
@@ -460,11 +521,11 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
             {error && <p className="text-sm text-terracotta-600 mt-3">{error}</p>}
             <button
               type="button"
-              onClick={savePlans}
+              onClick={() => { if (confirmAsSentence) setEditingDraft(false); else void savePlans() }}
               disabled={saving || drafts.length === 0}
               className="w-full rounded-xl bg-warm-700 py-3.5 mt-5 text-base font-medium text-cream-50 disabled:opacity-50"
             >
-              {saving ? 'Adding plans...' : duplicateWarning.length > 0 ? 'Keep both and add' : `Add ${drafts.length} ${drafts.length === 1 ? 'plan' : 'plans'} to Context`}
+              {confirmAsSentence ? 'Review sentence' : saving ? 'Adding plans...' : duplicateWarning.length > 0 ? 'Keep both and add' : `Add ${drafts.length} ${drafts.length === 1 ? 'plan' : 'plans'} to Context`}
             </button>
             <button
               type="button"

@@ -1,7 +1,7 @@
 export { default as ActionPair } from './ActionPair'
 export { Control, type Action } from './Control'
 export { CardActions, type CardAction, type CardActionItem } from './CardActions'
-export { Capture } from './Capture'
+export { Capture, captureLabel } from './Capture'
 export { BottomNav } from './BottomNav'
 export { ChoiceGrid } from './ChoiceGrid'
 export { SentenceConfirm, type ConfirmationSentence } from './SentenceConfirm'

@@ -7,7 +7,8 @@ const { button, color, type } = tokens
 
 export type Action = {
   label: ReactNode
-  onClick: () => void
+  onClick?: () => void
+  type?: 'button' | 'submit'
   pressed?: boolean
   disabled?: boolean
   variant?: 'primary' | 'secondary' | 'state' | 'selected' | 'hero' | 'phrase'
@@ -15,12 +16,12 @@ export type Action = {
   wrap?: boolean
 }
 
-export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name, wrap = false }: Action) {
+export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name, wrap = false, type: buttonType = 'button' }: Action) {
   const scale = variant === 'hero' ? button.scale.hero : button.scale.standard
   const level = button.levels[variant === 'primary' ? '1' : variant === 'state' ? '2' : '3']
   const green = variant === 'hero' || variant === 'selected'
   const phrase = variant === 'phrase'
-  return <button type="button" onClick={onClick} aria-pressed={pressed} aria-label={name}
+  return <button type={buttonType} onClick={onClick} aria-pressed={pressed} aria-label={name}
     disabled={disabled}
     style={{
       fontFamily: `${type.body.family}, ${type.body.fallback}`,
