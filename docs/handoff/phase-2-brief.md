@@ -86,6 +86,45 @@ Brand:
 
 - Do not credit Ajao Labs anywhere. A standard Context copyright line is enough.
 
+## 3b. Decisions from the board audit, 26 December
+
+These three were open after the audit and are now settled. They override both
+`components.md` and the boards.
+
+**Today bands.** Five, in this order, with build-spec's logic:
+
+1. `In progress` — only when populated
+2. `Earlier today` — only when populated
+3. `The rest of today`
+4. `Any time today` — only when populated
+5. `Finished today` — always present
+
+`In progress` is kept because Context exists for the lost thread, and build-spec is
+right that it is the answer to "what was I doing". It is a band rather than a button
+state because a toggle label is ambiguous about whether it names the current state or
+the next action, and location is not.
+
+`Any time today` comes from the boards. Build-spec's set has no home for an untimed
+item, and untimed is a real category.
+
+`Earlier today` replaces build-spec's `Needs attention`, with the same behaviour. The
+surfacing is right, because an unanswered 10am item sitting in time order at 3pm gets
+scrolled past. The name was wrong: it collects what the person did not do and calls it
+a problem, which cuts against "a gap is information, not a failure" and against no
+shame mechanics. `Earlier today` is temporal and carries no verdict.
+
+`This evening` is not a band. It is a position in the day, handled by ordering.
+
+**Care partner marking.** Allowed, behind the permission switch on `E18Access` and
+`E45CPAccess`, but **every care-partner mark is labelled as theirs wherever it appears**,
+including the Today row, the care partner's own view, and the clinician export. A mark
+must never be ambiguous about who said so.
+
+**Capture copy.** "Tell Context your plans…". The boards' "Put something in" is
+withdrawn.
+
+---
+
 ## 4. Backend findings, in priority order
 
 From a full read of the repo on 24 December. The foundation is sound: RLS on 25 tables
