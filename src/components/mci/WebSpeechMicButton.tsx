@@ -51,6 +51,8 @@ interface Props {
   surface?: 'plan' | 'reflection'
   onStart?: () => void
   useControl?: boolean
+  showTranscript?: boolean
+  listeningScreen?: boolean
 }
 
 function joinSpeech(base: string, transcript: string) {
@@ -71,6 +73,8 @@ export default function WebSpeechMicButton({
   surface = 'plan',
   onStart,
   useControl = false,
+  showTranscript = true,
+  listeningScreen = false,
 }: Props) {
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
@@ -150,7 +154,7 @@ export default function WebSpeechMicButton({
       if (merged.duplicateSuppressed) trackVoiceEvent('voice_duplicate_result_suppressed')
       const nextValue = joinSpeech(baseTextRef.current, sessionTranscriptRef.current)
       lastEmittedValueRef.current = nextValue
-      onChange(nextValue)
+      if (showTranscript) onChange(nextValue)
     }
 
     recognition.onerror = event => {
@@ -189,6 +193,7 @@ export default function WebSpeechMicButton({
     } catch {
       setListening(false)
       recognitionRef.current = null
+      onNotice?.('Context could not start listening. You can type instead.')
     }
   }
 
@@ -196,7 +201,8 @@ export default function WebSpeechMicButton({
     startRecognition(latestValueRef.current)
   }
 
-  if (useControl) return <Control label={listening ? 'Stop voice input' : ariaLabel} pressed={listening}
+  if (useControl) return <Control label={listening ? (listeningScreen ? 'Stop' : 'Stop voice input') : ariaLabel}
+    variant={listeningScreen ? 'hero' : 'secondary'} pressed={listening}
     onClick={listening ? stopListening : startListening} />
 
   return (

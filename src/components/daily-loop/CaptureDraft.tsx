@@ -3,10 +3,12 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { BottomNav, Card, ChoiceGrid, Control, SentenceConfirm } from '@/components/today/primitives'
-import WebSpeechMicButton from '@/components/mci/WebSpeechMicButton'
+import { Open } from '@/components/participant/Navigation'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
 import type { CreatePlannedActivityPayload } from '@/types'
 import { Frame, field, inset, stack, writtenClock, writtenDate } from './Frame'
+import { PhotoCapture } from './PhotoCapture'
+import { Listening } from './Listening'
 
 const plansUrl = '/api/planned-activities/natural-language'
 const add = '/mci-user/add'
@@ -19,6 +21,8 @@ const repeat = { none: 'just once', daily: 'every day', weekdays: 'on weekdays',
 
 function useDraftState(plannedFor: string) {
   const router = useRouter()
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [photoText, setPhotoText] = useState('')
   const [text, setText] = useState('')
   const [clarification, setClarification] = useState<{ question: string; suggestedMessage?: string } | null>(null)
   const [items, setItems] = useState<Draft[]>([])
@@ -109,6 +113,8 @@ function useDraftState(plannedFor: string) {
       setItems(rest)
       if (!rest.length) {
         setText('')
+        setPhoto(null)
+        setPhotoText('')
         router.push(today)
         router.refresh()
       }
@@ -123,7 +129,7 @@ function useDraftState(plannedFor: string) {
     router.push(add)
   }
 
-  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, save, change, clarification, parse, reviseTime }
+  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, save, change, clarification, parse, reviseTime, photo, setPhoto, photoText, setPhotoText }
 }
 
 const DraftContext = createContext<ReturnType<typeof useDraftState> | null>(null)
@@ -140,7 +146,6 @@ export function CaptureDraft({ plannedFor, children }: { plannedFor: string; chi
 
 export function AddScreen() {
   const draft = useDraft()
-  const [voiceNotice, setVoiceNotice] = useState<string | null>(null)
   const limit = draft.manual ? 160 : PLAN_PRESERVATION_LIMIT
   const canCheck = draft.text.trim() && draft.text.trim().length <= limit &&
     (draft.manual || countPlanWords(draft.text) <= PLAN_PROCESSING_WORD_LIMIT)
@@ -151,9 +156,8 @@ export function AddScreen() {
         <textarea aria-label="Your plan" style={field} rows={4} maxLength={limit} value={draft.text}
           disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
         <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
-        {!draft.pending && <WebSpeechMicButton value={draft.text} onChange={draft.setText}
-          onStart={draft.startVoice} onNotice={setVoiceNotice} ariaLabel="Speak instead" useControl />}
-        {voiceNotice && <p role="status">{voiceNotice}</p>}
+        <Open href={`${add}/listening`} label="Speak instead" />
+        <Open href={`${add}/photo`} label="Take a photo" />
         {draft.error && <p role="alert">{draft.error}</p>}
         {draft.error && !draft.manual && <Control label="Write one plan manually" onClick={() => draft.setManual(true)} />}
       </form>
@@ -206,4 +210,15 @@ export function CheckScreen() {
       </div>
     </Card>}
   </Frame>
+}
+
+export function PhotoScreen({ items = false }: { items?: boolean }) {
+  const draft = useDraft()
+  return <PhotoCapture items={items} photo={draft.photo} text={draft.photoText}
+    onPhoto={draft.setPhoto} onText={draft.setPhotoText} onCheck={text => { draft.write(text); draft.parse(text) }} pending={draft.pending} />
+}
+
+export function ListeningScreen() {
+  const draft = useDraft()
+  return <Listening text={draft.text} onTranscript={draft.setText} onStart={draft.startVoice} />
 }
