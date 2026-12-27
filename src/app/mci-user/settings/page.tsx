@@ -15,13 +15,19 @@ export default async function SettingsPage() {
       <p>Change text size using your browser or device settings. Reminder sounds follow your device settings.</p>
       <Open href="/mci-user/notifications" label="How reminders arrive" />
     </div></Card>
-    <Card title="People"><div style={inset}><p>{contact ? `${contact.name} is your care partner.` : 'No care partner is connected.'}</p></div></Card>
+    <Card title="People"><div style={inset}><p>{contact ? `${contact.name} is your care partner.` : 'No care partner is connected.'}</p>
+      {!contact && <Open href="/mci-user/settings/invite" label="Invite someone to help" />}</div></Card>
     <Card title="Calendars and your words"><div style={inset}>
       <Open href="/mci-user/calendar" label="Your calendars" />
       <Open href="/mci-user/journal" label="Your notes" />
       <Open href="/privacy" label="What Context keeps" />
     </div></Card>
     <Card title="One thing at a time"><div style={inset}><Open href="/mci-user/calm" label="Open Calm mode" /></div></Card>
+    <Card title="Speaking and account"><div style={inset}>
+      <Open href="/mci-user/settings/voice" label="Speaking to Context" />
+      <Open href="/mci-user/settings/close" label="Close your account" />
+      <Open href="/mci-user/settings/after" label="If something happens to you" />
+    </div></Card>
     <ParticipantNav active="Find" />
   </Frame>
 }

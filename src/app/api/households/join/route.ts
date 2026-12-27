@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { join_code } = await request.json().catch(() => ({}))
+  const { join_code, invitation } = await request.json().catch(() => ({}))
   const code = String(join_code ?? '').trim().toUpperCase()
 
   if (code.length !== 6) {
@@ -27,12 +27,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'No household found with that code.' }, { status: 404 })
   }
 
-  const { data: profile, error } = await service
-    .from('profiles')
-    .update({ household_id: household.id })
-    .eq('user_id', user.id)
-    .select('*')
-    .single()
+  const join = service.from('profiles').update({ household_id: household.id }).eq('user_id', user.id)
+  const { data: profile, error } = await (invitation === true
+    ? join.eq('role', 'care_partner').is('household_id', null)
+    : join).select('*').maybeSingle()
+
+  if (invitation === true && !error && !profile) {
+    return NextResponse.json({ error: 'Use a care partner account that is not already connected to a household.' }, { status: 409 })
+  }
 
   if (error || !profile) {
     return NextResponse.json({ error: error?.message ?? 'Could not update household.' }, { status: 500 })

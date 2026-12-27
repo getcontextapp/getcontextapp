@@ -11,5 +11,5 @@ export function ParticipantNav({ active }: { active: keyof typeof destinations }
 
 export function Open({ href, label = 'Open', name }: { href: string; label?: string; name?: string }) {
   const router = useRouter()
-  return <Control label={label} name={name} wrap onClick={() => router.push(href)} />
+  return <Control label={label} name={name} wrap onClick={() => { if (href.startsWith('mailto:')) window.location.assign(href); else router.push(href) }} />
 }

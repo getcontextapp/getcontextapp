@@ -11,6 +11,7 @@ export default async function HelpPage() {
     {contact?.phone && <CallContact contact={contact} hero />}
     <Open href="/mci-user/help/now" label="I need help now" />
     <Card title="Or ask Context"><div style={inset}>
+      <Open href="/mci-user/add/ask" label="Ask Context" />
       <Open href="/mci-user#todays-plan" label="What is next?" />
       <Open href="/mci-user/recap" label="My day so far" />
       <Open href="/mci-user#recovery-entry" label="Something looks wrong" />

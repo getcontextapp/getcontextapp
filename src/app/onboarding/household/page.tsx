@@ -22,11 +22,17 @@ export default function HouseholdPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const querySetup = new URLSearchParams(window.location.search).get('setup')
+    const query = new URLSearchParams(window.location.search)
+    const querySetup = query.get('setup')
+    const code = query.get('code')
     const savedSetup = window.sessionStorage.getItem('context-onboarding-setup')
     const nextSetup = [querySetup, savedSetup].find(value => ['solo', 'shared', 'care-partner'].includes(value ?? '')) as Setup | undefined
     const resolved = nextSetup ?? 'legacy'
     queueMicrotask(() => {
+      if (resolved === 'care-partner' && code && /^[A-Z0-9]{6}$/i.test(code)) {
+        setJoinCode(code.toUpperCase())
+        window.sessionStorage.setItem('context-pending-invite', code.toUpperCase())
+      }
       setSetup(resolved)
       setMode(resolved === 'care-partner' ? 'join' : resolved === 'solo' || resolved === 'shared' ? 'create' : 'choose')
       setReady(true)
@@ -36,7 +42,7 @@ export default function HouseholdPage() {
   async function getMyProfile() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Not logged in')
-    const { data } = await supabase.from('profiles').select('id, role').eq('user_id', user.id).single()
+    const { data } = await supabase.from('profiles').select('id, role, household_id').eq('user_id', user.id).single()
     return data
   }
 
@@ -78,12 +84,21 @@ export default function HouseholdPage() {
     setError(null)
     try {
       const profile = await getMyProfile()
-      if (!profile) throw new Error('Profile not found')
+      if (!profile) {
+        router.push('/onboarding')
+        return
+      }
+      if (setup === 'care-partner' && profile.role !== 'care_partner') {
+        throw new Error('Use a care partner account to accept this invitation.')
+      }
+      if (setup === 'care-partner' && profile.household_id) {
+        throw new Error('This account is already connected to a household.')
+      }
 
       const response = await fetch('/api/households/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ join_code: joinCode }),
+        body: JSON.stringify({ join_code: joinCode, invitation: setup === 'care-partner' }),
       })
       const result = await response.json().catch(() => ({}))
 
@@ -94,6 +109,7 @@ export default function HouseholdPage() {
       })
 
       window.sessionStorage.removeItem('context-onboarding-setup')
+      window.sessionStorage.removeItem('context-pending-invite')
       router.push('/')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to join household')
