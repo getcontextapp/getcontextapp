@@ -14,9 +14,10 @@ export type Action = {
   variant?: 'primary' | 'secondary' | 'state' | 'selected' | 'hero' | 'phrase'
   name?: string
   wrap?: boolean
+  compact?: boolean
 }
 
-export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name, wrap = false, type: buttonType = 'button' }: Action) {
+export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name, wrap = false, compact = false, type: buttonType = 'button' }: Action) {
   const scale = variant === 'hero' ? button.scale.hero : button.scale.standard
   const level = button.levels[variant === 'primary' ? '1' : variant === 'state' ? '2' : '3']
   const green = variant === 'hero' || variant === 'selected'
@@ -27,7 +28,7 @@ export function Control({ label, onClick, pressed, disabled, variant = 'secondar
       fontFamily: `${type.body.family}, ${type.body.fallback}`,
       fontSize: scale.fontSize, fontWeight: scale.weight, lineHeight: scale.lineHeight,
       minBlockSize: Math.max(scale.minHeight, button.control.minHeight), minInlineSize: tokens.target.standard,
-      borderRadius: scale.radius, paddingInline: button.control.paddingX,
+      borderRadius: scale.radius, paddingInline: compact ? '0' : button.control.paddingX,
       border: level.border && !green && !phrase ? `${button.variants.secondary.border.split(' solid')[0]} solid ${level.border}` : 'none',
       background: green ? color.affirm.green.value : phrase ? 'transparent' : pressed && variant === 'state' ? color.affirm.greenSoft.value : level.fill,
       color: green ? color.surface.page.value : phrase ? color.text.link.value : pressed && variant === 'state' ? color.affirm.greenInk.value : level.ink,

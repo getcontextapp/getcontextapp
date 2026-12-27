@@ -12,7 +12,6 @@ const legacyLimits = new Map<string, number>([
   ['src/app/auth/reviewer/page.tsx', 10],
   ['src/app/care-partner/CarePartnerClient.tsx', 50],
   ['src/app/mci-user/MCIUserClient.tsx', 69],
-  ['src/app/mci-user/calendar/CalendarView.tsx', 46],
   ['src/app/privacy/page.tsx', 17],
   ['src/app/terms/page.tsx', 22],
   ['src/components/calendar/CalendarCard.tsx', 26],
