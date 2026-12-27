@@ -1,6 +1,10 @@
 'use client'
 
 import designTokens from '../../../docs/handoff/design-tokens.json'
+import { useId, type ReactNode } from 'react'
+
+const { card, type } = designTokens
+const bodyFont = `${type.body.family}, ${type.body.fallback}`
 
 export type BandTone = 'progress' | 'attention' | 'upcoming' | 'later' | 'completed'
 
@@ -14,9 +18,7 @@ type SectionTone = {
 }
 
 const sectionTones = designTokens.color.section as unknown as Record<BandTone, SectionTone>
-const cardFill = designTokens.color.surface.card.value
-const space = designTokens.space
-const layout = designTokens.sectionLayout
+const { space, sectionLayout: layout } = designTokens
 
 function iconFor(tone: BandTone, color: string) {
   const common = { width: layout.headerIconSize, height: layout.headerIconSize, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: layout.headerIconStroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
@@ -27,30 +29,21 @@ function iconFor(tone: BandTone, color: string) {
   return <svg {...common}><path d="m5 12.5 5 5 9-10" /></svg>
 }
 
-export function Band({ tone, label, count, note, children }: { tone: BandTone; label: string; count?: string; note?: string; children: React.ReactNode }) {
+export function Band({ tone, label, count, note, children }: { tone: BandTone; label: string; count?: string; note?: string; children: ReactNode }) {
   const colors = sectionTones[tone]
-  return <section aria-labelledby={`today-band-${tone}`} style={{ backgroundColor: colors.band, borderLeft: `${layout.railWidth}px solid ${colors.rail}`, borderBottom: `1px solid ${colors.border}`, color: colors.ink }}>
-    <header id={`today-band-${tone}`} className="sticky top-0 z-10" style={{ backgroundColor: colors.header, borderBottom: `1px solid ${colors.border}`, color: colors.ink, padding: `${space.bandHeaderPaddingY}px ${space.bandHeaderPaddingX}px` }}>
+  const id = useId()
+  const group = type.scale.groupHead
+  return <section aria-labelledby={id} style={{ fontFamily: bodyFont, backgroundColor: colors.band, borderLeft: `${layout.railWidth}px solid ${colors.rail}`, borderBottom: `${designTokens.nav.borderWidth}px solid ${colors.border}`, color: colors.ink }}>
+    <header id={id} className="sticky top-0 z-10" style={{ position: 'sticky', insetBlockStart: '0', backgroundColor: colors.header, borderBottom: `${designTokens.nav.borderWidth}px solid ${colors.border}`, color: colors.ink, padding: `${space.bandHeaderPaddingY}px ${space.bandHeaderPaddingX}px` }}>
       <div className="flex items-center" style={{ gap: space.bandHeaderGap }}>
         {iconFor(tone, colors.ink)}
-        <span className="flex-1 text-[14px] font-bold uppercase tracking-[0.07em]">{label}</span>
-        {count && <span className="text-[14px] font-bold">{count}</span>}
+        <span style={{ flex: '1', fontSize: group.size, fontWeight: group.weight, letterSpacing: group.letterSpacing, textTransform: 'uppercase' }}>{label}</span>
+        {count && <span style={{ fontSize: group.size, fontWeight: group.weight }}>{count}</span>}
       </div>
-      {note && <p className="mt-1 text-[13px] leading-[1.45]">{note}</p>}
+      {note && <p style={{ marginBlockStart: card.gapTitle, fontSize: type.scale.caption.size, lineHeight: type.scale.caption.lineHeight }}>{note}</p>}
     </header>
-    <div className="flex flex-col" style={{ gap: space.rowGap - 2, padding: `${space.bandContentPaddingTop}px ${space.bandContentPaddingX}px ${space.bandContentPaddingBottom}px` }}>
+    <div style={{ display: 'grid', gap: space.buttonGap, padding: `${space.bandContentPaddingTop}px ${space.bandContentPaddingX}px ${space.bandContentPaddingBottom}px` }}>
       {children}
     </div>
   </section>
-}
-
-export function BandCard({ tone, id, children }: { tone: BandTone; id?: string; children: React.ReactNode }) {
-  const colors = sectionTones[tone]
-  return <div id={id} style={{ backgroundColor: cardFill, border: `1px solid ${colors.border}`, borderRadius: designTokens.card.radius, overflow: 'hidden' }}>
-    {children}
-  </div>
-}
-
-export function EmptyBand({ tone, children }: { tone: BandTone; children: React.ReactNode }) {
-  return <BandCard tone={tone}><div className="text-[14px] leading-[1.5] text-warm-500" style={{ padding: `${space.rowGap}px ${space.pageGutter - 8}px` }}>{children}</div></BandCard>
 }
