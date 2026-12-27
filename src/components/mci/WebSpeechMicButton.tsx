@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Control } from '@/components/today/primitives'
 import { mergeSpeechResults } from '@/lib/speech-transcript'
 
 type SpeechRecognitionAlternative = { transcript: string }
@@ -49,6 +50,7 @@ interface Props {
   ariaLabel?: string
   surface?: 'plan' | 'reflection'
   onStart?: () => void
+  useControl?: boolean
 }
 
 function joinSpeech(base: string, transcript: string) {
@@ -68,6 +70,7 @@ export default function WebSpeechMicButton({
   ariaLabel = 'Speak',
   surface = 'plan',
   onStart,
+  useControl = false,
 }: Props) {
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
@@ -192,6 +195,9 @@ export default function WebSpeechMicButton({
   function startListening() {
     startRecognition(latestValueRef.current)
   }
+
+  if (useControl) return <Control label={listening ? 'Stop voice input' : ariaLabel} pressed={listening}
+    onClick={listening ? stopListening : startListening} />
 
   return (
     <button

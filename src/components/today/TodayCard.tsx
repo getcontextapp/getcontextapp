@@ -14,6 +14,7 @@ type TodayCardProps = {
   timeZone: string
   now?: number
   onTaskAction: (task: PlannedActivity, action: 'confirm' | 'not_now' | 'reopen' | 'in_progress' | 'stop_in_progress') => void
+  appointmentDetailsHref?: (eventId: string) => string
   onAppointmentMark: (eventId: string, state: 'attended' | 'did_not_attend' | null) => void
   onAppointmentReminder: (eventId: string, offsetMinutes: number) => void
   onAppointmentAddToContext: (eventId: string) => void
@@ -59,7 +60,7 @@ function taskTime(task: PlannedActivity, timeZone: string) {
   if (task.reminder_window_start && task.reminder_window_end) return `${clockLabel(task.reminder_window_start)}–${clockLabel(task.reminder_window_end)}`
   const timestamp = taskTimestamp(task, timeZone)
   if (timestamp !== null) return localTime(new Date(timestamp).toISOString(), timeZone)
-  return 'Any time'
+  return { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anytime: 'Any time' }[task.expected_period]
 }
 
 function taskTimestamp(task: PlannedActivity, timeZone: string) {
@@ -69,7 +70,7 @@ function taskTimestamp(task: PlannedActivity, timeZone: string) {
   return midnight + (hour * 60 + minute) * 60 * 1000
 }
 
-function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmentReminder,
+function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
   onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore,
   busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, now
 }: Omit<TodayCardProps, 'tasks' | 'events' | 'appointmentError' | 'planError' | 'hiddenAppointmentTitle' | 'onUndoAppointmentHide'> & { item: TodayItem; now: number }) {
@@ -84,7 +85,7 @@ function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmen
       if (action === 'move_reminder') toggle('reminder')
       if (action === 'more') toggle('more')
     }
-    return <Row title={event.title} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
+    return <Row title={event.title} href={appointmentDetailsHref?.(event.id)} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
       timeFixed={!event.all_day} source={{ kind: 'appointment', label: 'Appointment · from Google Calendar' }}
       description={event.location} actions={<>
         {marked ? <Control label="Undo" onClick={() => onAppointmentMark(event.id, null)} />
@@ -130,7 +131,7 @@ function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmen
     </>} />
 }
 
-export default function TodayCard({ tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
+export default function TodayCard({ appointmentDetailsHref, tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
   const [initialTime] = useState(() => Date.now())
   const now = currentTime ?? initialTime
   const items: TodayItem[] = [
@@ -158,7 +159,7 @@ export default function TodayCard({ tasks, events, timeZone, now: currentTime, o
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
           return <BandCard id={id} key={id} tone={key}>
-            <ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} onAppointmentMark={onAppointmentMark}
+            <ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
               onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext}
               onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore}
               openMoreId={openMoreId} onToggleMore={onToggleMore} busyTaskIds={busyTaskIds} busyEventIds={busyEventIds}
