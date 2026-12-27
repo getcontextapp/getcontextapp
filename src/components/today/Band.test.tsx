@@ -24,5 +24,7 @@ test('acceptance 16 and 9: band labels, icons, sticky headers and rails remain a
   </>)
   assert.match(markup, /class="sticky top-0 z-10"/)
   assert.equal((markup.match(/border-left:5px solid/g) ?? []).length, tones.length)
-  for (const tone of tones) assert.match(markup, new RegExp(`aria-labelledby="today-band-${tone}"`))
+  const ids = [...markup.matchAll(/aria-labelledby="([^"]+)"/g)].map(match => match[1])
+  assert.equal(new Set(ids).size, tones.length)
+  for (const id of ids) assert.ok(markup.includes(`id="${id}"`))
 })
