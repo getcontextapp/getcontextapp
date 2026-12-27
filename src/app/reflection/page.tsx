@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-/** Backwards-compatible SMS destination; the reflection lives on Today. */
+/** Backwards-compatible SMS destination; Recap opens the shared reflection editor. */
 export default function ReflectionRedirectPage() {
-  redirect('/mci-user#daily-reflection')
+  redirect('/mci-user/recap')
 }

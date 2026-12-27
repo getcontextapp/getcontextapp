@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Card, Control, Sheet, Toggle } from '@/components/today/primitives'
+import { inset, stack } from '@/components/daily-loop/frame-style'
 
 type NotificationEvent = {
   id: string
@@ -53,13 +55,13 @@ function categoryLabel(category: string) {
   return labels[category] ?? 'Update'
 }
 
-function formatNotificationTime(value: string) {
+function formatNotificationTime(value: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
   }).format(new Date(value))
 }
 
-export default function NotificationUpdates() {
+export default function NotificationUpdates({ timeZone }: { timeZone?: string } = {}) {
   const [state, setState] = useState<NotificationState | null>(null)
   const [open, setOpen] = useState(false)
   const [working, setWorking] = useState(false)
@@ -203,145 +205,45 @@ export default function NotificationUpdates() {
     }
   }
 
-  const enabled = deviceSubscribed
+  const close = () => setOpen(false)
+  const prefs = state.preferences
 
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => void openUpdates()}
-        className="relative min-h-9 rounded-full bg-cream-200 px-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-warm-700 hover:bg-cream-300 focus:outline-none focus:ring-2 focus:ring-sage-300 transition-colors"
-        title="Updates"
-        aria-label={unread ? 'Open updates, new update available' : 'Open updates'}
-      >
-        <span aria-hidden="true">🔔</span>
-        <span className="hidden min-[430px]:inline">Updates</span>
-        {unread && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-sage-500 ring-2 ring-cream-100" aria-hidden="true" />}
-      </button>
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center" onClick={event => { if (event.target === event.currentTarget) setOpen(false) }}>
-          <div className="absolute inset-0 bg-warm-900/30 backdrop-blur-sm" />
-          <section className="relative w-full max-w-lg mx-auto bg-cream-50 rounded-t-3xl sm:rounded-3xl pt-2 pb-10 px-6 shadow-float max-h-[92svh] overflow-y-auto" aria-label="Updates and notification settings">
-            <div className="w-10 h-1 bg-warm-300 rounded-pill mx-auto mb-6" />
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-sage-600">Context</p>
-                <h2 className="font-serif text-2xl font-semibold text-warm-900">Updates</h2>
-              </div>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-11 min-w-11 text-warm-400 hover:text-warm-700 text-2xl" aria-label="Close updates">×</button>
-            </div>
-
-            <div className="rounded-2xl border border-cream-300 bg-white p-4">
-              <h3 className="font-semibold text-warm-900">Notifications on this device</h3>
-              <p className="mt-1 text-sm leading-5 text-warm-500">Gentle reminders can appear even when Context is closed.</p>
-              {!state.configured && <p className="mt-3 rounded-xl bg-cream-100 p-3 text-sm text-warm-600">Push delivery is being prepared for this pilot.</p>}
-              {!supported && <p className="mt-3 rounded-xl bg-cream-100 p-3 text-sm text-warm-600">This browser does not support app notifications.</p>}
-              {iosNeedsInstall && (
-                <p className="mt-3 rounded-xl bg-sage-50 p-3 text-sm leading-5 text-sage-700">
-                  On iPhone, first use Share → Add to Home Screen. Open Context from its Home Screen icon, then return here.
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => void (enabled ? disablePush() : enablePush())}
-                disabled={working || !supported || !state.configured || iosNeedsInstall}
-                className="mt-4 min-h-12 w-full rounded-xl bg-warm-700 px-4 font-semibold text-cream-50 disabled:opacity-50"
-              >
-                {working ? 'Please wait…' : enabled ? 'Turn off on this device' : 'Enable notifications'}
-              </button>
-              {enabled && (
-                <button type="button" onClick={() => void sendTest()} disabled={working} className="mt-3 min-h-12 w-full rounded-xl border-2 border-warm-300 bg-white px-4 font-semibold text-warm-700 disabled:opacity-50">
-                  Send me a test notification
-                </button>
-              )}
-              {message && <p className="mt-3 text-sm font-medium text-warm-600" aria-live="polite">{message}</p>}
-              {enabled && (
-                <label className="mt-4 flex gap-3 rounded-xl bg-cream-100 p-3 text-sm leading-5 text-warm-600">
-                  <input type="checkbox" checked={Boolean(state.preferences?.detailed_content)} onChange={event => void setDetailedContent(event.target.checked)} className="mt-1 h-4 w-4" />
-                  <span>Show task or appointment details on the lock screen. Leave this off for more privacy.</span>
-                </label>
-              )}
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-cream-300 bg-white p-4">
-              <h3 className="font-semibold text-warm-900">Reminder delivery</h3>
-              <p className="mt-1 text-sm leading-5 text-warm-500">During this pilot, app notifications and text messages can work together. You can change either one.</p>
-              <label className="mt-4 flex min-h-12 items-center justify-between gap-4 border-t border-cream-200 pt-4 text-sm font-medium text-warm-700">
-                <span>App notifications</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(state.preferences?.push_enabled)}
-                  disabled={working || (state.subscriptionCount ?? 0) === 0}
-                  onChange={event => void setDeliveryPreference({ pushEnabled: event.target.checked })}
-                  className="h-5 w-5"
-                />
-              </label>
-              {(state.subscriptionCount ?? 0) === 0 && <p className="text-xs text-warm-400">Enable notifications on a device first.</p>}
-              <label className="mt-3 flex min-h-12 items-center justify-between gap-4 border-t border-cream-200 pt-3 text-sm font-medium text-warm-700">
-                <span>Text messages</span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(state.preferences?.sms_enabled)}
-                  disabled={working || !state.hasSmsNumber}
-                  onChange={event => void setDeliveryPreference({ smsEnabled: event.target.checked })}
-                  className="h-5 w-5"
-                />
-              </label>
-              {!state.hasSmsNumber && <p className="text-xs text-warm-400">Add a mobile number in reminder settings to use text messages.</p>}
-              <label className="mt-3 flex min-h-12 items-center justify-between gap-4 border-t border-cream-200 pt-3 text-sm font-medium text-warm-700">
-                <span>
-                  Exact-time reminders
-                  <span className="mt-0.5 block text-xs font-normal text-warm-400">For plans with a specific time, such as 9:00 AM.</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={state.preferences?.categories?.due !== false}
-                  disabled={working}
-                  onChange={event => void setDeliveryPreference({ dueEnabled: event.target.checked })}
-                  className="h-5 w-5 shrink-0"
-                />
-              </label>
-              {state.profileRole === 'mci_user' && (
-                <label className="mt-3 flex min-h-12 items-center justify-between gap-4 border-t border-cream-200 pt-3 text-sm font-medium text-warm-700">
-                  <span>
-                    Personalized check-ins
-                    <span className="mt-0.5 block text-xs font-normal text-warm-400">One ContextRank-selected next step, with calm daily limits.</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={state.preferences?.categories?.reentry !== false}
-                    disabled={working}
-                    onChange={event => void setDeliveryPreference({ reentryEnabled: event.target.checked })}
-                    className="h-5 w-5 shrink-0"
-                  />
-                </label>
-              )}
-            </div>
-
-            <div className="mt-6">
-              <h3 className="font-semibold text-warm-900">Recent updates</h3>
-              <p className="mt-1 text-sm text-warm-400">A short history, without scores or missed-item counts.</p>
-              {events.length === 0 ? (
-                <div className="mt-3 rounded-2xl bg-cream-100 p-5 text-center text-sm text-warm-500">No recent updates.</div>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  {events.map(event => (
-                    <article key={event.id} className="rounded-2xl border border-cream-200 bg-white p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wide text-sage-600">{categoryLabel(event.category)}</span>
-                        <time className="text-xs text-warm-400">{formatNotificationTime(event.sent_at ?? event.created_at)}</time>
-                      </div>
-                      <h4 className="mt-2 font-semibold text-warm-900">{event.title}</h4>
-                      <p className="mt-1 text-sm leading-5 text-warm-500">{event.body}</p>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
-    </>
-  )
+  return <>
+    <Control label={unread ? 'New updates' : 'Updates'} name={unread ? 'Open updates, new update available' : 'Open updates'} onClick={() => void openUpdates()} />
+    {open && <Sheet open title="Updates" description="Recent updates and how reminders reach you."
+      onCancel={close} cancelLabel="Back to Today">
+      <div style={stack}>
+        <Card title="Notifications on this device"><div style={inset}>
+          {!state.configured && <p>Push delivery is being prepared for this pilot.</p>}
+          {!supported && <p>This browser does not support app notifications.</p>}
+          {iosNeedsInstall && <p>On iPhone, use Share → Add to Home Screen. Open Context from its icon, then return here.</p>}
+          <Control label={deviceSubscribed ? 'Turn off on this device' : 'Enable notifications'} wrap
+            disabled={working || !supported || iosNeedsInstall || (!deviceSubscribed && !state.configured)}
+            onClick={() => void (deviceSubscribed ? disablePush() : enablePush())} />
+          {deviceSubscribed && <Control label="Send a test notification" disabled={working} onClick={() => void sendTest()} />}
+          {prefs && <Toggle label="Show details" description="Show the plan title on your lock screen. Anyone holding your phone may see it." checked={prefs.detailed_content}
+            disabled={working} onChange={enabled => void setDetailedContent(enabled)} />}
+        </div></Card>
+        {prefs && <Card title="Reminder delivery"><div style={inset}>
+          <Toggle label="App notifications" description="Send reminders to devices you have set up." checked={prefs.push_enabled}
+            disabled={working || !state.subscriptionCount} onChange={enabled => void setDeliveryPreference({ pushEnabled: enabled })} />
+          <Toggle label="Text messages" description={state.hasSmsNumber ? 'Send text reminders to your saved number.' : 'Add a mobile number in Settings first.'}
+            checked={prefs.sms_enabled} disabled={working || !state.hasSmsNumber} onChange={enabled => void setDeliveryPreference({ smsEnabled: enabled })} />
+          <Toggle label="Reminders for timed plans" description="Send reminders for plans with a specific time."
+            checked={prefs.categories?.due !== false} disabled={working} onChange={enabled => void setDeliveryPreference({ dueEnabled: enabled })} />
+          {state.profileRole === 'mci_user' && <Toggle label="Check-ins" description="Offer a next step when you might need it."
+            checked={prefs.categories?.reentry !== false} disabled={working} onChange={enabled => void setDeliveryPreference({ reentryEnabled: enabled })} />}
+        </div></Card>}
+        {message && <p role="status">{message}</p>}
+        <Card title="Recent updates"><div style={inset}>
+          {events.length ? events.map(event => <article key={event.id} style={stack}>
+            <p>{categoryLabel(event.category)} · <time dateTime={event.sent_at ?? event.created_at}>
+              {formatNotificationTime(event.sent_at ?? event.created_at, timeZone)}</time></p>
+            <strong>{event.title}</strong>
+            <p>{event.body}</p>
+          </article>) : <p>No recent updates.</p>}
+        </div></Card>
+      </div>
+    </Sheet>}
+  </>
 }

@@ -5,8 +5,8 @@ import { BottomNav, Control } from '@/components/today/primitives'
 
 const destinations = { Today: '/mci-user', Add: '/mci-user/add', Find: '/mci-user/find', Help: '/mci-user/help' } as const
 
-export function ParticipantNav({ active }: { active: keyof typeof destinations }) {
-  return <BottomNav active={active} destinations={destinations} />
+export function ParticipantNav({ active, onMicrophone }: { active: keyof typeof destinations; onMicrophone?: () => void }) {
+  return <BottomNav active={active} destinations={destinations} onMicrophone={onMicrophone} />
 }
 
 export function Open({ href, label = 'Open', name }: { href: string; label?: string; name?: string }) {
