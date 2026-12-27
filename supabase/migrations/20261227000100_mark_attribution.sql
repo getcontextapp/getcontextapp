@@ -61,12 +61,15 @@ create index if not exists planned_activities_status_changed_by
 
 -- 4. Attribution is stamped, never supplied -----------------------------------
 --
--- The triggers fire on EVERY insert and update, not only on the ones that touch
--- state. An update that changed nothing else could otherwise rewrite the author,
--- and attribution that can be edited is not attribution.
+-- The triggers fire on EVERY insert and update, not only ones touching state.
+-- An update that changed nothing else could otherwise rewrite the author, and
+-- attribution that can be edited is not attribution.
 --
--- When the state did not change, the stored author is forced back to what it was.
--- When it did, the author becomes whoever is acting.
+-- When the state did not change, the author, the name snapshot and the time are
+-- all put back as they were. One exception: ON DELETE SET NULL reaches the row
+-- as an UPDATE, so a null id is allowed through and the FK can do its job. The
+-- name snapshot still survives, which is what the export reads, so deleting a
+-- profile loses the link but never the record of who answered.
 
 create or replace function public.stamp_mark_author()
 returns trigger
@@ -79,16 +82,20 @@ declare
   actor_name text;
 begin
   if tg_op = 'UPDATE' and new.mark_state is not distinct from old.mark_state then
-    new.marked_by := old.marked_by;
+    if new.marked_by is not null then
+      new.marked_by := old.marked_by;
+    end if;
     new.marked_by_name := old.marked_by_name;
+    new.marked_at := old.marked_at;
     return new;
   end if;
 
   select id, display_name into actor_id, actor_name
     from public.profiles where user_id = auth.uid();
 
-  -- No auth.uid() means a service-role write: cron, sync or a backfill. Those
-  -- carry no author, and the export reads them as unknown rather than guessing.
+  -- No auth.uid() means a service-role write: cron, sync or a repair. Those
+  -- carry no author and the export reads them as unknown, because no person
+  -- said anything.
   new.marked_by := actor_id;
   new.marked_by_name := actor_name;
   return new;
@@ -100,6 +107,10 @@ create trigger stamp_mark_author
   before insert or update on public.calendar_event_marks
   for each row execute function public.stamp_mark_author();
 
+-- A task carries two state fields. `status` is the plan's own state and
+-- `mark_state` is Start/Stop, which changes one without the other. Both count
+-- as somebody saying something, so both re-stamp the author.
+
 create or replace function public.stamp_task_author()
 returns trigger
 language plpgsql
@@ -110,10 +121,15 @@ declare
   actor_id uuid;
   actor_name text;
 begin
-  if tg_op = 'UPDATE' and new.status is not distinct from old.status then
-    new.status_changed_by := old.status_changed_by;
+  if tg_op = 'UPDATE'
+     and new.status is not distinct from old.status
+     and new.mark_state is not distinct from old.mark_state then
+    if new.status_changed_by is not null then
+      new.status_changed_by := old.status_changed_by;
+    end if;
     new.status_changed_by_name := old.status_changed_by_name;
     new.status_changed_at := old.status_changed_at;
+    new.marked_at := old.marked_at;
     return new;
   end if;
 
