@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { ACTIVITY_TILES } from '@/types'
 import TaskScheduleFields from './TaskScheduleFields'
 import WebSpeechMicButton from './WebSpeechMicButton'
-import { ActionPair, Capture, SentenceConfirm } from '@/components/today/primitives'
+import { ActionPair, Capture, SentenceConfirm, captureLabel } from '@/components/today/primitives'
 import tokens from '../../../docs/handoff/design-tokens.json'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT, TIMELINE_CAPTURE_LIMIT } from '@/lib/natural-language-input'
 import type { ActivityCategory, ExpectedPeriod, PlannedActivity, RepeatRule, TimelineEvent } from '@/types'
@@ -326,7 +326,7 @@ export default function NaturalLanguagePlanComposer({ plannedFor, onSaved, onTim
             aria-expanded={expanded}
           >
             <span className="text-lg" aria-hidden="true">＋</span>
-            <span className="flex-1 text-base font-medium text-warm-600">{message.trim() ? 'Draft saved — continue your message' : 'Tell Context your plans...'}</span>
+            <span className="flex-1 text-base font-medium text-warm-600">{message.trim() ? 'Draft saved — continue your message' : captureLabel}</span>
             <span className="w-9 h-9 shrink-0 rounded-full bg-warm-700 text-cream-50 flex items-center justify-center text-lg" aria-hidden="true">→</span>
           </button>
         )}
