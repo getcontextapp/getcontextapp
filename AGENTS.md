@@ -39,7 +39,10 @@ In `docs/handoff/`:
    behind it. Read before touching any SMS or notification code
 7. `wiring-appointments-tasks.md` — what every control does, for both item types, from
    both sources. Read it before touching any card, band or sync code
-8. `boards/*.dc.html` — 81 reference screens. Rendering reference, not spec
+8. `boards/*.dc.html` — 74 reference screens, the current redesign. `E*` are the 66
+   app screens, `W*` the 8 site pages. Rendering reference, not spec.
+   `boards-2026-09-concepts/` holds the 81 superseded September concepts. Read those
+   for history only. Never build from them.
 
 Where they disagree, `build-spec.md` wins.
 
