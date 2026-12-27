@@ -8,6 +8,7 @@ import { suppressNearbyDuplicateActivities } from '@/lib/activity-display'
 import { getPhoneSaveErrorMessage, normalizePhone } from '@/lib/sms'
 import { formatTaskTiming, REPEAT_LABELS } from '@/lib/task-scheduling'
 import CalendarCard from '@/components/calendar/CalendarCard'
+import { MarkAttribution, appointmentMarkAuthor, taskMarkAuthor, type MarkAuthor } from '@/components/today/primitives'
 import EditTaskSheet from '@/components/mci/EditTaskSheet'
 import { isPlanForDisplayedDate } from '@/lib/calendar-plan'
 import ReadOnlyDailyReflection from '@/components/mci/ReadOnlyDailyReflection'
@@ -34,6 +35,7 @@ type ConfirmedEntry = {
   occurredAt: string | null
   dayKey: string
   timeLabel: string
+  author?: MarkAuthor
 }
 
 function getActivityDetail(category: ActivityLog['category'], label: string, note?: string | null) {
@@ -56,6 +58,9 @@ function getConfirmedEntries(
   plannedActivities: PlannedActivity[],
   timeZone?: string | null
 ) {
+  const plansByLog = new Map(plannedActivities
+    .filter(item => item.status === 'confirmed' && item.confirmed_activity_log_id)
+    .map(item => [item.confirmed_activity_log_id, item]))
   const activityLogIds = new Set(activities.map(a => a.id))
   const activityEntries: ConfirmedEntry[] = activities.map(a => ({
     id: `log-${a.id}`,
@@ -65,6 +70,7 @@ function getConfirmedEntries(
     occurredAt: a.occurred_at,
     dayKey: getLocalDateKey(new Date(a.occurred_at), timeZone),
     timeLabel: formatConfirmedTime(a.occurred_at, timeZone),
+    author: plansByLog.has(a.id) ? taskMarkAuthor(plansByLog.get(a.id)!) : undefined,
   }))
   const plannedEntries: ConfirmedEntry[] = plannedActivities
     .filter(item => item.status === 'confirmed')
@@ -79,6 +85,7 @@ function getConfirmedEntries(
         occurredAt,
         dayKey: item.planned_for,
         timeLabel: formatConfirmedTime(occurredAt, timeZone),
+        author: taskMarkAuthor(item),
       }
     })
 
@@ -122,7 +129,7 @@ export default function CarePartnerClient({ careProfile, mciProfile, initialActi
   const [editCandidate, setEditCandidate] = useState<PlannedActivity | null>(null)
 
   const displayActivities = suppressNearbyDuplicateActivities(activities, plannedActivities)
-  const confirmedEntries = getConfirmedEntries(displayActivities, plannedActivities, careProfile.timezone)
+  const confirmedEntries = getConfirmedEntries(displayActivities, plannedActivities, mciProfile?.timezone ?? careProfile.timezone)
 
   useEffect(() => {
     trackClientEvent('care_partner_dashboard_viewed', {
@@ -133,7 +140,7 @@ export default function CarePartnerClient({ careProfile, mciProfile, initialActi
     })
   }, [initialActivities.length, initialPlannedActivities.length, mciProfile, dashboardSource])
 
-  const todayKey = getLocalDateKey(new Date(), careProfile.timezone)
+  const todayKey = getLocalDateKey(new Date(), mciProfile?.timezone ?? careProfile.timezone)
   const todayConfirmedEntries = confirmedEntries
     .filter(entry => entry.dayKey === todayKey)
     .reverse()
@@ -377,7 +384,9 @@ export default function CarePartnerClient({ careProfile, mciProfile, initialActi
                   <div key={event.id} className="flex items-start gap-3 py-4">
                     <p className="w-[70px] shrink-0 text-sm font-semibold text-warm-500">{event.all_day ? 'All day' : new Date(event.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: mciProfile.timezone })}</p>
                     <span className="text-lg" aria-hidden="true">📅</span>
-                    <div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-warm-900">{event.title}</p><p className="mt-1 text-xs text-warm-400">Google Calendar{event.location ? ` · ${event.location}` : ''}</p></div>
+                    <div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-warm-900">{event.title}</p><p className="mt-1 text-xs text-warm-400">Google Calendar{event.location ? ` · ${event.location}` : ''}</p>
+                      {event.mark_state && <MarkAttribution author={appointmentMarkAuthor(event)} />}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -395,6 +404,7 @@ export default function CarePartnerClient({ careProfile, mciProfile, initialActi
                         <div className="min-w-0 flex-1">
                           <p className="break-words text-base font-semibold text-warm-900">{item.note?.trim() || item.label}</p>
                           <p className="mt-1 text-xs text-warm-400">Context · {formatTaskTiming(item.expected_time, item.expected_period)}{item.repeat_rule !== 'none' ? ` · ${REPEAT_LABELS[item.repeat_rule]}` : ''}</p>
+                          {item.mark_state && <MarkAttribution author={taskMarkAuthor(item)} />}
                         </div>
                         <span className="rounded-pill bg-cream-200 px-2 py-0.5 text-[11px] text-warm-600">{item.status === 'not_now' ? 'Later' : 'Planned'}</span>
                       </div>
@@ -447,6 +457,7 @@ export default function CarePartnerClient({ careProfile, mciProfile, initialActi
                       <p className="text-xs leading-5 text-warm-400 mt-1">
                         {tile?.icon ?? '📌'} {entry.category !== 'custom' && `${categoryName}, `}{entry.timeLabel}
                       </p>
+                      {entry.author && <MarkAttribution author={entry.author} />}
                     </div>
                   </div>
                 )

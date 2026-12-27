@@ -5,7 +5,7 @@ import type { CalendarEvent, PlannedActivity } from '@/types'
 import { buildTodayBands, todayItemDomId, type TodayItem } from '@/lib/today-view'
 import { getUtcRangeForLocalDateKey } from '@/lib/dates'
 import { controlsFor } from '@/lib/card-controls'
-import { Band, BandCard, Card, CardActions, ChoiceGrid, Control, EmptyBand, Row, type BandTone, type CardAction } from './primitives'
+import { Band, BandCard, Card, CardActions, ChoiceGrid, Control, EmptyBand, MarkAttribution, Row, appointmentMarkAuthor, taskMarkAuthor, type BandTone, type CardAction } from './primitives'
 
 type BandKey = BandTone
 type TodayCardProps = {
@@ -75,7 +75,7 @@ function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmen
     }
     return <Row title={event.title} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
       timeFixed={!event.all_day} source={{ kind: 'appointment', label: 'Appointment · from Google Calendar' }}
-      description={event.location} actions={<>
+      description={<>{event.location}{event.mark_state && <MarkAttribution author={appointmentMarkAuthor(event)} />}</>} actions={<>
         {marked ? <Control label="Undo" onClick={() => onAppointmentMark(event.id, null)} />
           : <CardActions item={{ type: 'appointment', owned_by_context: false, time_has_passed: controls.layout === 'appt_past' }}
             onAction={onAction} pending={busyEventIds?.includes(event.id)} />}
@@ -106,7 +106,10 @@ function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmen
     }
   }
   return <Row title={task.note?.trim() || task.label} time={taskTime(task, timeZone)} timeFixed={Boolean(task.expected_time)}
-    description={done ? `Marked done${task.confirmed_at ? ` at ${localTime(task.confirmed_at, timeZone)}` : ''}` : undefined}
+    description={done || task.mark_state ? <>
+      {done && `Marked done${task.confirmed_at ? ` at ${localTime(task.confirmed_at, timeZone)}` : ''}`}
+      <MarkAttribution author={taskMarkAuthor(task)} />
+    </> : undefined}
     property={task.repeat_rule === 'none' ? undefined : `Repeats ${task.repeat_rule === 'daily' ? 'every day' : task.repeat_rule}`}
     actions={<>
       {done ? <Control label="Undo" onClick={() => onTaskAction(task, 'reopen')} />

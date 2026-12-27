@@ -21,6 +21,7 @@ import type { CalendarDashboardData } from '@/lib/calendar-sync'
 import FeatureDiscoveryCard from '@/components/mci/FeatureDiscoveryCard'
 import MobileFooter, { CalendarIcon } from '@/components/mci/MobileFooter'
 import TodayCard from '@/components/today/TodayCard'
+import { MarkAttribution, appointmentMarkAuthor, taskMarkAuthor } from '@/components/today/primitives'
 import { todayItemDomId } from '@/lib/today-view'
 
 interface Props {
@@ -884,6 +885,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-base font-semibold text-warm-900">{event.title}</p>
                     <p className="mt-1 text-xs text-warm-400">Google Calendar{event.location ? ` · ${event.location}` : ''}</p>
+                    {event.mark_state && <MarkAttribution author={appointmentMarkAuthor(event)} />}
                   </div>
                 </div>
               ))}
@@ -913,6 +915,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                               {formatTaskTiming(item.expected_time, item.expected_period)}
                               {item.repeat_rule && item.repeat_rule !== 'none' ? ` · ${REPEAT_LABELS[item.repeat_rule]}` : ''}
                             </p>
+                            {!!item.mark_state && <MarkAttribution author={taskMarkAuthor(item)} />}
                           </div>
                           <span className={`text-[11px] rounded-pill px-2 py-0.5 whitespace-nowrap ${
                             item.status === 'not_now'
@@ -1058,6 +1061,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
                               {tile?.icon ?? '📌'} {item.category !== 'custom' && `${categoryName} · `}
                               {formatTaskTiming(item.expected_time, item.expected_period)}
                             </p>
+                            <MarkAttribution author={taskMarkAuthor(item)} />
                           </div>
                           <span className="rounded-pill bg-sage-100 border border-sage-200 px-2 py-1 text-[11px] font-medium text-sage-600">
                             Done
@@ -1087,6 +1091,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
         )}
 
         <DailyReflection initialReflection={initialReflection} />
+        <Link href="/mci-user/clinician-export">Make a file for your doctor</Link>
 
       </div>
 
