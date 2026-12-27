@@ -218,7 +218,7 @@ export interface CalendarEvent {
   mark_state?: 'attended' | 'did_not_attend' | 'deferred' | null
   marked_at?: string | null
   follow_up_at?: string | null
-  reminder_offset_minutes?: 15 | 30 | 60 | 120 | 1440 | null
+  reminder_offset_minutes?: 0 | 15 | 30 | 60 | 120 | 1440 | null
 }
 
 // ─── API Payloads ─────────────────────────────────────────────────────────────

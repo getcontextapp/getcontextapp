@@ -20,7 +20,10 @@ export function AppointmentScreen({ event, timeZone, now }: { event: CalendarEve
     const parts = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(when)
     return writtenClock(Number(parts.find(part => part.type === 'hour')?.value), Number(parts.find(part => part.type === 'minute')?.value))
   }
-  const layout = controlsFor({ kind: 'appointment', ...event, mark_state: mark }, now).layout
+  // calendar_events rows currently always come from a provider.
+  // TODO(write-sync): Determine ownership from the synced record when Context's own events can return through sync.
+  const ownedByContext = false
+  const layout = controlsFor({ kind: 'appointment', ...event, owned_by_context: ownedByContext, mark_state: mark }, now).layout
 
   async function saveMark(markState: 'attended' | 'did_not_attend' | null) {
     if (busy.current) return
@@ -51,12 +54,15 @@ export function AppointmentScreen({ event, timeZone, now }: { event: CalendarEve
     <Card title={event.title} description={event.all_day ? `${day} · All day` : `${day} at ${time(date)}`}>
       <div style={inset}>
         {event.location && <dl style={detailRow}><dt>Where</dt><dd>{event.location}</dd></dl>}
-        {event.reminder_offset_minutes && <dl style={detailRow}><dt>Reminder</dt><dd>{event.reminder_offset_minutes} minutes before</dd></dl>}
+        {event.reminder_offset_minutes != null && <dl style={detailRow}>
+          <dt>Reminder</dt>
+          <dd>{event.reminder_offset_minutes === 0 ? 'At the time' : `${event.reminder_offset_minutes} minutes before`}</dd>
+        </dl>}
         <div><SourceChip kind="appointment" label="Your Google calendar" /></div>
         {layout === 'none' ? <>
           <p>{mark === 'attended' ? 'Marked yes' : 'Marked no'}</p>
           <Control label="Undo" disabled={pending} onClick={() => void saveMark(null)} />
-        </> : <CardActions item={{ type: 'appointment', owned_by_context: false, time_has_passed: layout === 'appt_past' }}
+        </> : <CardActions item={{ type: 'appointment', owned_by_context: ownedByContext, time_has_passed: layout === 'appt_past' }}
           onAction={act} pending={pending} />}
         {more && <Advisory message="This appointment came from Google Calendar." limit="Your Google calendar stays the same."
           actions={event.html_link && /^https:\/\/calendar\.google\.com\//.test(event.html_link)

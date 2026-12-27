@@ -39,10 +39,19 @@ test('Check opened without a draft has no confirmation action', () => {
 test('provider appointment switches from reminder controls to outcomes at its end', () => {
   const before = render(<AppointmentScreen event={event} timeZone="America/New_York" now={Date.parse(event.starts_at)} />)
   assert.match(before, /Physiotherapy.*2 in the afternoon.*Elm Street clinic.*Move reminder/)
-  assert.doesNotMatch(before, /Did this happen|I went/)
+  assert.doesNotMatch(before, /Did this happen|I went|>Move</)
   const after = render(<AppointmentScreen event={event} timeZone="America/New_York" now={Date.parse(event.ends_at!)} />)
   assert.match(after, /Did this happen\?.*>Yes<.*>No</)
   assert.doesNotMatch(after, /Move reminder/)
+})
+
+test('appointment renders a zero reminder offset as At the time', () => {
+  const now = Date.parse(event.starts_at)
+  const atTime = render(<AppointmentScreen event={{ ...event, reminder_offset_minutes: 0 }} timeZone="America/New_York" now={now} />)
+  assert.match(atTime, /<dt>Reminder<\/dt><dd>At the time<\/dd>/)
+  assert.doesNotMatch(atTime, />0(?:<| minutes)/)
+  const noReminder = render(<AppointmentScreen event={{ ...event, reminder_offset_minutes: null }} timeZone="America/New_York" now={now} />)
+  assert.doesNotMatch(noReminder, /<dt>Reminder<\/dt>/)
 })
 
 test('move opens with the day question only, while provider reminders use offsets', () => {
