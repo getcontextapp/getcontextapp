@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { trackClientEvent } from '@/lib/client-analytics'
 import { getPhoneSaveErrorMessage, normalizePhone } from '@/lib/sms'
+import { Control } from '@/components/today/primitives'
+import { OnboardingFrame } from '@/components/onboarding/OnboardingFrame'
 import type { UserRole } from '@/types'
 
 type Step = 'role' | 'support' | 'profile'
@@ -104,6 +106,17 @@ export default function OnboardingPage() {
   const visibleSteps: Step[] = role === 'care_partner' ? ['role', 'profile'] : ['role', 'support', 'profile']
   const currentStepIndex = Math.max(0, visibleSteps.indexOf(step))
 
+  if (step === 'role') {
+    return <OnboardingFrame title="Who is Context for?"
+      description="Choose whether you will keep your own day or help someone with theirs.">
+      <Control label="It is for me" variant="primary"
+        onClick={() => { setRole('mci_user'); setSupportMode(null); setStep('support') }} />
+      <p>You keep your own day. You can ask someone to help later.</p>
+      <Control label="I am helping someone" onClick={() => { setRole('care_partner'); setStep('profile') }} />
+      <p>Use the joining code they give you. They decide what you can see.</p>
+    </OnboardingFrame>
+  }
+
   return (
     <div className="min-h-svh bg-cream-50 flex flex-col px-6 py-12">
       <div className="max-w-sm mx-auto w-full space-y-8">
@@ -126,38 +139,6 @@ export default function OnboardingPage() {
           ))}
           </div>
         </div>
-
-        {step === 'role' && (
-          <div className="space-y-4 animate-fade-up delay-200">
-            <p className="font-serif text-lg text-warm-800">Who are you setting up Context for?</p>
-
-            <button
-              onClick={() => { setRole('mci_user'); setSupportMode(null); setStep('support') }}
-              className="w-full card p-5 text-left hover:shadow-float active:scale-[0.98] transition-all border-2 border-transparent hover:border-sage-300"
-            >
-              <div className="flex items-center gap-4">
-                <span className="text-3xl">🧑‍🦳</span>
-                <div>
-                  <p className="font-medium text-warm-900">Myself</p>
-                  <p className="text-sm text-warm-400 mt-0.5">I&apos;ll use Context for my own day</p>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => { setRole('care_partner'); setStep('profile') }}
-              className="w-full card p-5 text-left hover:shadow-float active:scale-[0.98] transition-all border-2 border-transparent hover:border-sage-300"
-            >
-              <div className="flex items-center gap-4">
-                <span className="text-3xl">🤝</span>
-                <div>
-                  <p className="font-medium text-warm-900">Someone I support</p>
-                  <p className="text-sm text-warm-400 mt-0.5">I&apos;m joining as their support person</p>
-                </div>
-              </div>
-            </button>
-          </div>
-        )}
 
         {step === 'support' && (
           <div className="space-y-4 animate-fade-up">
