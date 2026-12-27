@@ -1,68 +1,120 @@
 'use client'
 
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card, Control } from '@/components/today/primitives'
 import WebSpeechMicButton from '@/components/mci/WebSpeechMicButton'
 import { field, inset, writtenDate } from '@/components/daily-loop/frame-style'
+import type { Reflection } from '@/types'
 
-type Note = { id: string; day: string; text: string }
-const changeEvent = 'context:journal'
-function subscribe(listener: () => void) {
-  window.addEventListener(changeEvent, listener)
-  window.addEventListener('storage', listener)
-  return () => {
-    window.removeEventListener(changeEvent, listener)
-    window.removeEventListener('storage', listener)
-  }
+const endpoint = '/api/reflections'
+
+async function loadReflections(recap: boolean, before?: string, signal?: AbortSignal): Promise<{
+  entries: Reflection[]; nextBefore: string | null
+}> {
+  const params = new URLSearchParams()
+  if (!recap) params.set('view', 'journal')
+  if (before) params.set('before', before)
+  const response = await fetch(`${endpoint}?${params}`, { signal, cache: 'no-store' })
+  if (!response.ok) throw new Error('Unable to load reflections')
+  const result = await response.json()
+  return recap
+    ? { entries: result.reflection ? [result.reflection] : [], nextBefore: null }
+    : { entries: result.reflections, nextBefore: result.nextBefore }
 }
-const empty = () => '[]'
 
-export function Journal({ profileId, today, recap = false }: { profileId: string; today: string; recap?: boolean }) {
-  const key = `context:journal:${profileId}`
-  const raw = useSyncExternalStore(subscribe, () => {
-    try { return localStorage.getItem(key) ?? '[]' } catch { return '[]' }
-  }, empty)
-  const notes = JSON.parse(raw) as Note[]
+export function Journal({ recap = false, initialReflection = null }: { recap?: boolean; initialReflection?: Reflection | null }) {
+  const [entries, setEntries] = useState<Reflection[]>(initialReflection ? [initialReflection] : [])
+  const [nextBefore, setNextBefore] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [text, setText] = useState('')
-  const [editing, setEditing] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const input = useRef<HTMLTextAreaElement>(null)
+  const inputMode = useRef<'keyboard' | 'voice'>('keyboard')
+  const saveInFlight = useRef(false)
 
-  function save() {
-    if (!text.trim()) return
-    const current = JSON.parse(localStorage.getItem(key) ?? '[]') as Note[]
-    const next = editing ? current.map(note => note.id === editing ? { ...note, text } : note)
-      : [{ id: crypto.randomUUID(), day: today, text }, ...current]
-    localStorage.setItem(key, JSON.stringify(next))
-    window.dispatchEvent(new Event(changeEvent))
-    setEditing(null)
-    setText('')
-    setNotice('Saved in this browser.')
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadReflections(recap, undefined, controller.signal).then(result => {
+      if (controller.signal.aborted) return
+      setEntries(result.entries)
+      setNextBefore(result.nextBefore)
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadError(true)
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [recap, retry])
+
+  async function loadEarlier() {
+    if (!nextBefore || loading) return
+    setLoading(true)
+    setLoadError(false)
+    try {
+      const result = await loadReflections(false, nextBefore)
+      setEntries(current => [...current, ...result.entries])
+      setNextBefore(result.nextBefore)
+    } catch {
+      setLoadError(true)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function save() {
+    if (!text.trim() || loading || saveInFlight.current) return
+    saveInFlight.current = true
+    setSaving(true)
+    setNotice(null)
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_input: text, input_mode: inputMode.current }),
+      })
+      if (!response.ok) throw new Error('Unable to save reflection')
+      const { reflection }: { reflection: Reflection } = await response.json()
+      setEntries(current => recap ? [reflection] : [reflection, ...current.filter(entry => entry.reflection_date !== reflection.reflection_date)])
+      setText('')
+      inputMode.current = 'keyboard'
+      setNotice('Saved in Context.')
+    } catch {
+      setNotice('Context could not save your note. Your words are still here.')
+    } finally {
+      saveInFlight.current = false
+      setSaving(false)
+    }
   }
 
   const title = recap ? 'How was your day?' : 'Add a note'
-  const visible = recap ? notes.filter(note => note.day === today) : notes
   return <>
-    <Card title={title} description="Saved in this browser. Context does not send these notes anywhere.">
-      <form style={inset} onSubmit={event => {
-        event.preventDefault()
-        try { save() } catch { setNotice('This browser could not save your note. Your words are still here.') }
-      }}>
-        <label>{editing ? 'Edit your note' : title}
-          <textarea ref={input} value={text} rows={4} style={field} onChange={event => setText(event.target.value)} />
+    <Card title={title} description="New words are added to today’s reflection.">
+      <form style={inset} onSubmit={event => { event.preventDefault(); void save() }}>
+        <label>{title}
+          <textarea value={text} rows={4} style={field} disabled={saving}
+            onChange={event => { inputMode.current = 'keyboard'; setText(event.target.value) }} />
         </label>
-        <Control type="submit" label="Save it" variant="hero" disabled={!text.trim()} />
-        <WebSpeechMicButton value={text} onChange={setText} onNotice={setNotice} ariaLabel="Speak instead" useControl />
-        {editing && <Control label="Cancel edit" onClick={() => { setEditing(null); setText('') }} />}
+        <Control type="submit" label={saving ? 'Saving…' : 'Save it'} variant="hero" disabled={!text.trim() || loading || saving} />
+        {!saving && <WebSpeechMicButton value={text} onChange={setText} onNotice={setNotice}
+          onStart={() => { inputMode.current = 'voice' }} ariaLabel="Speak instead" useControl />}
         {notice && <p role="status">{notice}</p>}
       </form>
     </Card>
-    {visible.length > 0 && <Card title={recap ? 'What you wrote today' : 'Earlier'}>
-      <div style={inset}>{visible.map(note => <article key={note.id} style={inset}>
-        <time dateTime={note.day}>{writtenDate(note.day)}</time>
-        <blockquote className="whitespace-pre-wrap break-words">{note.text}</blockquote>
-        <Control label="Edit" onClick={() => { setEditing(note.id); setText(note.text); input.current?.focus() }} />
-      </article>)}</div>
-    </Card>}
+    <Card title={recap ? 'What you wrote today' : 'Your reflections'}>
+      <div style={inset}>
+        {entries.map(entry => <article key={entry.id} style={inset}>
+          <time dateTime={entry.reflection_date}>{writtenDate(entry.reflection_date)}</time>
+          <blockquote className="whitespace-pre-wrap break-words">{entry.raw_input}</blockquote>
+        </article>)}
+        {loading && <p role="status">Loading your reflections…</p>}
+        {!loading && !loadError && entries.length === 0 && <p>No reflections yet.</p>}
+        {loadError && <p role="alert">Context could not load your reflections.</p>}
+        {nextBefore && <Control label={loadError ? 'Try loading earlier reflections again' : 'Load earlier reflections'}
+          disabled={loading || saving} onClick={() => void loadEarlier()} />}
+        {loadError && !nextBefore && <Control label="Try again" disabled={saving}
+          onClick={() => { setLoadError(false); setLoading(true); setRetry(value => value + 1) }} />}
+      </div>
+    </Card>
   </>
 }

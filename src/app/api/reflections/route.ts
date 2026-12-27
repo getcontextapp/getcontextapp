@@ -4,7 +4,7 @@ import { getLocalDateKey } from '@/lib/dates'
 import { reflectionToClient, saveReflectionInput } from '@/lib/reflections'
 import { trackEvent } from '@/lib/analytics'
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -18,6 +18,22 @@ export async function GET() {
 
   if (!profile?.household_id || profile.role !== 'mci_user') {
     return NextResponse.json({ error: 'MCI profile required' }, { status: 403 })
+  }
+
+  if (request.nextUrl.searchParams.get('view') === 'journal') {
+    const before = request.nextUrl.searchParams.get('before')
+    if (before !== null && !/^\d{4}-\d{2}-\d{2}$/.test(before)) {
+      return NextResponse.json({ error: 'Invalid journal date' }, { status: 400 })
+    }
+
+    const pageSize = 30
+    const journal = supabase.from('reflections').select('*').eq('user_id', profile.user_id)
+      .order('reflection_date', { ascending: false }).limit(pageSize + 1)
+    const { data, error } = await (before ? journal.lt('reflection_date', before) : journal)
+    if (error) return NextResponse.json({ error: 'Context could not load your notes.' }, { status: 500 })
+    const reflections = data.slice(0, pageSize).map(reflectionToClient)
+    const nextBefore = data.length > pageSize ? reflections.at(-1)?.reflection_date : null
+    return NextResponse.json({ reflections, nextBefore })
   }
 
   const { data, error } = await supabase

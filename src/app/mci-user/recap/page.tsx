@@ -19,7 +19,7 @@ export default async function RecapPage() {
       {marked.length ? <ul>{marked.map(item => <li key={item.id}>{item.title}</li>)}</ul> : <p>Nothing marked done yet today.</p>}
       <Open href={`/mci-user/day?date=${context.today}`} label="See the whole day" />
     </div></Card>
-    <Journal profileId={context.profile.id} today={context.today} recap />
+    <Journal recap initialReflection={today.reflection} />
     <DaySchedule title="Tomorrow" items={tomorrow.items} events={tomorrow.events} />
     {preparation.length > 0 && <Card title="Worth doing tonight"><ul style={inset}>
       {preparation.map(plan => <li key={plan.id}>Get ready for {plan.note || plan.label}</li>)}
