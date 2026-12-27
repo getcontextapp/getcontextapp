@@ -2,6 +2,7 @@ export const consentSections = [
   { title: 'What we keep', lines: [
     'We keep the plans and notes you save. We keep your phone number so we can send texts if you choose.',
     'If you link a calendar, we can read it. We keep the words you check from a photo. We do not keep the photo.',
+    'We only read your calendar. We do not change it.',
   ] },
   { title: 'Who can see it', lines: [
     'You can see your plans and notes. If you have a care partner, they can see parts of your day.',

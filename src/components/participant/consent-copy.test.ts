@@ -10,7 +10,7 @@ test('E47 consent prose reads at or below grade 6', () => {
   // A new word requires an explicit count rather than guessing its syllables.
   const bySyllableCount = [
     'a and ask can care change check choose close day do does find for from have how if in it keep link linked mark marks not notes of out parts phone plan plans read save see sell send so stay texts the their they to us use we words you your',
-    'account context copy doctor number partner photo settings',
+    'account context copy doctor number only partner photo settings',
     'calendar',
   ]
   const syllablesByWord = new Map(bySyllableCount.flatMap((list, index) => list.split(' ').map(word => [word, index + 1] as const)))
