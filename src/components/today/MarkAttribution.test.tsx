@@ -8,10 +8,10 @@ import type { CalendarEvent } from '@/types'
 
 const noop = () => {}
 
-const fixtures: { label: string; author: MarkAuthor; text: string; link?: string }[] = [
-  { label: 'legacy or automated', author: { name: null, id: 'ignored' }, text: 'Author unknown' },
-  { label: 'name snapshot', author: { name: 'Ruth', id: null }, text: 'Marked by Ruth' },
-  { label: 'linked profile', author: { name: 'Ruth', id: 'profile-1' }, text: 'Marked by Ruth', link: '/profiles/profile-1' },
+const fixtures: { label: string; author: MarkAuthor; profileId: string | null; text: string }[] = [
+  { label: 'legacy or automated', author: { name: null }, profileId: 'ignored', text: 'Author unknown' },
+  { label: 'name snapshot', author: { name: 'Ruth' }, profileId: null, text: 'Marked by Ruth' },
+  { label: 'named profile', author: { name: 'Ruth' }, profileId: 'profile-1', text: 'Marked by Ruth' },
 ]
 
 for (const fixture of fixtures) {
@@ -25,15 +25,14 @@ for (const fixture of fixtures) {
       location: null, starts_at: '2026-12-22T13:00:00Z', ends_at: '2026-12-22T14:00:00Z',
       all_day: false, status: 'confirmed', html_link: null, synced_at: '', created_at: '', updated_at: '',
       mark_state: 'attended', marked_at: '2026-12-22T14:06:00Z',
-      marked_by: fixture.author.id, marked_by_name: fixture.author.name,
+      marked_by: fixture.profileId, marked_by_name: fixture.author.name,
     }
     const today = renderToStaticMarkup(<TodayCard tasks={[]} events={[event]} timeZone="America/New_York"
       onTaskAction={noop} onAppointmentMark={noop} onAppointmentReminder={noop} onAppointmentAddToContext={noop}
       onAppointmentHide={noop} onMove={noop} onMore={noop} />)
     for (const markup of [standalone, clinician, today]) {
       assert.ok(markup.replace(/<[^>]+>/g, '').includes(fixture.text))
-      if (fixture.link) assert.ok(markup.includes(`href="${fixture.link}"`))
-      else assert.doesNotMatch(markup, /<a\b/)
+      assert.doesNotMatch(markup, /<a\b/)
     }
     assert.match(clinician, /9:06/)
   })
