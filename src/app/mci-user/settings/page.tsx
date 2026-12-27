@@ -1,0 +1,27 @@
+import { Frame } from '@/components/daily-loop/Frame'
+import { inset } from '@/components/daily-loop/frame-style'
+import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { ReminderPreferences } from '@/components/participant/Settings'
+import { Card } from '@/components/today/primitives'
+import { careContact, participant } from '../participant-data'
+
+export default async function SettingsPage() {
+  const context = await participant()
+  const contact = await careContact(context)
+  const { id, daily_summary_time, reminder_gap_minutes, phone_e164 } = context.profile
+  return <Frame title="Settings" back="/mci-user/find">
+    <ReminderPreferences profile={{ id, daily_summary_time, reminder_gap_minutes, phone_e164 }} />
+    <Card title="Seeing and hearing"><div style={inset}>
+      <p>Change text size using your browser or device settings. Reminder sounds follow your device settings.</p>
+      <Open href="/mci-user/notifications" label="How reminders arrive" />
+    </div></Card>
+    <Card title="People"><div style={inset}><p>{contact ? `${contact.name} is your care partner.` : 'No care partner is connected.'}</p></div></Card>
+    <Card title="Calendars and your words"><div style={inset}>
+      <Open href="/mci-user/calendar" label="Your calendars" />
+      <Open href="/mci-user/journal" label="Your notes" />
+      <Open href="/privacy" label="What Context keeps" />
+    </div></Card>
+    <Card title="One thing at a time"><div style={inset}><Open href="/mci-user/calm" label="Open Calm mode" /></div></Card>
+    <ParticipantNav active="Find" />
+  </Frame>
+}

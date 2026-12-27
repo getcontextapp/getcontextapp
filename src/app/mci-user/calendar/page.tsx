@@ -22,10 +22,7 @@ export default async function CalendarPage() {
   if (!profile || profile.role !== 'mci_user') redirect('/')
 
   const todayKey = getLocalDateKey(new Date(), profile.timezone)
-  const [household, carePartnerResult] = await Promise.all([
-    supabase.from('households').select('name, join_code, created_at').eq('id', profile.household_id).single(),
-    supabase.from('profiles').select('*').eq('household_id', profile.household_id).eq('role', 'care_partner').maybeSingle(),
-  ])
+  const household = await supabase.from('households').select('name, created_at').eq('id', profile.household_id).single()
   const householdOnboardingAt = household.data?.created_at && profile.created_at
     ? new Date(Math.min(new Date(household.data.created_at).getTime(), new Date(profile.created_at).getTime())).toISOString()
     : household.data?.created_at ?? profile.created_at
@@ -45,6 +42,7 @@ export default async function CalendarPage() {
       .from('planned_activities')
       .select('*')
       .eq('household_id', profile.household_id)
+      .eq('assigned_to', profile.id)
       .gte('planned_for', startKey)
       .lt('planned_for', endKey)
       .neq('status', 'abandoned')
@@ -54,10 +52,6 @@ export default async function CalendarPage() {
 
   return (
     <CalendarView
-      firstName={profile.display_name.trim().split(/\s+/)[0] || profile.display_name}
-      profile={profile}
-      carePartner={carePartnerResult.data}
-      household={household.data ? { name: household.data.name, join_code: household.data.join_code } : null}
       todayKey={todayKey}
       timeZone={profile.timezone}
       events={calendar.events}

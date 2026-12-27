@@ -159,7 +159,7 @@ export function AddScreen() {
       </form>
       <p>You can add more than one thing at a time. Just keep typing.</p>
     </section>
-    <BottomNav active="Add" destinations={{ Today: today, Add: add, Find: '/mci-user/calendar', Help: '/mci-user#recovery-entry' }} />
+    <BottomNav active="Add" destinations={{ Today: today, Add: add, Find: '/mci-user/find', Help: '/mci-user/help' }} />
   </Frame>
 }
 

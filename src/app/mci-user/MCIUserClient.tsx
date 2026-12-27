@@ -9,6 +9,7 @@ import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, Reflection, 
 import HouseholdCode from '@/components/mci/HouseholdCode'
 import ReminderSettings from '@/components/mci/ReminderSettings'
 import { useRouter } from 'next/navigation'
+import { ParticipantNav } from '@/components/participant/Navigation'
 import { MoveUndo } from '@/components/daily-loop/MoveUndo'
 import { Capture } from '@/components/today/primitives'
 import NaturalLanguagePlanComposer from '@/components/mci/NaturalLanguagePlanComposer'
@@ -1246,7 +1247,9 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
         />
       )}
 
-      <MobileFooter onSettings={() => setShowSettings(true)} />
+      {unifiedTodayEnabled ? <div className="fixed inset-x-0 bottom-0 z-30 safe-bottom">
+        <ParticipantNav active="Today" />
+      </div> : <MobileFooter onSettings={() => setShowSettings(true)} />}
 
       {/* Household Code Sheet */}
       {showHousehold && household && (

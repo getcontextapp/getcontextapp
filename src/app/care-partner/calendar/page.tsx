@@ -50,7 +50,6 @@ export default async function CarePartnerCalendarPage() {
 
   return (
     <CalendarView
-      firstName={profile.display_name.trim().split(/\s+/)[0] || profile.display_name}
       todayKey={todayKey}
       timeZone={participant.timezone}
       events={calendar.events}
