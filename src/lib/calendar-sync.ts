@@ -81,8 +81,11 @@ async function attachCalendarMarks(supabase: SupabaseClient, ownerProfile: Profi
   if (events.length === 0) return events
   const { data, error } = await supabase
     .from('calendar_event_marks')
-    .select('calendar_event_id,mark_state,marked_at,follow_up_at')
+    .select('calendar_event_id,mark_state,marked_at,follow_up_at,marked_by,marked_by_name')
     .eq('profile_id', ownerProfile.id)
+    // A cleared mark is a withdrawn answer. It stays on the record for the
+    // clinician export, but the day reads as unanswered again.
+    .neq('mark_state', 'cleared')
     .in('calendar_event_id', events.map(event => event.id))
   if (error) {
     if (!isMissingTableError(error)) console.error('[Calendar] Could not load appointment marks:', error.message)

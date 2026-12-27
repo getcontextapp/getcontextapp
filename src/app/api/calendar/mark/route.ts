@@ -23,22 +23,16 @@ export async function POST(request: NextRequest) {
     .eq('id', body.event_id).eq('household_id', ownerProfile.household_id).eq('owner_profile_id', ownerProfile.id).eq('status', 'confirmed').maybeSingle()
   if (!event) return NextResponse.json({ error: 'Appointment not found.' }, { status: 404 })
 
-  if (body.mark_state === null) {
-    const { error } = await supabase.from('calendar_event_marks')
-      .delete().eq('calendar_event_id', event.id).eq('profile_id', event.owner_profile_id)
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    const calendar = await getCalendarDashboardData(supabase, ownerProfile)
-    return NextResponse.json({ calendar })
-  }
-
-  const followUpAt = null
+  // Undo is a state change, not a delete. Marked-then-withdrawn and never-answered
+  // are different facts, and the clinician export needs to tell them apart.
+  // marked_by and marked_by_name are stamped by trigger, never sent from here.
   const { error } = await supabase.from('calendar_event_marks').upsert({
     household_id: event.household_id,
     calendar_event_id: event.id,
     profile_id: event.owner_profile_id,
-    mark_state: body.mark_state,
+    mark_state: body.mark_state ?? 'cleared',
     marked_at: new Date().toISOString(),
-    follow_up_at: followUpAt,
+    follow_up_at: null,
     updated_at: new Date().toISOString(),
   }, { onConflict: 'calendar_event_id,profile_id' })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
