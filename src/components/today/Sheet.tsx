@@ -3,12 +3,12 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import tokens from '../../../docs/handoff/design-tokens.json'
 import ActionPair from './ActionPair'
-import type { Action } from './Control'
+import { Control, type Action } from './Control'
 
 const { color, space, type } = tokens
 
-export function Sheet({ open, title, description, children, action, onCancel }: {
-  open: boolean; title: string; description: string; children: ReactNode; action: Action; onCancel: () => void
+export function Sheet({ open, title, description, children, action, onCancel, cancelLabel = 'Cancel' }: {
+  open: boolean; title: string; description: string; children: ReactNode; action?: Action; cancelLabel?: string; onCancel: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -33,6 +33,7 @@ export function Sheet({ open, title, description, children, action, onCancel }: 
     <h2 id={id} style={{ fontFamily: `${type.display.family}, ${type.display.fallback}`, fontSize: type.scale.screen.size, fontWeight: type.scale.screen.weight }}>{title}</h2>
     <p id={`${id}-description`}>{description}</p>
     {children}
-    <ActionPair primary={{ label: 'Cancel', variant: 'secondary', onClick: onCancel }} secondary={{ variant: 'primary', ...action }} />
+    {action ? <ActionPair primary={{ label: cancelLabel, variant: 'secondary', onClick: onCancel }} secondary={{ variant: 'primary', ...action }} />
+      : <Control label={cancelLabel} onClick={onCancel} />}
   </dialog>
 }
