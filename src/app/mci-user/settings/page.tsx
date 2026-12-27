@@ -18,9 +18,11 @@ export default async function SettingsPage() {
     <Card title="People"><div style={inset}><p>{contact ? `${contact.name} is your care partner.` : 'No care partner is connected.'}</p>
       {!contact && <Open href="/mci-user/settings/invite" label="Invite someone to help" />}</div></Card>
     <Card title="Calendars and your words"><div style={inset}>
-      <Open href="/mci-user/calendar" label="Your calendars" />
+      <Open href="/mci-user/settings/connect" label="Your calendars and lists" />
+      <Open href="/mci-user/settings/your-words" label="Everything you have saved" />
+      <Open href="/mci-user/settings/texts" label="Your text messages" />
       <Open href="/mci-user/journal" label="Your notes" />
-      <Open href="/privacy" label="What Context keeps" />
+      <Open href="/mci-user/settings/consent" label="What Context keeps" />
     </div></Card>
     <Card title="One thing at a time"><div style={inset}><Open href="/mci-user/calm" label="Open Calm mode" /></div></Card>
     <Card title="Speaking and account"><div style={inset}>

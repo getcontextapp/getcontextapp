@@ -38,6 +38,8 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
       <Open href={`/mci-user/day?date=${addDays(today, -7)}`} label="Last week" />
     </div></Card>
     <Card title="Everything else"><div style={inset}>
+      <Open href="/mci-user/places" label="Your places" />
+      <Open href="/mci-user/offline" label="When there is no signal" />
       <Open href="/mci-user/settings" label="Settings" />
       <Open href="/mci-user/journal" label="Your notes" />
       <Open href="/mci-user/recap" label="Your day" />

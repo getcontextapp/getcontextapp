@@ -9,7 +9,10 @@ import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, Reflection, 
 import HouseholdCode from '@/components/mci/HouseholdCode'
 import ReminderSettings from '@/components/mci/ReminderSettings'
 import { useRouter } from 'next/navigation'
-import { ParticipantNav } from '@/components/participant/Navigation'
+import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { OfflineStatus } from '@/components/participant/OfflineStatus'
+import { useOfflineMarks } from '@/components/participant/offline-actions'
+import { AppointmentBanner } from '@/components/participant/AppointmentBanner'
 import { MoveUndo } from '@/components/daily-loop/MoveUndo'
 import { Capture } from '@/components/today/primitives'
 import NaturalLanguagePlanComposer from '@/components/mci/NaturalLanguagePlanComposer'
@@ -41,6 +44,7 @@ interface Props {
   initialNotificationEventId: string | null
   initialNotificationCalendarEventId: string | null
   unifiedTodayEnabled?: boolean
+  showSyncStatus?: boolean
   featureDiscoveryEnabled?: boolean
 }
 
@@ -74,7 +78,7 @@ const VISIBLE_PLAN_STATUSES = new Set(['planned', 'not_now', 'confirmed'])
 type PlanAction = 'confirm' | 'not_now' | 'skipped' | 'reopen' | 'delete' | 'remove_today' | 'stop_repeating' | 'in_progress' | 'stop_in_progress'
 type TaskRemovalAction = 'remove_today' | 'stop_repeating' | 'delete'
 
-export default function MCIUserClient({ profile, initialActivities, initialPlannedActivities, initialTimelineEvents, initialReflection, carePartner, household, calendar, dashboardSource, initialNotificationTaskId, initialNotificationEventId, initialNotificationCalendarEventId, unifiedTodayEnabled = false, featureDiscoveryEnabled = false }: Props) {
+export default function MCIUserClient({ profile, initialActivities, initialPlannedActivities, initialTimelineEvents, initialReflection, carePartner, household, calendar, dashboardSource, initialNotificationTaskId, initialNotificationEventId, initialNotificationCalendarEventId, unifiedTodayEnabled = false, featureDiscoveryEnabled = false, showSyncStatus = false }: Props) {
   const router = useRouter()
   const [supabase] = useState(createClient)
 
@@ -186,6 +190,12 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
     if (plannedResult.data) setPlannedActivities(plannedResult.data as PlannedActivity[])
     if (timelineResult.data) setTimelineEvents(timelineResult.data as TimelineEvent[])
   }, [profile.household_id, profile.timezone, supabase])
+
+  const refreshAfterMarks = useCallback(() => {
+    void refreshDashboardData()
+  }, [refreshDashboardData])
+  const offlineMarks = useOfflineMarks(profile.id, refreshAfterMarks, setCalendarEvents)
+  const showTodayCard = unifiedTodayEnabled || showSyncStatus || !offlineMarks.online
 
   // Subscribe to realtime activity updates
   useEffect(() => {
@@ -837,13 +847,30 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
 
         {unifiedTodayEnabled && <MoveUndo today={todayKey} refresh={() => void refreshDashboardData()} />}
 
-        {unifiedTodayEnabled && <TodayCard
+        {showTodayCard && <>
+          <OfflineStatus state={offlineMarks} tasks={todayPlannedActivities} events={todayCalendarEvents} always={showSyncStatus} />
+          {offlineMarks.online && <AppointmentBanner events={todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))} now={clockNow.getTime()} />}
+        </>}
+        {showTodayCard && <TodayCard
           tasks={todayPlannedActivities}
           events={todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))}
           timeZone={profile.timezone}
           now={clockNow.getTime()}
-          onTaskAction={(task, action) => void handlePlanAction(task, action)}
-          onAppointmentMark={(eventId, state) => void handleAppointmentMark(eventId, state)}
+          onTaskAction={(task, action) => {
+            if (offlineMarks.pending.some(item => item.kind === 'task' && item.id === task.id)) return
+            if (offlineMarks.online) { void handlePlanAction(task, action); return }
+            if (task.assigned_to !== profile.id) {
+              setPlanError('This task can only be changed while connected.')
+              return
+            }
+            offlineMarks.queue({ kind: 'task', id: task.id, action, revision: task.updated_at })
+          }}
+          onAppointmentMark={(eventId, state) => {
+            if (offlineMarks.pending.some(item => item.kind === 'appointment' && item.id === eventId)) return
+            if (offlineMarks.online) { void handleAppointmentMark(eventId, state); return }
+            const event = todayCalendarEvents.find(item => item.id === eventId)
+            if (event) offlineMarks.queue({ kind: 'appointment', id: eventId, mark: state, revision: event.marked_at ?? null })
+          }}
           onAppointmentReminder={(eventId, offsetMinutes) => void handleAppointmentReminder(eventId, offsetMinutes)}
           onAppointmentAddToContext={eventId => void handleAppointmentAddToContext(eventId)}
           onAppointmentHide={eventId => void handleAppointmentHide(eventId)}
@@ -857,13 +884,15 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           onToggleMore={task => setOpenMoreId(current => current === task.id ? null : task.id)}
           openAppointmentActionId={appointmentActionId}
           onToggleAppointmentAction={(eventId, action) => setAppointmentActionId(current => current === `${action}:${eventId}` ? null : `${action}:${eventId}`)}
-          busyTaskIds={confirmingPlanIds}
-          busyEventIds={appointmentSavingIds}
+          busyTaskIds={[...confirmingPlanIds, ...offlineMarks.pending.filter(item => item.kind === 'task').map(item => item.id)]}
+          busyEventIds={[...appointmentSavingIds, ...offlineMarks.pending.filter(item => item.kind === 'appointment').map(item => item.id)]}
           appointmentError={appointmentError}
           planError={planError}
           hiddenAppointmentTitle={recentlyHiddenAppointment?.title ?? null}
           onUndoAppointmentHide={() => void handleAppointmentRestore()}
         />}
+
+        {unifiedTodayEnabled && offlineMarks.online && <Open href="/mci-user/trip" label="Plan a trip" />}
 
         {unifiedTodayEnabled && <Link
           prefetch
@@ -874,7 +903,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           View full calendar
         </Link>}
 
-        <div aria-hidden={unifiedTodayEnabled} className={unifiedTodayEnabled ? 'hidden' : ''}>
+        <div aria-hidden={showTodayCard} className={showTodayCard ? 'hidden' : ''}>
         {/* Legacy Today's Plan retained for action compatibility during rollout. */}
         <div id="todays-plan" tabIndex={-1} className="animate-fade-up scroll-mt-4 rounded-[20px] border-2 border-cream-300 bg-white p-4 shadow-card focus:outline-none">
           <div className="flex items-center justify-between border-b border-cream-200 pb-3">
