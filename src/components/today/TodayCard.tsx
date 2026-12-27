@@ -12,6 +12,7 @@ type TodayCardProps = {
   tasks: PlannedActivity[]
   events: CalendarEvent[]
   timeZone: string
+  now?: number
   onTaskAction: (task: PlannedActivity, action: 'confirm' | 'not_now' | 'reopen' | 'in_progress' | 'stop_in_progress') => void
   onAppointmentMark: (eventId: string, state: 'attended' | 'did_not_attend' | null) => void
   onAppointmentReminder: (eventId: string, offsetMinutes: number) => void
@@ -33,10 +34,20 @@ type TodayCardProps = {
 
 const bandMeta: Record<BandKey, { label: string; count: (items: TodayItem[]) => string; note?: (items: TodayItem[]) => string }> = {
   progress: { label: 'In progress', count: items => String(items.length) },
-  attention: { label: 'Needs attention', count: items => String(items.length), note: () => 'Still waiting from earlier. Nothing was lost.' },
-  upcoming: { label: 'Upcoming', count: items => items.length ? `next ${items.length}` : '0' },
-  later: { label: 'Later today', count: items => String(items.length) },
-  completed: { label: 'Completed today', count: items => String(items.length) },
+  attention: { label: 'Earlier today', count: items => String(items.length), note: () => 'Still waiting from earlier. Nothing was lost.' },
+  upcoming: { label: 'The rest of today', count: items => String(items.length) },
+  later: { label: 'Any time today', count: items => String(items.length) },
+  completed: { label: 'Finished today', count: items => String(items.length) },
+}
+
+const bandOrder = ['progress', 'attention', 'upcoming', 'later', 'completed'] as const
+const optionalBands = new Set<BandKey>(['progress', 'attention', 'later'])
+
+function emptyBandText(key: BandKey, total: number, finished: number) {
+  if (key === 'completed') return 'Nothing marked yet today.'
+  if (!total) return 'Nothing planned for today. Add something you would like Context to remember.'
+  if (finished === total) return 'Everything you planned has been marked.'
+  return 'Nothing else planned for a specific time today.'
 }
 
 function localTime(value: string, timeZone: string) {
@@ -119,24 +130,45 @@ function ItemRow({ item, timeZone, onTaskAction, onAppointmentMark, onAppointmen
     </>} />
 }
 
-export default function TodayCard({ tasks, events, timeZone, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
-  const [now] = useState(() => Date.now())
+export default function TodayCard({ tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
+  const [initialTime] = useState(() => Date.now())
+  const now = currentTime ?? initialTime
   const items: TodayItem[] = [
     ...events.filter(event => !event.hidden_at).map(event => ({ kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at) })),
     ...tasks.map(task => ({ kind: 'task' as const, task, time: taskTimestamp(task, timeZone) })),
   ]
-  const bands = buildTodayBands(items, now)
+  const scheduled = buildTodayBands(items, now)
+  const bands = {
+    progress: [...scheduled.progress].sort((a, b) => {
+      const started = (item: TodayItem) => item.kind === 'task' ? Date.parse(item.task.started_at ?? item.task.updated_at) : 0
+      return started(a) - started(b)
+    }),
+    attention: scheduled.attention,
+    upcoming: [...scheduled.upcoming, ...scheduled.later.filter(item => item.time !== null)],
+    later: scheduled.later.filter(item => item.time === null),
+    completed: scheduled.completed,
+  }
   const total = items.length
   const renderBand = (key: BandKey) => {
     const band = bands[key]
-    if ((key === 'progress' || key === 'attention') && band.length === 0) return null
+    if (optionalBands.has(key) && band.length === 0) return null
     const meta = bandMeta[key]
     return <Band key={key} tone={key} label={meta.label} count={meta.count(band)} note={meta.note?.(band)}>
-      {band.length === 0 ? <EmptyBand tone={key}>{key === 'upcoming' ? <>Nothing in the next few hours.<br />The rest of your day is below.</> : key === 'later' ? (total === 0 ? <><strong>Nothing planned for today.</strong><br />Add something you would like Context to remember.</> : bands.completed.length === total ? <><strong>Today is complete.</strong><br />Everything you planned has been marked. Nothing is waiting.</> : 'Nothing else planned for today.') : key === 'completed' ? 'Nothing marked yet today.' : ''}</EmptyBand> : band.map(item => <BandCard id={todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)} key={item.kind === 'task' ? `task-${item.task.id}` : `event-${item.event.id}`} tone={key}><ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} onAppointmentMark={onAppointmentMark} onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext} onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore} openMoreId={openMoreId} onToggleMore={onToggleMore} busyTaskIds={busyTaskIds} busyEventIds={busyEventIds} openAppointmentActionId={openAppointmentActionId} onToggleAppointmentAction={onToggleAppointmentAction} now={now} /></BandCard>)}
+      {band.length === 0 ? <EmptyBand tone={key}>{emptyBandText(key, total, bands.completed.length)}</EmptyBand>
+        : band.map(item => {
+          const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
+          return <BandCard id={id} key={id} tone={key}>
+            <ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} onAppointmentMark={onAppointmentMark}
+              onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext}
+              onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore}
+              openMoreId={openMoreId} onToggleMore={onToggleMore} busyTaskIds={busyTaskIds} busyEventIds={busyEventIds}
+              openAppointmentActionId={openAppointmentActionId} onToggleAppointmentAction={onToggleAppointmentAction} now={now} />
+          </BandCard>
+        })}
     </Band>
   }
   return <Card id="todays-plan" title="Today" right={`${total} items`} description="One list. Appointments and your own plans together.">
-    {(['progress', 'attention', 'upcoming', 'later', 'completed'] as BandKey[]).map(renderBand)}
+    {bandOrder.map(renderBand)}
     {appointmentError && <p role="alert">{appointmentError}</p>}
     {planError && <p role="alert">{planError}</p>}
     {hiddenAppointmentTitle && onUndoAppointmentHide && <div>

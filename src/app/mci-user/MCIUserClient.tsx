@@ -834,6 +834,7 @@ export default function MCIUserClient({ profile, initialActivities, initialPlann
           tasks={todayPlannedActivities}
           events={todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))}
           timeZone={profile.timezone}
+          now={clockNow.getTime()}
           onTaskAction={(task, action) => void handlePlanAction(task, action)}
           onAppointmentMark={(eventId, state) => void handleAppointmentMark(eventId, state)}
           onAppointmentReminder={(eventId, offsetMinutes) => void handleAppointmentReminder(eventId, offsetMinutes)}
