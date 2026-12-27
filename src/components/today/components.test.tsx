@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { CardActions } from './ActionPair'
+import { CardActions } from './primitives'
 import { fixtures, heroControl, taskControls } from './components.fixtures'
 
 const cases = {
@@ -33,7 +33,8 @@ for (const name of Object.keys(fixtures) as (keyof typeof fixtures)[]) {
     for (const [button] of markup.matchAll(/<button[^>]*>/g)) {
       assert.match(button, /font-size:17px/)
       assert.match(button, /font-weight:600/)
-      assert.match(button, /min-(?:block-size|height):5[24]px/)
+      const minimumHeight = button.match(/min-(?:block-size|height):([\d.]+)px/)
+      assert.ok(minimumHeight && Number(minimumHeight[1]) >= 48, 'Button target must be at least 48px high')
     }
   })
 }

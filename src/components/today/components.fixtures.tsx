@@ -1,5 +1,4 @@
-import ActionPair, { BottomNav, Capture, CardActions, ChoiceGrid, Control, SentenceConfirm, Sheet, Toggle } from './ActionPair'
-import { Advisory, Band, BandCard, Card, Row, SourceChip, Timeline } from './Band'
+import { ActionPair, Advisory, Band, BandCard, BottomNav, Capture, Card, CardActions, ChoiceGrid, Control, Row, SentenceConfirm, Sheet, SourceChip, Timeline, Toggle } from './primitives'
 
 const noop = () => {}
 const action = { label: 'Done', onClick: noop }

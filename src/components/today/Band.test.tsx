@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import designTokens from '../../../docs/handoff/design-tokens.json'
-import { Band, BandCard } from './Band'
+import { Band, BandCard } from './primitives'
 
 const tones = ['progress', 'attention', 'upcoming', 'later', 'completed'] as const
 
