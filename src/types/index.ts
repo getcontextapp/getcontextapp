@@ -80,6 +80,9 @@ export interface PlannedActivity {
   mark_state?: 'done' | 'attended' | 'did_not_attend' | 'deferred' | 'in_progress' | null
   started_at?: string | null
   marked_at?: string | null
+  status_changed_by?: string | null
+  status_changed_by_name?: string | null
+  status_changed_at?: string | null
   reminder_owner?: 'context' | 'external' | null
   medication_packaging?: 'dose_pack' | 'pillbox' | 'none' | null
   medication_high_risk?: boolean
@@ -218,6 +221,8 @@ export interface CalendarEvent {
   updated_at: string
   mark_state?: 'attended' | 'did_not_attend' | 'deferred' | null
   marked_at?: string | null
+  marked_by?: string | null
+  marked_by_name?: string | null
   follow_up_at?: string | null
   reminder_offset_minutes?: 15 | 30 | 60 | 120 | 1440 | null
 }
