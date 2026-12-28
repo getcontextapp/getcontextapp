@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { BottomNav, Control, type Action } from '@/components/today/primitives'
 
@@ -13,7 +14,7 @@ export function ParticipantNav() {
   return <BottomNav active={active} destinations={destinations} />
 }
 
-export function Open({ href, label = 'Open', name, height }: { href: string; label?: string; name?: string; height?: Action['height'] }) {
+export function Open({ href, label = 'Open', name, height }: { href: string; label?: ReactNode; name?: string; height?: Action['height'] }) {
   const router = useRouter()
   return <Control label={label} name={name} height={height} wrap onClick={() => { if (href.startsWith('mailto:')) window.location.assign(href); else router.push(href) }} />
 }

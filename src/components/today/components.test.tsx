@@ -8,7 +8,7 @@ import { fixtures, heroControl, taskControls } from './components.fixtures'
 
 const cases = {
   ActionPair: /Yes, add it.*<button.*>No<\/button>/,
-  CardActions: /Did this happen\?.*>Yes<\/button>.*>No<\/button>.*>More options<\/button>/,
+  CardActions: /Did this happen\?.*>Yes<\/button>.*>No<\/button>.*>More options ›<\/button>/,
   Band: /<section.*Upcoming.*Physiotherapy/,
   Row: /2 in the afternoon.*Physiotherapy.*Leave by.*From your Google calendar.*Repeats/,
   Card: /aria-labelledby=.*<h2.*Today.*1 item.*Physiotherapy/,

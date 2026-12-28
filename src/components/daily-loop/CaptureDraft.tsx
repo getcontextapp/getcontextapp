@@ -10,6 +10,20 @@ import { Frame, inset, stack, writtenClock, writtenDate } from './Frame'
 import { writingField } from './frame-style'
 import { PhotoCapture } from './PhotoCapture'
 import { Listening } from './Listening'
+import tokens from '../../../docs/handoff/design-tokens.json'
+
+const inputIcons = {
+  microphone: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zm-4 5a7 7 0 0 0 14 0m-7 7v3m-3 0h6',
+  camera: 'M4 7h4l2-3h4l2 3h4v13H4z M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+}
+function InputLabel({ icon, text }: { icon: keyof typeof inputIcons; text: string }) {
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: tokens.space.gap.default }}>
+    <svg aria-hidden="true" width={tokens.icon.sizes.standard} height={tokens.icon.sizes.standard}
+      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={tokens.icon.strokeWidth.default}
+      strokeLinecap="round" strokeLinejoin="round"><path d={inputIcons[icon]} /></svg>
+    {text}
+  </span>
+}
 
 const plansUrl = '/api/planned-activities/natural-language'
 const add = '/mci-user/add'
@@ -154,11 +168,11 @@ export function AddScreen() {
     <section aria-label="Tell Context your plan" style={stack}>
       <p>Use your own words. You can check it before it is saved.</p>
       <form style={stack} onSubmit={event => { event.preventDefault(); draft.check() }}>
-        <textarea aria-label="Your plan" style={writingField} rows={4} maxLength={limit} value={draft.text}
+        <textarea aria-label="Your plan" autoFocus style={{ ...writingField, caretColor: tokens.color.text.ink.value }} rows={4} maxLength={limit} value={draft.text}
           disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
         <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
-        <Open href={`${add}/listening`} label="Speak instead" height="comfortable" />
-        <Open href={`${add}/photo`} label="Take a photo" height="comfortable" />
+        <Open href={`${add}/listening`} label={<InputLabel icon="microphone" text="Speak instead" />} height="comfortable" />
+        <Open href={`${add}/photo`} label={<InputLabel icon="camera" text="Take a photo" />} height="comfortable" />
         {draft.error && <p role="alert">{draft.error}</p>}
         {draft.error && !draft.manual && <Control label="Write one plan manually" onClick={() => draft.setManual(true)} />}
       </form>

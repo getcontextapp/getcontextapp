@@ -82,12 +82,18 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     const onAction = (action: CardAction) => {
       if (action === 'attended' || action === 'did_not_attend') onAppointmentMark(event.id, action)
       if (action === 'move_reminder') toggle('reminder')
-      if (action === 'more') toggle('more')
+      if (action === 'more' && appointmentDetailsHref) window.location.assign(appointmentDetailsHref(event.id))
+      else if (action === 'more') toggle('more')
     }
     return <Row timeline title={event.title} href={appointmentDetailsHref?.(event.id)} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
       timeFixed={!event.all_day} source={{ kind: 'appointment', label: 'Appointment · from Google Calendar' }}
       description={event.location} actions={<>
-        {marked ? <Control label="Undo" onClick={() => onAppointmentMark(event.id, null)} />
+        {marked ? <>
+          <Control label="Undo" onClick={() => onAppointmentMark(event.id, null)} />
+          {appointmentDetailsHref && <div style={{ justifySelf: 'end', color: tokens.color.affirm.green.value }}>
+            <Control label="More options ›" variant="bare" inheritInk compact onClick={() => window.location.assign(appointmentDetailsHref(event.id))} />
+          </div>}
+        </>
           : <CardActions item={{ type: 'appointment', owned_by_context: false, time_has_passed: controls.layout === 'appt_past' }}
             onAction={onAction} pending={busyEventIds?.includes(event.id)} />}
         {openAppointmentActionId === `reminder:${event.id}` && <div>
@@ -120,12 +126,16 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     description={done ? `Marked done${task.confirmed_at ? ` at ${localTime(task.confirmed_at, timeZone)}` : ''}` : undefined}
     property={task.repeat_rule === 'none' ? undefined : `Repeats ${task.repeat_rule === 'daily' ? 'every day' : task.repeat_rule}`}
     actions={<>
-      {done ? <Control label="Undo" onClick={() => onTaskAction(task, 'reopen')} />
-        : <CardActions item={{ type: 'task', in_progress: task.mark_state === 'in_progress' }} onAction={onAction}
+      {done ? <>
+        <Control label="Undo" onClick={() => onTaskAction(task, 'reopen')} />
+        <div style={{ justifySelf: 'end', color: tokens.color.affirm.green.value }}>
+          <Control label="More options ›" variant="bare" inheritInk compact onClick={() => onAction('more')} />
+        </div>
+      </> : <CardActions item={{ type: 'task', in_progress: task.mark_state === 'in_progress' }} onAction={onAction}
             pending={busyTaskIds?.includes(task.id)} />}
       {openMoreId === task.id && <div>
         <Control label="Edit" onClick={() => onMore(task)} />
-        <Control label="Add a note" onClick={() => onMore(task)} />
+        <Control label="Move to another time" onClick={() => onMove(task)} />
       </div>}
     </>} />
 }
