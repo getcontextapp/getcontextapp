@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Lora", Georgia, serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Outfit", system-ui, sans-serif;
 
   --color-cream-50: #FDFAF5;
   --color-cream-100: #F9F3E8;
@@ -65,8 +65,8 @@
   --cream-100: #F9F3E8;
   --cream-200: #F2E6D0;
   --cream-300: #E8D5B4;
-  --font-serif: 'Lora', Georgia, serif;
-  --font-sans:  'DM Sans', system-ui, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans:  'Outfit', system-ui, sans-serif;
   --shadow-card: 0 2px 16px rgba(60,45,20,0.08);
   --shadow-float: 0 8px 32px rgba(60,45,20,0.14);
 }
