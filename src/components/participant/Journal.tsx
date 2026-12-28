@@ -97,7 +97,7 @@ export function Journal({ recap = false, journalPage = false, initialReflection 
 
   const title = recap ? 'How was your day?' : 'Add a note'
   const editor = <form style={recap || journalPage ? stack : inset} onSubmit={event => { event.preventDefault(); void save() }}>
-    <textarea aria-label={title} value={text} rows={4} style={recap || journalPage ? writingField : field}
+    <textarea autoFocus aria-label={title} value={text} rows={4} style={recap || journalPage ? writingField : field}
       placeholder={recap ? 'Type or speak.' : journalPage ? 'Write about today.' : undefined} disabled={saving}
       onChange={event => { inputMode.current = 'keyboard'; setText(event.target.value) }} />
     <Control type="submit" label={saving ? 'Saving…' : 'Save it'} variant="hero" disabled={!text.trim() || loading || saving} />

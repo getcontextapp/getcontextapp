@@ -61,7 +61,7 @@ export function EditPreference({ profile, setting, carePartner }: {
           .map(minutes => <option key={minutes} value={minutes}>{minutes} minutes</option>)}
       </select>
     </label> : <label>{setting === 'summary' ? 'Daily summary time' : setting === 'mobile' ? 'Mobile number' : 'Your name'}
-      <input style={field} type={setting === 'summary' ? 'time' : setting === 'mobile' ? 'tel' : 'text'}
+      <input autoFocus style={field} type={setting === 'summary' ? 'time' : setting === 'mobile' ? 'tel' : 'text'}
         value={value} required={setting !== 'mobile'} maxLength={setting === 'name' ? 60 : undefined}
         disabled={pending} onChange={event => setValue(event.target.value)} />
     </label>}

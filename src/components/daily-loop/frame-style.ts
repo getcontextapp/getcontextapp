@@ -10,7 +10,7 @@ export const field = {
   font: 'inherit', minHeight: target.standard, width: '100%', boxSizing: 'border-box' as const,
   padding: space.gap.related, borderRadius: radius.control,
   border: `1px solid ${color.line.border.value}`,
-  background: color.surface.card.value, color: color.text.ink.value,
+  background: color.surface.card.value, color: color.text.ink.value, caretColor: color.text.ink.value,
 }
 
 export const writingField = {

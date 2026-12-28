@@ -265,7 +265,7 @@ export default function LoginPage() {
         : `Context sent a six-digit sign-in code to ${destination}.`}>
       <form style={onboardingStack} onSubmit={handleCodeLogin}>
         <label htmlFor="code">Sign-in code</label>
-        <input id="code" required value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, deliveryMethod === 'phone' ? 6 : 8))}
+        <input key="code" autoFocus id="code" required value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, deliveryMethod === 'phone' ? 6 : 8))}
           autoComplete="one-time-code" inputMode="numeric" style={onboardingField} />
         {feedback}
         <Control type="submit" variant="hero" label={verifying ? 'Checking…' : 'Open Context'} disabled={loading || verifying || code.length < 6} />
@@ -284,7 +284,7 @@ export default function LoginPage() {
       <label htmlFor="identifier" style={{ color: tokens.color.text.muted.value, fontWeight: tokens.type.scale.rowTitle.weight }}>
         {emailRecovery ? 'Email address' : 'Your mobile number'}
       </label>
-      <input id="identifier" name={emailRecovery ? 'email' : 'phone'} required type={emailRecovery ? 'email' : 'tel'} value={identifier}
+      <input key={emailRecovery ? 'email' : 'phone'} autoFocus id="identifier" name={emailRecovery ? 'email' : 'phone'} required type={emailRecovery ? 'email' : 'tel'} value={identifier}
         onChange={event => setIdentifier(event.target.value)}
         autoComplete={emailRecovery ? 'email' : 'tel'} style={{ ...onboardingField,
           fontSize: tokens.type.scale.screen.size, fontWeight: tokens.type.scale.screen.weight,

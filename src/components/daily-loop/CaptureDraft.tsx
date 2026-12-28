@@ -47,14 +47,22 @@ function useDraftState(plannedFor: string) {
   const [manual, setManual] = useState(false)
   const active = useRef(false)
   const inputMode = useRef<'keyboard' | 'voice'>('keyboard')
+  const [voiceReview, setVoiceReview] = useState(false)
+  const [checkedTranscript, setCheckedTranscript] = useState<string>()
 
   function write(value: string) {
     inputMode.current = 'keyboard'
     setText(value)
+    setVoiceReview(false)
   }
 
   function startVoice() {
     inputMode.current = 'voice'
+    setVoiceReview(true)
+  }
+
+  function reviseTranscript(value: string) {
+    setText(value)
   }
 
   async function request(body: object, onSuccess: (data: { items?: Draft[]; clarification?: { question: string; suggestedMessage?: string } }) => void) {
@@ -92,14 +100,20 @@ function useDraftState(plannedFor: string) {
   function check() {
     const note = text.trim()
     if (!note) return
-    if (manual) return review([{ category: 'custom', note, expected_period: 'anytime', planned_for: plannedFor }])
+    if (manual) {
+      setCheckedTranscript(text)
+      return review([{ category: 'custom', note, expected_period: 'anytime', planned_for: plannedFor }])
+    }
     parse(note)
   }
 
   function parse(message: string) {
     void request({ action: 'parse', message }, result => {
       setClarification(result.clarification ?? null)
-      if (result.items?.length) review(result.items)
+      if (result.items?.length) {
+        setCheckedTranscript(text)
+        review(result.items)
+      }
       else if (result.clarification) router.push(`${add}/check`)
       else {
         setError('Context did not find a plan. You can write one manually.')
@@ -146,7 +160,7 @@ function useDraftState(plannedFor: string) {
     router.push(add)
   }
 
-  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, review, save, change, clarification, parse, reviseTime, photo, setPhoto }
+  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, voiceReview, checkedTranscript, reviseTranscript, manual, setManual, check, review, save, change, clarification, parse, reviseTime, photo, setPhoto }
 }
 
 const DraftContext = createContext<ReturnType<typeof useDraftState> | null>(null)
@@ -170,8 +184,8 @@ export function AddScreen() {
     <section aria-label="Tell Context your plan" style={stack}>
       <p>Use your own words. You can check it before it is saved.</p>
       <form style={stack} onSubmit={event => { event.preventDefault(); draft.check() }}>
-        <textarea aria-label="Your plan" autoFocus style={{ ...writingField, caretColor: tokens.color.text.ink.value }} rows={4} maxLength={limit} value={draft.text}
-          disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
+        <textarea aria-label={draft.voiceReview ? "Your transcript" : "Your plan"} autoFocus style={writingField} rows={4} maxLength={limit} value={draft.text}
+          disabled={draft.pending} onChange={event => (draft.voiceReview ? draft.reviseTranscript : draft.write)(event.target.value)} />
         <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
         <Open href={`${add}/listening`} label={<InputLabel icon="microphone" text="Speak instead" />} height="comfortable" />
         <Open href={`${add}/photo`} label={<InputLabel icon="camera" text="Take a photo" />} height="comfortable" />
@@ -187,6 +201,7 @@ export function CheckScreen() {
   const draft = useDraft()
   const item = draft.items[0]
   const [timeQuestion, setTimeQuestion] = useState(false)
+  const transcriptChanged = draft.voiceReview && draft.checkedTranscript !== draft.text
   const clarification = draft.clarification
   const timeLabel = (time: string) => {
     const [hours, minutes] = time.split(':').map(Number)
@@ -206,14 +221,19 @@ export function CheckScreen() {
       {draft.error && <p role="alert">{draft.error}</p>}
     </div></Card> : !item ? <p>Add a plan before checking it.</p> : <Card title="What you told Context">
       <div style={inset}>
-        <blockquote>“{draft.text}”</blockquote>
-        {timeQuestion && item.expected_time ? <>
+        {draft.voiceReview ? <label style={stack}>Your transcript
+          <textarea autoFocus readOnly={draft.pending} value={draft.text} rows={3} style={writingField} maxLength={PLAN_PRESERVATION_LIMIT}
+            onChange={event => draft.reviseTranscript(event.target.value)} />
+          {transcriptChanged && <Control label="Check these words" disabled={draft.pending || !draft.text.trim()}
+            onClick={() => draft.parse(draft.text)} />}
+        </label> : <blockquote>“{draft.text}”</blockquote>}
+        {draft.pending ? <p role="status">Working on your plan…</p> : transcriptChanged ? null : timeQuestion && item.expected_time ? <>
           <p>Morning or afternoon?</p>
           <ChoiceGrid label="Morning or afternoon?" selected={null}
             options={[{ value: 'morning', label: 'In the morning' }, { value: 'afternoon', label: 'In the afternoon' }] as const}
             onSelect={value => { draft.reviseTime(value); setTimeQuestion(false) }} />
           <Control label="Change something else" onClick={draft.change} />
-        </> : draft.pending ? <p role="status">Saving your plan…</p> : <SentenceConfirm
+        </> : <SentenceConfirm
           sentences={[{ id: 'current', parts: [
             ...(item.photoKind === 'note' ? [`Save “${item.note}” as a note.`] : [
             `${item.photoKind === 'appointment' ? 'Save as a plan: ' : ''}${item.note}, ${writtenDate(item.planned_for ?? draft.plannedFor)}, `,

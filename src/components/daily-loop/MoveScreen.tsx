@@ -99,13 +99,13 @@ export function MoveScreen(props: { task: Task; today: string } | { event: Event
         </> : step === 'day' ? <>
           <h3>Which day?</h3>
           <ChoiceGrid label="Which day?" options={dayOptions} columns={3} selected={day} onSelect={setDay} />
-          {day === 'date' && <label>Date <input style={field} type="date" min={today} value={customDate}
+          {day === 'date' && <label>Date <input autoFocus style={field} type="date" min={today} value={customDate}
             onChange={e => setCustomDate(e.target.value)} /></label>}
           <Control label="Continue" variant="hero" disabled={!day || !date || date < today} onClick={() => setStep('time')} />
         </> : <>
           <h3>What time?</h3>
           <ChoiceGrid label="What time?" options={timeOptions} selected={time} onSelect={setTime} />
-          {time === 'specific' && <label>Time <input style={field} type="time" value={customTime}
+          {time === 'specific' && <label>Time <input autoFocus style={field} type="time" value={customTime}
             onChange={e => setCustomTime(e.target.value)} /></label>}
           {time === 'anytime' && day !== 'today' && <p>Any time puts this plan back on today without a fixed hour.</p>}
           <Control label="Move it" variant="hero" disabled={pending || !time || (time === 'specific' && !customTime)} onClick={() => void apply()} />

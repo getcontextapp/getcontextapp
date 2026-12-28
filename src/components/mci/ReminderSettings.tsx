@@ -96,7 +96,7 @@ export default function ReminderSettings({ profile, carePartner, onOpenHousehold
           checked={carePartnerCanManage} onChange={setCarePartnerCanManage} />}
       </section>
       <label>First name
-        <input type="text" required maxLength={60} autoComplete="given-name" style={field}
+        <input autoFocus type="text" required maxLength={60} autoComplete="given-name" style={field}
           value={firstName} onChange={event => setFirstName(event.target.value)} />
       </label>
       <label>Mobile phone

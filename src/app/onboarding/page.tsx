@@ -140,7 +140,7 @@ export default function OnboardingPage() {
     <form onSubmit={handleSubmit} style={onboardingStack}>
       <div style={fieldGroup}>
         <label htmlFor="onboarding-name">Your first name</label>
-        <input id="onboarding-name" required value={displayName}
+        <input autoFocus id="onboarding-name" required value={displayName}
           onChange={event => setDisplayName(event.target.value)}
           autoComplete="given-name" style={onboardingField} />
       </div>

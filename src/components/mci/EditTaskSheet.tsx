@@ -54,7 +54,7 @@ export default function EditTaskSheet({ task, onSaved, onClose, onDelete }: {
   return <Sheet open title="Edit task" description="Change the name or when it comes back." onCancel={onClose}
     action={{ label: saving ? 'Saving…' : 'Save changes', disabled: saving || !note.trim(), onClick: () => void save() }}>
     <div style={stack}>
-      <label>Task name <input value={note} onChange={event => setNote(event.target.value)} maxLength={160} style={field} /></label>
+      <label>Task name <input autoFocus value={note} onChange={event => setNote(event.target.value)} maxLength={160} style={field} /></label>
       <TaskScheduleFields period={period} time={time} windowStart={windowStart} windowEnd={windowEnd} repeat={repeat}
         onPeriod={setPeriod} onTime={value => { setTime(value); setWindowStart(null); setWindowEnd(null) }}
         onWindowStart={setWindowStart} onWindowEnd={setWindowEnd} onRepeat={setRepeat} />
