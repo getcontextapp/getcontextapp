@@ -160,6 +160,7 @@ export default function WebSpeechMicButton({
     recognition.onerror = event => {
       const errorName = event.error ?? ''
       trackVoiceEvent('voice_input_failed', { error: errorName || 'unknown' })
+      if (errorName !== 'aborted') onNotice?.('Context could not hear that clearly. You can keep typing.')
       if (errorName === 'not-allowed' || errorName === 'service-not-allowed') {
         onNotice?.('Voice permission was blocked. Please type instead.')
         window.setTimeout(() => onNotice?.(null), 3500)

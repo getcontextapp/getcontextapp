@@ -39,6 +39,8 @@ export default function PrivacyPage() {
 <p>On our servers in the United States, encrypted on the way there and while it sits there.
    Photographs are read by a machine to find the words in them and are not looked at by a
    person.</p>
+<p>What you say is sent to be written down. The recording is not kept once the words
+   are written down, and nobody listens to it.</p>
 
 <h2>How long we keep it</h2>
 <p>For as long as you use Context. If you delete something it is gone within thirty days.
