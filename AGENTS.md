@@ -43,6 +43,10 @@ In `docs/handoff/`:
    behind it. Read before touching any SMS or notification code
 7. `wiring-appointments-tasks.md` — what every control does, for both item types, from
    both sources. Read it before touching any card, band or sync code
+8a. `board-index.md` — every screen's exact headings, section labels and controls
+   with their fill and tap height, generated from the boards. Use it to find the
+   right board and to check nothing was dropped. It does not replace opening the
+   board.
 8. `boards-standalone/*.html` — **the design.** All 74 boards as self-contained
    HTML. Open one in a browser and it renders at its design width, no runtime and
    no build step. `E*` are the 66 app screens at 390px, `W*` the 8 site pages.
