@@ -1,8 +1,56 @@
 import type { CalendarEvent, PlannedActivity } from '@/types'
+import { localWallTime } from './notification-scheduler'
+import { doseWindow, type DoseAnswer } from './medication-answers'
 
 export type TodayItem =
   | { kind: 'task'; task: PlannedActivity; time: number | null }
   | { kind: 'appointment'; event: CalendarEvent; time: number | null }
+
+export function todayItems(tasks: PlannedActivity[], events: CalendarEvent[], zone: string, answers: Record<string, DoseAnswer> = {}): TodayItem[] {
+  return [
+    ...events.filter(event => !event.hidden_at).map(event => ({
+      kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at),
+    })),
+    ...tasks.map(task => {
+      const clock = task.reminder_window_start ?? task.expected_time
+      return {
+        kind: 'task' as const,
+        task: answers[task.id] ? { ...task, status: 'confirmed' as const } : task,
+        time: clock ? localWallTime(task.planned_for, clock, zone).getTime() : null,
+      }
+    }),
+  ]
+}
+
+export function todayClock(time: number, zone: string) {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: zone })
+    .format(time).replace(/\s/g, '').toLowerCase()
+}
+
+export function todayRowTime(item: TodayItem, zone: string) {
+  return item.time === null ? '' : todayClock(item.time, zone)
+}
+
+const minute = 60_000
+// Interim window from the preview review, pending Ibrahim's confirmation.
+const nowLead = 15 * minute
+const nowGrace = 60 * minute
+
+export function chooseNowItem(items: TodayItem[], now: number, zone: string, ownerId: string, dosesLoaded: boolean) {
+  const candidates = items.flatMap(item => {
+    if (isCompleted(item) || isInProgress(item) || item.time === null) return []
+    if (item.kind === 'task' && item.task.assigned_to && item.task.assigned_to !== ownerId) return []
+    if (item.kind === 'task' && item.task.category === 'medication') {
+      const window = doseWindow(item.task, zone)
+      return dosesLoaded && item.task.assigned_to === ownerId && ['planned', 'not_now'].includes(item.task.status)
+        && window && now >= window.start && now < window.end ? [{ item, priority: 0, time: window.start }] : []
+    }
+    return now >= item.time - nowLead && now < item.time + nowGrace
+      ? [{ item, priority: item.kind === 'appointment' ? 1 : 2, time: item.time }] : []
+  })
+  return candidates.sort((left, right) => left.priority - right.priority
+    || Math.abs(left.time - now) - Math.abs(right.time - now) || left.time - right.time)[0]?.item
+}
 
 export type TodayBands = {
   progress: TodayItem[]

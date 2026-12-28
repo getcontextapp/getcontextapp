@@ -1,10 +1,11 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { AppointmentScreen } from '@/components/daily-loop/AppointmentScreen'
 import type { CalendarEvent } from '@/types'
 
-export default async function AppointmentPage({ params }: { params: Promise<{ eventId: string }> }) {
-  const { eventId } = await params
+export default async function AppointmentPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ change?: string }> }) {
+  const [{ eventId }, { change }] = await Promise.all([params, searchParams])
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
@@ -20,5 +21,5 @@ export default async function AppointmentPage({ params }: { params: Promise<{ ev
   // Capture the server request time for a consistent initial render.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now()
-  return <AppointmentScreen event={marked ? { ...event, ...mark } : event} timeZone={profile.timezone} now={now} />
+  return <AppointmentScreen event={marked ? { ...event, ...mark } : event} timeZone={await participantTimeZone(profile.timezone)} now={now} changingAppointment={change === '1'} />
 }

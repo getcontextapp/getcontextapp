@@ -185,19 +185,15 @@ inside the Today card, so the whole day lives in one place.
 
 ### Timezone
 
-Every time on every screen is rendered in **the participant's** timezone, never the
-viewer's, never the device's. This holds for the participant, for each care partner, and
-for a care partner in another country.
+The participant's web app reads the device clock and IANA timezone when it opens
+and when it returns to the foreground. It uses that timezone without prompting and
+updates the participant's stored timezone in the background. A scheduled task keeps
+its stored local wall time. Provider appointments with an exact timestamp render at
+that instant in the device timezone.
 
-- Participant's own screen: "All times are yours, Eastern Time"
-- Care partner whose device timezone differs: "Shown in Ibrahim's time, Eastern. It is
-  7:40 PM where you are"
-- The care partner line renders only when the two timezones differ. Same timezone, the
-  plain line shows.
-- Reminder scheduling, day boundaries, `Yesterday's unfinished` and the evening preview
-  all use the participant's timezone. A care partner travelling does not shift anyone's
-  day.
-- Store the participant's IANA zone on the account. Never infer it per request.
+Care partner screens use the linked participant's timezone. A care partner's device
+does not change the participant's clock. Scheduled reminders and cron use the
+participant's last stored timezone while the app is closed.
 
 ### The five bands inside the Today card
 
@@ -1098,12 +1094,9 @@ Push is not delivery.
 
 ### 20.16 Timezone and travel
 
-- Everything schedules in the person's home timezone until they confirm a change.
-- Never silently reshift times.
-- On a detected timezone change, ask once, at the next anchor.
-
-Time disorientation is the deficit being designed around. The app must never become a
-second source of it.
+The participant's most recent device timezone observed by the web app is the fallback
+used by the reminder scheduler when the app is closed. See the timezone rules for
+Today above.
 
 ### 20.17 Location cues
 

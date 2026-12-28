@@ -19,7 +19,8 @@ type Props = {
 export default function CalendarView({ todayKey, timeZone, events, plans, linkedPlanIds, connected,
   canManage, ownerProfileId, homeHref = '/mci-user', viewLabel, futureCalendarEnabled = false }: Props) {
   const [view, setView] = useState<'week' | 'month'>('month')
-  const [selected, setSelected] = useState(todayKey)
+  const [pickedDay, setSelected] = useState<string | null>(null)
+  const selected = pickedDay ?? todayKey
   const [freshEvents, setFreshEvents] = useState<CalendarEvent[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

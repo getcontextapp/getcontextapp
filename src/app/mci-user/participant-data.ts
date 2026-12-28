@@ -2,6 +2,7 @@ import 'server-only'
 
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { getLocalDateKey, getUtcRangeForLocalDateKey } from '@/lib/dates'
 import { getCalendarRangeData } from '@/lib/calendar-sync'
 import { buildUnifiedCalendarItems } from '@/lib/unified-calendar'
@@ -11,8 +12,9 @@ export async function participant() {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
-  const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
-  if (!profile?.household_id || profile.role !== 'mci_user') redirect('/')
+  const { data: storedProfile } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
+  if (!storedProfile?.household_id || storedProfile.role !== 'mci_user') redirect('/')
+  const profile = { ...storedProfile, timezone: await participantTimeZone(storedProfile.timezone) }
   return { supabase, profile, user, today: getLocalDateKey(new Date(), profile.timezone) }
 }
 

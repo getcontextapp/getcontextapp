@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { parseSmsPlanReply } from '@/lib/anthropic'
@@ -111,7 +112,7 @@ async function getCurrentProfile() {
     .eq('user_id', user.id)
     .single()
 
-  return { supabase, user, profile }
+  return { supabase, user, profile: profile && { ...profile, timezone: await participantTimeZone(profile.timezone, profile.role) } }
 }
 
 export async function POST(request: NextRequest) {

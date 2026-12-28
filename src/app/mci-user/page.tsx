@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import { linkSavedPhoneToAuth } from '@/lib/auth-phone'
 import { getHouseholdMembers } from '@/lib/household-links'
@@ -28,13 +29,14 @@ export default async function MCIUserPage({
 
   if (!user) redirect('/auth/login')
 
-  const { data: profile } = await supabase
+  const { data: storedProfile } = await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
     .single()
 
-  if (!profile || profile.role !== 'mci_user') redirect('/')
+  if (!storedProfile || storedProfile.role !== 'mci_user') redirect('/')
+  const profile = { ...storedProfile, timezone: await participantTimeZone(storedProfile.timezone) }
 
   await linkSavedPhoneToAuth(user.id, user.phone, profile.phone_e164)
 

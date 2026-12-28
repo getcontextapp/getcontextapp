@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import type { CalendarEvent, PlannedActivity } from '@/types'
-import { buildTodayBands, todayItemDomId, type TodayItem } from '@/lib/today-view'
+import { buildTodayBands, todayClock, todayItems, todayItemDomId, todayRowTime, type TodayItem } from '@/lib/today-view'
 import { doseAnswerLabels, doseWindow, type DoseAnswer } from '@/lib/medication-answers'
-import { localWallTime } from '@/lib/notification-scheduler'
 import { controlsFor } from '@/lib/card-controls'
 import { Band, BandCard, CardActions, ChoiceGrid, Control, EmptyBand, Row, type BandTone, type CardAction } from './primitives'
 
@@ -14,6 +13,7 @@ import { DayTimeline, NowMarker } from './DayTimeline'
 
 type BandKey = BandTone
 type TodayCardProps = {
+  featuredId?: string
   tasks: PlannedActivity[]
   doseStatus?: Record<string, DoseAnswer>
   onDoseSkip?: (id: string) => void
@@ -53,26 +53,6 @@ function emptyBandText(key: BandKey, total: number, finished: number) {
   return 'Nothing else planned for a specific time today.'
 }
 
-function localTime(value: string, timeZone: string) {
-  return new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).replace(' ', '').toLowerCase()
-}
-
-function taskTime(task: PlannedActivity, timeZone: string) {
-  const clockLabel = (value: string) => {
-    const [hour, minute] = value.split(':').map(Number)
-    return `${hour % 12 || 12}:${String(minute).padStart(2, '0')}${hour < 12 ? 'am' : 'pm'}`
-  }
-  if (task.reminder_window_start && task.reminder_window_end) return `${clockLabel(task.reminder_window_start)}–${clockLabel(task.reminder_window_end)}`
-  const timestamp = taskTimestamp(task, timeZone)
-  if (timestamp !== null) return localTime(new Date(timestamp).toISOString(), timeZone)
-  return { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anytime: 'Any time' }[task.expected_period]
-}
-
-function taskTimestamp(task: PlannedActivity, timeZone: string) {
-  if (!task.expected_time) return null
-  return localWallTime(task.planned_for, task.expected_time, timeZone).getTime()
-}
-
 function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
   onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore,
   busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, now, doseStatus, onDoseSkip, pendingDoseId
@@ -89,7 +69,7 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
       if (action === 'more' && appointmentDetailsHref) window.location.assign(appointmentDetailsHref(event.id))
       else if (action === 'more') toggle('more')
     }
-    return <Row timeline title={event.title} href={appointmentDetailsHref?.(event.id)} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
+    return <Row timeline title={event.title} href={appointmentDetailsHref?.(event.id)} time={todayRowTime(item, timeZone)}
       timeFixed={!event.all_day} source={{ kind: 'appointment', label: 'Appointment · from Google Calendar' }}
       description={event.location} actions={<>
         {marked ? <>
@@ -120,7 +100,7 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     const answer = doseStatus?.[task.id]
     const window = doseWindow(task, timeZone)
     const canSkip = !answer && task.status !== 'confirmed' && onDoseSkip && window && now >= window.start && now < window.end
-    return <Row timeline title={task.note?.trim() || task.label} time={taskTime(task, timeZone)}
+    return <Row timeline title={task.note?.trim() || task.label} time={todayRowTime(item, timeZone)}
       description={answer ? doseAnswerLabels[answer] : task.status === 'confirmed' ? 'Previously marked' : undefined}
       actions={canSkip && <Control label="More options ›" variant="bare" disabled={pendingDoseId === task.id}
         onClick={() => onDoseSkip?.(task.id)} />} />
@@ -135,8 +115,8 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
       case 'more': if (onToggleMore) onToggleMore(task); else onMore(task); break
     }
   }
-  return <Row timeline title={task.note?.trim() || task.label} time={taskTime(task, timeZone)} timeFixed={Boolean(task.expected_time)}
-    description={done ? `Marked done${task.confirmed_at ? ` at ${localTime(task.confirmed_at, timeZone)}` : ''}` : undefined}
+  return <Row timeline title={task.note?.trim() || task.label} time={todayRowTime(item, timeZone)} timeFixed={Boolean(task.expected_time)}
+    description={done ? `Marked done${task.confirmed_at ? ` at ${todayClock(Date.parse(task.confirmed_at), timeZone)}` : ''}` : undefined}
     property={task.repeat_rule === 'none' ? undefined : `Repeats ${task.repeat_rule === 'daily' ? 'every day' : task.repeat_rule}`}
     actions={<>
       {done ? <>
@@ -153,13 +133,11 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     </>} />
 }
 
-export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, doseStatus = {}, onDoseSkip, pendingDoseId, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
+export default function TodayCard({ featuredId, recapHref, appointmentDetailsHref, tasks, doseStatus = {}, onDoseSkip, pendingDoseId, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
   const [initialTime] = useState(() => Date.now())
   const now = currentTime ?? initialTime
-  const items: TodayItem[] = [
-    ...events.filter(event => !event.hidden_at).map(event => ({ kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at) })),
-    ...tasks.map(task => ({ kind: 'task' as const, task: doseStatus[task.id] ? { ...task, status: 'confirmed' as const } : task, time: taskTimestamp(task, timeZone) })),
-  ]
+  const items = todayItems(tasks, events, timeZone, doseStatus).filter(item =>
+    todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id) !== featuredId)
   const scheduled = buildTodayBands(items, now)
   const bands = {
     progress: [...scheduled.progress].sort((a, b) => {
@@ -171,12 +149,12 @@ export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, do
     later: scheduled.later.filter(item => item.time === null),
     completed: scheduled.completed,
   }
-  const total = items.length
+  const total = items.length + (featuredId ? 1 : 0)
   const renderBand = (key: BandKey) => {
     const band = bands[key]
     if (optionalBands.has(key) && band.length === 0) return null
     return <Band key={key} tone={key} label={bandLabels[bandOrder.indexOf(key)]}>
-      {key === 'upcoming' && <NowMarker time={localTime(new Date(now).toISOString(), timeZone)} />}
+      {key === 'upcoming' && <NowMarker time={todayClock(now, timeZone)} />}
       {band.length === 0 ? <EmptyBand tone={key}>{emptyBandText(key, total, bands.completed.length)}</EmptyBand>
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)

@@ -4,18 +4,20 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { controlsFor } from '@/lib/card-controls'
 import { Advisory, Card, CardActions, Control, SourceChip, type CardAction } from '@/components/today/primitives'
+import { useDeviceTimeZone } from '@/components/participant/DeviceTimeZone'
 import type { CalendarEvent } from '@/types'
 import { Frame, detailRow, inset, writtenClock } from './Frame'
 
-export function AppointmentScreen({ event, timeZone, now }: { event: CalendarEvent; timeZone: string; now: number }) {
+export function AppointmentScreen({ event, timeZone: storedZone, now, changingAppointment = false }: { event: CalendarEvent; timeZone: string; now: number; changingAppointment?: boolean }) {
   const router = useRouter()
+  const timeZone = useDeviceTimeZone(storedZone)
   const [mark, setMark] = useState(event.mark_state)
   const [more, setMore] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const busy = useRef(false)
   const date = new Date(event.starts_at)
-  const day = new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone: event.all_day ? 'UTC' : timeZone }).format(date)
+  const day = new Intl.DateTimeFormat('en', { dateStyle: 'full', timeZone }).format(date)
   function time(when: Date) {
     const parts = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(when)
     return writtenClock(Number(parts.find(part => part.type === 'hour')?.value), Number(parts.find(part => part.type === 'minute')?.value))
@@ -64,7 +66,7 @@ export function AppointmentScreen({ event, timeZone, now }: { event: CalendarEve
           <Control label="Undo" disabled={pending} onClick={() => void saveMark(null)} />
         </> : <CardActions item={{ type: 'appointment', owned_by_context: ownedByContext, time_has_passed: layout === 'appt_past' }}
           onAction={act} pending={pending} />}
-        {more && <Advisory message="This appointment came from Google Calendar." limit="Your Google calendar stays the same."
+        {(more || changingAppointment) && <Advisory message={changingAppointment ? 'To change this appointment, open it in Google Calendar.' : 'This appointment came from Google Calendar.'} limit="Your Google calendar stays the same."
           actions={event.html_link && /^https:\/\/calendar\.google\.com\//.test(event.html_link)
             ? <Control label="Open Google Calendar" onClick={() => window.open(event.html_link!, '_blank', 'noopener,noreferrer')} /> : undefined} />}
         {error && <p role="alert">{error}</p>}

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { getLocalDateKey, getUtcRangeForLocalDateKey } from '@/lib/dates'
 import { getCalendarRangeData } from '@/lib/calendar-sync'
 import { createServerClient } from '@/lib/supabase-server'
@@ -18,8 +19,9 @@ export default async function CalendarPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
-  if (!profile || profile.role !== 'mci_user') redirect('/')
+  const { data: storedProfile } = await supabase.from('profiles').select('*').eq('user_id', user.id).single()
+  if (!storedProfile || storedProfile.role !== 'mci_user') redirect('/')
+  const profile = { ...storedProfile, timezone: await participantTimeZone(storedProfile.timezone) }
 
   const todayKey = getLocalDateKey(new Date(), profile.timezone)
   const household = await supabase.from('households').select('name, created_at').eq('id', profile.household_id).single()

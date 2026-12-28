@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextResponse } from 'next/server'
 import { createServerClient, createServiceClient } from '@/lib/supabase-server'
 import { doseAnswers, doseWindow, type DoseAnswer } from '@/lib/medication-answers'
@@ -8,7 +9,7 @@ async function currentOwner() {
   const { data: { user } } = await db.auth.getUser()
   if (!user) return null
   const { data: profile } = await db.from('profiles').select('id,household_id,timezone,role').eq('user_id', user.id).single()
-  return profile?.role === 'mci_user' && profile.household_id ? { db, user, profile } : null
+  return profile?.role === 'mci_user' && profile.household_id ? { db, user, profile: { ...profile, timezone: await participantTimeZone(profile.timezone) } } : null
 }
 
 export async function GET() {

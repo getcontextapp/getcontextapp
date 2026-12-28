@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTodayBands, todayItemDomId } from './today-view'
-import type { PlannedActivity } from '@/types'
+import { buildTodayBands, chooseNowItem, todayItems, todayRowTime, todayItemDomId } from './today-view'
+import type { CalendarEvent, PlannedActivity } from '@/types'
 
 const task = (id: string, expectedTime: string | null, extra: Partial<PlannedActivity> = {}) => ({
   id, household_id: 'h', created_by: 'p', assigned_to: 'p', category: 'custom' as const,
@@ -40,4 +40,45 @@ test('in-progress and completed items stay out of attention and upcoming', () =>
 test('notification deep links use stable Today item targets', () => {
   assert.equal(todayItemDomId('task', 'task-123'), 'today-item-task-task-123')
   assert.equal(todayItemDomId('appointment', 'event-456'), 'today-item-appointment-event-456')
+})
+
+test('a past task keeps its stored time across two loads, and an untimed task has no clock', () => {
+  const zone = 'America/Los_Angeles'
+  const loads = ['2026-09-24T01:38:00Z', '2026-09-24T01:40:00Z']
+  for (const clock of loads) {
+    const items = todayItems([task('Testing', '16:37'), task('Any time', null)], [], zone)
+    const bands = buildTodayBands(items, Date.parse(clock))
+    assert.deepEqual(bands.attention.map(item => todayRowTime(item, zone)), ['4:37pm'])
+    assert.deepEqual(bands.later.map(item => todayRowTime(item, zone)), [''])
+  }
+})
+
+test('a task window uses the same start for section placement and gutter', () => {
+  const items = todayItems([task('Window', '10:00', {
+    reminder_window_start: '08:30', reminder_window_end: '11:00',
+  })], [], 'UTC')
+  const now = Date.parse('2026-09-23T09:00:00Z')
+  assert.deepEqual(buildTodayBands(items, now).attention.map(item => todayRowTime(item, 'UTC')), ['8:30am'])
+})
+
+test('Now prioritizes an unanswered dose, appointment, and task in that order', () => {
+  const zone = 'UTC'
+  const now = Date.parse('2026-09-23T08:46:00Z')
+  const plans = [task('ordinary', '08:44'), task('dose', '08:30', { category: 'medication' })]
+  const event = { id: 'event', starts_at: '2026-09-23T09:00:00Z', all_day: false } as CalendarEvent
+  const selected = (events: CalendarEvent[], taken = false) =>
+    chooseNowItem(todayItems(plans, events, zone, taken ? { dose: 'taken' } : {}), now, zone, 'p', true)
+  assert.equal(selected([event])?.kind, 'task')
+  const dose = selected([event])
+  assert.equal(dose?.kind === 'task' && dose.task.id, 'dose')
+  assert.equal(selected([event], true)?.kind, 'appointment')
+  const next = selected([{ ...event, mark_state: 'attended' }], true)
+  assert.equal(next?.kind === 'task' && next.task.id, 'ordinary')
+
+  const timed = todayItems([task('boundary', '09:00')], [], zone)
+  const chooseAt = (time: string) => chooseNowItem(timed, Date.parse(`2026-09-23T${time}:00Z`), zone, 'p', true)
+  assert.equal(chooseAt('08:44'), undefined)
+  assert.ok(chooseAt('08:45'))
+  assert.ok(chooseAt('09:59'))
+  assert.equal(chooseAt('10:00'), undefined)
 })

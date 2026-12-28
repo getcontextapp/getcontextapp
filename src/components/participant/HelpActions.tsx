@@ -27,6 +27,7 @@ export function HelpNowActions({ contact, recent }: { contact: { name: string; p
       setMessage('This browser cannot show your location.')
       return
     }
+    setLocation(null)
     setLocating(true)
     setMessage('')
     navigator.geolocation.getCurrentPosition(({ coords }) => {
@@ -35,7 +36,7 @@ export function HelpNowActions({ contact, recent }: { contact: { name: string; p
     }, () => {
       setMessage('Context could not find your location. You can open Maps to try there.')
       setLocating(false)
-    }, { timeout: 10000 })
+    }, { timeout: 10000, maximumAge: 0 })
   }
 
   function map() {

@@ -13,7 +13,7 @@ import { MoveUndo } from '@/components/daily-loop/MoveUndo'
 import { ActionPair, Capture, Card, Control, Sheet } from '@/components/today/primitives'
 import { field, inset, stack } from '@/components/daily-loop/frame-style'
 import { NowBand } from '@/components/today/NowBand'
-import { doseWindow, type DoseAnswer } from '@/lib/medication-answers'
+import { type DoseAnswer } from '@/lib/medication-answers'
 import { TodayFrame } from '@/components/today/TodayFrame'
 import { CallContact } from '@/components/participant/HelpActions'
 import EditTaskSheet from '@/components/mci/EditTaskSheet'
@@ -23,7 +23,9 @@ import { buildRecoveryAnswerText } from '@/lib/recovery-copy'
 import type { ContinuityCard, RecoveryIntent, RecoverySession, ScoredCandidate } from '@/lib/context-rank'
 import type { CalendarDashboardData } from '@/lib/calendar-sync'
 import TodayCard from '@/components/today/TodayCard'
-import { todayItemDomId } from '@/lib/today-view'
+import { useDeviceTimeZone } from '@/components/participant/DeviceTimeZone'
+import { controlsFor } from '@/lib/card-controls'
+import { chooseNowItem, todayClock, todayItems, todayItemDomId } from '@/lib/today-view'
 
 interface Props {
   profile: Profile
@@ -71,6 +73,11 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
   const [plannedActivities, setPlannedActivities] = useState<PlannedActivity[]>(initialPlannedActivities)
   const [, setTimelineEvents] = useState<TimelineEvent[]>(initialTimelineEvents)
   const [calendarEvents, setCalendarEvents] = useState(calendar.events)
+  useEffect(() => {
+    let mounted = true
+    queueMicrotask(() => { if (mounted) setCalendarEvents(calendar.events) })
+    return () => { mounted = false }
+  }, [calendar.events])
   const [deleteCandidate, setDeleteCandidate] = useState<{ task: PlannedActivity; action: TaskRemovalAction } | null>(null)
   const [editCandidate, setEditCandidate] = useState<PlannedActivity | null>(null)
   const [moveCandidate, setMoveCandidate] = useState<PlannedActivity | null>(null)
@@ -100,18 +107,19 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
   const [recentlyHiddenAppointment, setRecentlyHiddenAppointment] = useState<CalendarEvent | null>(null)
   const [planError, setPlanError] = useState<string | null>(null)
 
+  const timeZone = useDeviceTimeZone(profile.timezone)
   const date = new Intl.DateTimeFormat('en-GB', {
-    timeZone: profile.timezone, weekday: 'long', day: 'numeric', month: 'long',
+    timeZone: timeZone, weekday: 'long', day: 'numeric', month: 'long',
   }).format(clockNow)
   const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: profile.timezone, hour: 'numeric', minute: '2-digit', hour12: true,
+    timeZone: timeZone, hour: 'numeric', minute: '2-digit', hour12: true,
   }).format(clockNow).replace(' ', '').toLowerCase()
-  const todayKey = getLocalDateKey(clockNow, profile.timezone)
+  const todayKey = getLocalDateKey(clockNow, timeZone)
   const tomorrowKey = addDaysToKey(todayKey, 1)
 
   const refreshDashboardData = useCallback(async () => {
-    const todayRange = getUtcRangeForLocalDay(new Date(), profile.timezone)
-    const currentTodayKey = getLocalDateKey(new Date(), profile.timezone)
+    const todayRange = getUtcRangeForLocalDay(new Date(), timeZone)
+    const currentTodayKey = getLocalDateKey(new Date(), timeZone)
     const [activityResult, plannedResult, timelineResult] = await Promise.all([
       supabase
         .from('activity_logs')
@@ -141,7 +149,17 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     if (activityResult.data) setActivities(activityResult.data as ActivityLog[])
     if (plannedResult.data) setPlannedActivities(plannedResult.data as PlannedActivity[])
     if (timelineResult.data) setTimelineEvents(timelineResult.data as TimelineEvent[])
-  }, [profile.household_id, profile.timezone, supabase])
+  }, [profile.household_id, timeZone, supabase])
+
+  useEffect(() => {
+    if (todayKey !== getLocalDateKey(new Date(renderedAt), profile.timezone)) {
+      const refresh = window.setTimeout(() => {
+        void refreshDashboardData()
+        if (timeZone === profile.timezone) router.refresh()
+      }, 0)
+      return () => window.clearTimeout(refresh)
+    }
+  }, [todayKey, renderedAt, profile.timezone, refreshDashboardData, router, timeZone])
 
   const refreshAfterMarks = useCallback(() => {
     void refreshDashboardData()
@@ -165,7 +183,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         filter: `household_id=eq.${profile.household_id}`,
       }, payload => {
         const created = payload.new as ActivityLog
-        if (getLocalDateKey(new Date(created.occurred_at), profile.timezone) !== getLocalDateKey(new Date(), profile.timezone)) {
+        if (getLocalDateKey(new Date(created.occurred_at), timeZone) !== getLocalDateKey(new Date(), timeZone)) {
           return
         }
         setActivities(prev => prev.some(activity => activity.id === created.id) ? prev : [created, ...prev])
@@ -186,7 +204,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         filter: `household_id=eq.${profile.household_id}`,
       }, payload => {
         const created = payload.new as PlannedActivity
-        if (created.planned_for !== getLocalDateKey(new Date(), profile.timezone)) return
+        if (created.planned_for !== getLocalDateKey(new Date(), timeZone)) return
         if (!VISIBLE_PLAN_STATUSES.has(created.status)) return
         setPlannedActivities(prev => prev.some(item => item.id === created.id) ? prev : [...prev, created])
       })
@@ -198,7 +216,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
       }, payload => {
         const updated = payload.new as PlannedActivity
         setPlannedActivities(prev => {
-          if (updated.planned_for !== getLocalDateKey(new Date(), profile.timezone) || !VISIBLE_PLAN_STATUSES.has(updated.status)) {
+          if (updated.planned_for !== getLocalDateKey(new Date(), timeZone) || !VISIBLE_PLAN_STATUSES.has(updated.status)) {
             return prev.filter(item => item.id !== updated.id)
           }
           return prev.some(item => item.id === updated.id)
@@ -222,7 +240,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         filter: `household_id=eq.${profile.household_id}`,
       }, payload => {
         const created = payload.new as TimelineEvent
-        if (getLocalDateKey(new Date(created.created_at), profile.timezone) !== getLocalDateKey(new Date(), profile.timezone)) {
+        if (getLocalDateKey(new Date(created.created_at), timeZone) !== getLocalDateKey(new Date(), timeZone)) {
           return
         }
         setTimelineEvents(prev => prev.some(event => event.id === created.id) ? prev : [created, ...prev])
@@ -231,16 +249,19 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
 
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') {
+        setClockNow(new Date())
         refreshDashboardData()
       }
     }
     const refreshWhenFocused = () => {
+      setClockNow(new Date())
       refreshDashboardData()
     }
     document.addEventListener('visibilitychange', refreshWhenVisible)
     window.addEventListener('focus', refreshWhenFocused)
     const refreshTimer = window.setInterval(refreshDashboardData, 30_000)
-    const clockTimer = window.setInterval(() => setClockNow(new Date()), 30_000)
+    const clockTimer = window.setInterval(() => setClockNow(new Date()), 15_000)
+    const initialClock = window.setTimeout(() => setClockNow(new Date()), 0)
 
     return () => {
       supabase.removeChannel(channel)
@@ -248,8 +269,9 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
       window.removeEventListener('focus', refreshWhenFocused)
       window.clearInterval(refreshTimer)
       window.clearInterval(clockTimer)
+      window.clearTimeout(initialClock)
     }
-  }, [profile.household_id, profile.timezone, initialActivities.length, initialPlannedActivities.length, dashboardSource, supabase, refreshDashboardData])
+  }, [profile.household_id, timeZone, initialActivities.length, initialPlannedActivities.length, dashboardSource, supabase, refreshDashboardData])
 
   function openRecovery() {
     setRecoveryOpen(true)
@@ -487,7 +509,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
   const todayPlannedActivities = plannedActivities.filter(item => item.planned_for === todayKey)
 
   const todayCalendarEvents = calendarEvents
-    .filter(event => !event.hidden_at && getLocalDateKey(new Date(event.starts_at), profile.timezone) === todayKey)
+    .filter(event => !event.hidden_at && getLocalDateKey(new Date(event.starts_at), timeZone) === todayKey)
     .sort((left, right) => Date.parse(left.starts_at) - Date.parse(right.starts_at))
   const linkedEventIds = new Set(todayPlannedActivities.flatMap(item => item.external_event_id ? [item.external_event_id] : []))
 
@@ -668,15 +690,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         if (!controller.signal.aborted) setDoseStatus(Object.fromEntries(result.answers.map(record => [record.activity_id, record.answer])))
       }).catch(() => undefined)
     return () => controller.abort()
-  }, [todayKey])
-  const due = doseStatus && todayPlannedActivities
-    .filter(task => task.category === 'medication' && task.assigned_to === profile.id
-      && ['planned', 'not_now'].includes(task.status) && !doseStatus[task.id])
-    .flatMap(task => {
-      const window = doseWindow(task, profile.timezone)
-      return window && clockNow.getTime() >= window.start && clockNow.getTime() < window.end ? [{ task, window }] : []
-    }).sort((a, b) => a.window.start - b.window.start)[0]
-
+  }, [todayKey, timeZone])
   async function saveDose(id: string, answer: DoseAnswer) {
     if (answeringDose) return
     setAnsweringDose(true)
@@ -696,18 +710,69 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     }
   }
 
-  const doseClock = due ? new Intl.DateTimeFormat('en-US', {
-    timeZone: profile.timezone, hour: 'numeric', minute: '2-digit', hour12: true,
-  }).format(new Date(due.window.start)).toLowerCase() : ''
   const dayEvents = todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))
   const home = '/mci-user'
+  const featured = chooseNowItem(todayItems(todayPlannedActivities, dayEvents, timeZone, doseStatus ?? {}),
+    clockNow.getTime(), timeZone, profile.id, doseStatus !== null)
+  const featuredId = featured && todayItemDomId(featured.kind, featured.kind === 'task' ? featured.task.id : featured.event.id)
+  const featuredClock = featured?.time == null ? '' : todayClock(featured.time, timeZone)
+  const bandClock = { time: featuredClock.slice(0, -2), period: featuredClock.endsWith('pm') ? 'pm' as const : 'am' as const }
+  const appointmentHref = (id: string) => `${home}/appointments/${encodeURIComponent(id)}`
+  function moveTask(task: PlannedActivity) {
+    if (task.assigned_to === profile.id) router.push(`${home}/move?task=${encodeURIComponent(task.id)}`)
+    else { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) }
+  }
+
+  function markTask(task: PlannedActivity, action: 'confirm' | 'not_now' | 'reopen' | 'in_progress' | 'stop_in_progress') {
+    if (offlineMarks.pending.some(item => item.kind === 'task' && item.id === task.id)) return
+    if (offlineMarks.online) { void handlePlanAction(task, action); return }
+    if (task.assigned_to !== profile.id) {
+      setPlanError('This task can only be changed while connected.')
+      return
+    }
+    offlineMarks.queue({ kind: 'task', id: task.id, action, revision: task.updated_at })
+  }
+
+  function markAppointment(eventId: string, state: 'attended' | 'did_not_attend' | null) {
+    if (offlineMarks.pending.some(item => item.kind === 'appointment' && item.id === eventId)) return
+    if (offlineMarks.online) { void handleAppointmentMark(eventId, state); return }
+    const event = todayCalendarEvents.find(item => item.id === eventId)
+    if (event) offlineMarks.queue({ kind: 'appointment', id: eventId, mark: state, revision: event.marked_at ?? null })
+  }
+
+  const taskBusy = (id: string) => confirmingPlanIds.includes(id) || offlineMarks.pending.some(item => item.kind === 'task' && item.id === id)
+  const appointmentBusy = (id: string) => appointmentSavingIds.includes(id) || offlineMarks.pending.some(item => item.kind === 'appointment' && item.id === id)
+  let nowBand
+  if (featured?.kind === 'task') {
+    const { task } = featured
+    const title = task.note?.trim() || task.label
+    nowBand = task.category === 'medication'
+      ? <NowBand id={featuredId} title={title} {...bandClock} pending={answeringDose}
+        onAnswer={answer => void saveDose(task.id, answer)}
+        extra={<Control label="More options ›" variant="bare" inheritInk onClick={() => setSkipDoseId(task.id)} disabled={answeringDose} />} />
+      : <NowBand id={featuredId} title={title} {...bandClock} pending={taskBusy(task.id)} actions={[
+        { label: 'Mark done', onClick: () => markTask(task, 'confirm') },
+        { label: 'Doing it now', onClick: () => markTask(task, 'in_progress') },
+        { label: 'Move to another time', onClick: () => moveTask(task) },
+      ]} />
+  } else if (featured?.kind === 'appointment') {
+    const { event } = featured
+    nowBand = controlsFor({ kind: 'appointment', ...event }, clockNow.getTime()).layout === 'appt_past'
+      ? <NowBand id={featuredId} title={event.title} {...bandClock} pending={appointmentBusy(event.id)} question="Did this happen?" actions={[
+        { label: 'Yes', onClick: () => markAppointment(event.id, 'attended') },
+        { label: 'No', onClick: () => markAppointment(event.id, 'did_not_attend') },
+      ]} />
+      : <NowBand id={featuredId} title={event.title} {...bandClock} actions={[
+        { label: 'Move reminder', onClick: () => router.push(`${home}/move?event=${encodeURIComponent(event.id)}`) },
+        { label: 'I cannot go', onClick: () => router.push(`${appointmentHref(event.id)}?change=1`) },
+        { label: 'Open the appointment', onClick: () => router.push(appointmentHref(event.id)) },
+      ]} />
+  }
   const deleteLabel = deleteCandidate?.action === 'stop_repeating' ? 'Stop repeating'
     : deleteCandidate?.action === 'remove_today' ? 'Remove from today' : 'Delete task'
 
-  return <TodayFrame date={date} time={time} timeZone={profile.timezone}
-    nowBand={due && <NowBand title={due.task.note?.trim() || due.task.label} time={doseClock.slice(0, -2).trim()}
-      period={doseClock.endsWith('pm') ? 'pm' : 'am'} pending={answeringDose}
-      onAnswer={answer => void saveDose(due.task.id, answer)} />}
+  return <TodayFrame date={date} time={time} timeZone={timeZone}
+    nowBand={nowBand}
     updates={<NotificationUpdates />}>
     <div id="capture-entry" style={{ paddingInline: inset.padding, paddingBlockStart: inset.padding }}><Capture onOpen={() => router.push(`${home}/add`)} onMicrophone={() => router.push(`${home}/add/listening`)} /></div>
     <OfflineStatus state={offlineMarks} tasks={todayPlannedActivities} events={todayCalendarEvents} always={showSyncStatus} />
@@ -718,32 +783,17 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
       onDoseSkip={doseStatus && !answeringDose ? id => { setDoseError(''); setSkipDoseId(id) } : undefined}
       tasks={todayPlannedActivities}
       events={dayEvents}
-      timeZone={profile.timezone}
+      timeZone={timeZone}
       now={clockNow.getTime()}
-      onTaskAction={(task, action) => {
-        if (offlineMarks.pending.some(item => item.kind === 'task' && item.id === task.id)) return
-        if (offlineMarks.online) { void handlePlanAction(task, action); return }
-        if (task.assigned_to !== profile.id) {
-          setPlanError('This task can only be changed while connected.')
-          return
-        }
-        offlineMarks.queue({ kind: 'task', id: task.id, action, revision: task.updated_at })
-      }}
-      onAppointmentMark={(eventId, state) => {
-        if (offlineMarks.pending.some(item => item.kind === 'appointment' && item.id === eventId)) return
-        if (offlineMarks.online) { void handleAppointmentMark(eventId, state); return }
-        const event = todayCalendarEvents.find(item => item.id === eventId)
-        if (event) offlineMarks.queue({ kind: 'appointment', id: eventId, mark: state, revision: event.marked_at ?? null })
-      }}
+      featuredId={featuredId}
+      onTaskAction={markTask}
+      onAppointmentMark={markAppointment}
       onAppointmentReminder={(eventId, offsetMinutes) => void handleAppointmentReminder(eventId, offsetMinutes)}
       onAppointmentAddToContext={eventId => void handleAppointmentAddToContext(eventId)}
       onAppointmentHide={eventId => void handleAppointmentHide(eventId)}
-      onMove={task => {
-        if (task.assigned_to === profile.id) router.push(`/mci-user/move?task=${encodeURIComponent(task.id)}`)
-        else { setMoveCandidate(task); setMoveDate(tomorrowKey); setMoveError(null) }
-      }}
+      onMove={moveTask}
       recapHref={`${home}/recap`}
-      appointmentDetailsHref={eventId => `/mci-user/appointments/${encodeURIComponent(eventId)}`}
+      appointmentDetailsHref={appointmentHref}
       onMore={task => { setEditCandidate(task); setOpenMoreId(null) }}
       openMoreId={openMoreId}
       onToggleMore={task => setOpenMoreId(current => current === task.id ? null : task.id)}

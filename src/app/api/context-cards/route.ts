@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { generateLiveContextCard } from '@/lib/anthropic'
@@ -13,11 +14,12 @@ export async function POST(request: NextRequest) {
 
   await request.json().catch(() => ({}))
 
-  const { data: profile } = await supabase
+  const { data: storedProfile } = await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
     .single()
+  const profile = storedProfile && { ...storedProfile, timezone: await participantTimeZone(storedProfile.timezone, storedProfile.role) }
 
   if (!profile?.household_id) {
     return NextResponse.json({ error: 'No household' }, { status: 400 })
