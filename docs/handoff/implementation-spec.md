@@ -154,10 +154,18 @@ API, which credential, which environment variable, which migration. Nothing
 ships looking finished while doing nothing. A button that opens a camera and
 discards the photo is worse than a button that is not there.
 
-### 17. Three boards were not updated
+### 17. Three boards were not updated, and eight were
 
-`E26Calm`, `E20Received` and `E21Arrival` carry `Mark done` in markup that the
-pattern script did not match. Check each by hand against its board.
+Already carrying the new pattern, in the repo and in the canvas: `E1Today`,
+`E5NewTime`, `E6Day`, `E7Calendar`, `E51TripNow`, `E67Offline`, `E28Banner` and
+`E9Partner`. `E1Today` also gained an `Earlier today` section holding an 8am
+appointment after its time, so the `Did this happen?` row exists to build from.
+
+Still to do by hand
+
+`E26Calm`, `E20Received` and `E21Arrival` carry `Mark done` in markup the
+pattern script did not match. Check each against its board. Calm mode may be a
+deliberate exception, since that screen strips back to one thing.
 
 ---
 
@@ -331,9 +339,9 @@ else.
 |---|---|---|
 | Task | `Mark done` · `Doing it now` · `Move to another time` | `Mark done` · `Doing it now` |
 | Medicine | `Mark taken` · `Not sure` · `I did not take it` | `Mark taken` · `Not sure` |
-| Appointment, before, from a provider | `Move reminder` · `I cannot go` | `Move reminder` |
-| Appointment, before, Context's own | `Move` · `I cannot go` | `Move` |
-| Appointment, after its time | `Did this happen?` `Yes` · `No` | same |
+| Appointment, before, from a provider | `Move reminder` · `I cannot go` · `Open the appointment` | `Move reminder` |
+| Appointment, before, Context's own | `Move` · `I cannot go` · `Edit` | `Move` |
+| Appointment, after its time | `Did this happen?` `Yes` · `No` | `Did this happen?` `Yes` · `No` |
 | Reminder | follows Task | follows Task |
 
 `More options ›` sits below the controls, right-aligned, 17px/700 in `#005C4B`,

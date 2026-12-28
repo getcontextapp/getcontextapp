@@ -27,40 +27,47 @@ in every decision.
 
 ## Read before writing code
 
-In `docs/handoff/`:
+In `docs/handoff/`, in this order:
 
-0. `phase-2-brief.md` — **read this first.** What changed since September, the
-   web-first decision, every product decision made in phase 2, the backend findings in
-   priority order, and the open questions. Where it disagrees with an older doc it
-   wins, except on behaviour, where `build-spec.md` still wins
-1. `README.md` — the eight rules that explain everything
-2. `build-spec.md` — behaviour, wiring, flows, failure states, tone. **Source of truth**
-3. `platforms.md` — what iOS, Android and web each allow, and what web must not promise
-4. `design-tokens.json` — every colour, size and spacing value. Do not read values out
-   of the HTML, use this
-5. `components.md` — the fourteen components
-6. `sms-messaging.md` — every text message, its timing, its exact copy and the evidence
-   behind it. Read before touching any SMS or notification code
-7. `wiring-appointments-tasks.md` — what every control does, for both item types, from
-   both sources. Read it before touching any card, band or sync code
-0b. `implementation-spec.md` — **read this third.** The seventeen open items
-   with exact fixes, the full wiring for speech, photo capture, geolocation,
-   calendar and notifications, the final row control table, and what done
-   means. Where it disagrees with a board, the board wins
-8a. `board-index.md` — every screen's exact headings, section labels and controls
-   with their fill and tap height, generated from the boards. Use it to find the
-   right board and to check nothing was dropped. It does not replace opening the
-   board.
-8. `boards-standalone/*.html` — **the design.** All 74 boards as self-contained
-   HTML. Open one in a browser and it renders at its design width, no runtime and
-   no build step. `E*` are the 66 app screens at 390px, `W*` the 8 site pages.
-   Open the file for a screen before you build it and port what is there.
-   `boards/*.dc.html` are the same boards in their canvas wrapper. They load a
-   `./support.js` that was never exported, so they do NOT render standalone.
-   `boards-2026-09-concepts/` holds the 81 September `C` boards, history only.
-   Build from neither of those two.
+1. `implementation-spec.md` — **start here.** The open items with the exact
+   change and an acceptance test for each, the wiring for every feature that
+   needs a backend, the per-type row control table, and what done means
+2. `phase-2-brief.md` — what changed since September, the web-first decision,
+   and every product decision made in phase 2
+3. `phase-3-brief.md` — the batch plan and the QA bar
+4. `build-spec.md` — behaviour, wiring, flows, failure states, tone
+5. `boards-standalone/*.html` — **the design.** All 74 boards as self-contained
+   HTML. Open one in a browser and it renders at its design width, no runtime
+   and no build step. `E*` are the 66 app screens at 390px, `W*` the 8 site
+   pages. Open the file for the screen you are building and port what is there
+6. `board-index.md` — every screen's exact headings, section labels and
+   controls with fill and tap height, generated from the boards. Use it to find
+   the right board and to check nothing was dropped
+7. `board-build-audit.md` — the controls that exist in a board and not in `src`
+8. `design-tokens.json` — every colour, size and spacing value, regenerated
+   28 Dec from the boards. Take values from here, never from board HTML
+9. `components.md` — the fourteen components
+10. `platforms.md` — what iOS, Android and web each allow
+11. `sms-messaging.md` — every message, its timing and its exact copy
+12. `wiring-appointments-tasks.md` — what every control does, per item type and
+    per source
+13. `landing-site/` — the built marketing site. Port it, do not rebuild it
 
-Where they disagree, `build-spec.md` wins.
+Not design sources: `boards/*.dc.html` load a `support.js` that was never
+exported and do not render standalone. `boards-2026-09-concepts/` is the
+superseded September set. Build from neither.
+
+### Which source wins
+
+They cover different things, so there is no general rule, only these four.
+
+- **What a screen looks like and which controls it carries**: the board
+- **How something behaves, and what happens when it fails**: `build-spec.md`
+- **Colours, sizes, spacing, type**: `design-tokens.json`
+- **How a feature is wired, and the open items**: `implementation-spec.md`
+
+If two sources genuinely collide inside one of those four, stop and ask. Do not
+pick one.
 
 ## The design files, and how exactly to follow them
 
