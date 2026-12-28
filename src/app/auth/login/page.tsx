@@ -5,15 +5,16 @@ import { createClient } from '@/lib/supabase'
 import { ActionPair, Control } from '@/components/today/primitives'
 import { OnboardingFrame, onboardingField, onboardingStack } from '@/components/onboarding/OnboardingFrame'
 import { normalizePhone } from '@/lib/sms'
+import tokens from '../../../../docs/handoff/design-tokens.json'
 import type { EmailOtpType } from '@supabase/supabase-js'
 
-type AuthMode = 'signin' | 'signup'
 type DeliveryMethod = 'email' | 'phone'
 type DemoAccount = 'solo' | 'shared' | 'care_partner'
 
 export default function LoginPage() {
   const router = useRouter()
-  const [mode, setMode] = useState<AuthMode>('signin')
+  const [emailRecovery, setEmailRecovery] = useState(false)
+  const [emailRegistration, setEmailRegistration] = useState(false)
   const [identifier, setIdentifier] = useState('')
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('phone')
   const [code, setCode] = useState('')
@@ -29,7 +30,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     let current = true
-    if (new URLSearchParams(location.search).get('verified') === '1') {
+    const params = new URLSearchParams(location.search)
+    if (params.get('method') === 'email') queueMicrotask(() => {
+      if (!current) return
+      setEmailRecovery(true)
+      setEmailRegistration(params.get('new') === '1')
+    })
+    if (params.get('verified') === '1') {
       void supabase.auth.getUser().then(({ data }) => {
         if (current && data.user) setStep('stay')
       }).catch(() => { if (current) setError('Please sign in again.') })
@@ -38,7 +45,7 @@ export default function LoginPage() {
   }, [supabase])
 
   const trimmedIdentifier = identifier.trim()
-  const isEmail = trimmedIdentifier.includes('@')
+  const isEmail = emailRecovery
   const destination = isEmail ? trimmedIdentifier.toLowerCase() : normalizePhone(trimmedIdentifier)
   const getNextPath = () => {
     const requested = new URLSearchParams(window.location.search).get('next')
@@ -65,8 +72,8 @@ export default function LoginPage() {
     setError(null)
     setNotice(null)
 
-    if (mode === 'signup' && !isEmail) {
-      setError('Create your account with an email address. You can add your mobile number during setup.')
+    if (!isEmail && !/^\+[1-9]\d{6,14}$/.test(destination)) {
+      setError('Enter a mobile number, including the country code if needed.')
       setLoading(false)
       return
     }
@@ -78,16 +85,12 @@ export default function LoginPage() {
       const { error } = isEmail
         ? await supabase.auth.signInWithOtp({
             email: destination,
-            options: { emailRedirectTo: callback.href, shouldCreateUser: mode === 'signup' },
+            options: { emailRedirectTo: callback.href, shouldCreateUser: emailRegistration },
           })
         : await supabase.auth.signInWithOtp({ phone: destination, options: { shouldCreateUser: false } })
 
       if (error) {
-        if (mode === 'signin' && error.message.toLowerCase().includes('signups not allowed')) {
-          setError('We could not find that account. Check the number or email, or choose Create account.')
-        } else {
-          setError(error.message)
-        }
+        setError('Context could not send a code. Check what you entered and try again.')
       } else {
         setDeliveryMethod(isEmail ? 'email' : 'phone')
         setStep('code')
@@ -244,7 +247,7 @@ export default function LoginPage() {
     return <OnboardingFrame title="If the message does not come" description="Check where Context sent the code. Messages can take a few minutes.">
       <p>{destination}</p>
       {feedback}
-      <Control label="Change the number or email" disabled={loading} onClick={() => {
+      <Control label={deliveryMethod === 'email' ? 'Change the email' : 'Change the number'} disabled={loading} onClick={() => {
         setCodeHelp(false); setCode(''); setStep('number')
       }} />
       <Control label={loading ? 'Sending…' : 'Send it again'} variant="hero" disabled={loading} onClick={() => {
@@ -277,18 +280,17 @@ export default function LoginPage() {
   }
 
   return <OnboardingFrame title="Context" description="Your day, kept for you.">
-    <ActionPair primary={{ label: 'Sign in', variant: mode === 'signin' ? 'selected' : 'secondary', pressed: mode === 'signin',
-      disabled: loading, onClick: () => { setMode('signin'); setError(null) } }} secondary={{
-      label: 'Create account', variant: mode === 'signup' ? 'selected' : 'secondary', pressed: mode === 'signup', disabled: loading,
-      onClick: () => { setMode('signup'); if (!isEmail) setIdentifier(''); setError(null) },
-    }} />
-    <form style={onboardingStack} onSubmit={handleSendCode}>
-      <label htmlFor="identifier">{mode === 'signup' ? 'Email address' : 'Mobile number or email'}</label>
-      <input id="identifier" required type={mode === 'signup' ? 'email' : 'text'} value={identifier}
+    <form style={{ ...onboardingStack, gap: tokens.space.gap.related }} onSubmit={handleSendCode}>
+      <label htmlFor="identifier" style={{ color: tokens.color.text.muted.value, fontWeight: tokens.type.scale.rowTitle.weight }}>
+        {emailRecovery ? 'Email address' : 'Your mobile number'}
+      </label>
+      <input id="identifier" name={emailRecovery ? 'email' : 'phone'} required type={emailRecovery ? 'email' : 'tel'} value={identifier}
         onChange={event => setIdentifier(event.target.value)}
-        autoComplete={mode === 'signup' ? 'email' : 'username'} style={onboardingField} />
-      <p>{mode === 'signup' ? 'Start with your email. You can add your mobile number during setup.'
-        : 'Context sends you a message to let you in. There is no password to remember.'}</p>
+        autoComplete={emailRecovery ? 'email' : 'tel'} style={{ ...onboardingField,
+          fontSize: tokens.type.scale.screen.size, fontWeight: tokens.type.scale.screen.weight,
+          padding: tokens.space.gap.loose }} />
+      <p style={{ color: tokens.color.text.secondary.value }}>{emailRecovery ? 'Context sends a link to your email to let you in.'
+        : 'Context sends you a message to let you in. There is no password to make up and none to forget.'}</p>
       {feedback}
       <Control type="submit" variant="hero" label={loading ? 'Sending…' : 'Send me the message'} disabled={loading || !trimmedIdentifier} />
     </form>
@@ -298,6 +300,13 @@ export default function LoginPage() {
         label={demoLoading === account ? 'Opening…' : ['Solo participant', 'Shared participant', 'Care partner'][index]}
         disabled={demoLoading !== null} onClick={() => void handleDemoLogin(account)} />)}
     </section>}
-    <Control label="Using a new phone?" onClick={() => router.push('/auth/new-phone')} />
+    {emailRecovery ? <a href="/auth/login">Use your mobile number</a> : <>
+      <p style={{ color: tokens.color.text.secondary.value }}>New to Context or coming back, this is the same screen either way.</p>
+      <p style={{ borderBlockStart: `1px solid ${tokens.color.line.border.value}`, paddingBlockStart: tokens.space.gap.loose,
+        color: tokens.color.text.secondary.value }}>
+        Context uses your number to let you in and to send you reminders if you ask for them. It is never sold or given to anyone.
+      </p>
+      <p><a href="/auth/no-code">Need help getting in?</a></p>
+    </>}
   </OnboardingFrame>
 }

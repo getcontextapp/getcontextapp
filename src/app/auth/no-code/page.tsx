@@ -14,7 +14,8 @@ export default function NoCodePage() {
     </div></FlatGroup>
     <FlatGroup title="If your number has changed"><div style={inset}>
       <p>If you can still use the email linked to your account, sign in with it. Otherwise, ask Context support about getting back into your account.</p>
-      <Open href="/auth/login" label="Sign in with email" />
+      <Open href="/auth/login?method=email" label="Sign in with email" />
+      <Open href="/auth/login?method=email&new=1" label="Start with email" />
       <Open href="mailto:getcontextapp@gmail.com?subject=Help%20signing%20in%20to%20Context" label="Email Context support" />
     </div></FlatGroup>
   </Frame>
