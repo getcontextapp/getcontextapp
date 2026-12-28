@@ -136,6 +136,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: fetchError?.message ?? 'Planned activity not found' }, { status: 404 })
   }
 
+  if (plannedActivity.category === 'medication' && ['confirm', 'not_now', 'skipped', 'in_progress', 'stop_in_progress'].includes(body.action)) {
+    return NextResponse.json({ error: 'Open Today to answer this dose.' }, { status: 409 })
+  }
+
   if (body.action === 'remove_today') {
     const { data: removed, error } = await supabase
       .from('planned_activities')

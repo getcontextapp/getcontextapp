@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { CalendarEvent, PlannedActivity } from '@/types'
 import { buildTodayBands, todayItemDomId, type TodayItem } from '@/lib/today-view'
+import { doseAnswerLabels, doseWindow, type DoseAnswer } from '@/lib/medication-answers'
 import { localWallTime } from '@/lib/notification-scheduler'
 import { controlsFor } from '@/lib/card-controls'
 import { Band, BandCard, CardActions, ChoiceGrid, Control, EmptyBand, Row, type BandTone, type CardAction } from './primitives'
@@ -14,6 +15,9 @@ import { DayTimeline, NowMarker } from './DayTimeline'
 type BandKey = BandTone
 type TodayCardProps = {
   tasks: PlannedActivity[]
+  doseStatus?: Record<string, DoseAnswer>
+  onDoseSkip?: (id: string) => void
+  pendingDoseId?: string
   events: CalendarEvent[]
   timeZone: string
   now?: number
@@ -71,7 +75,7 @@ function taskTimestamp(task: PlannedActivity, timeZone: string) {
 
 function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
   onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore,
-  busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, now
+  busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, now, doseStatus, onDoseSkip, pendingDoseId
 }: Omit<TodayCardProps, 'tasks' | 'events' | 'appointmentError' | 'planError' | 'hiddenAppointmentTitle' | 'onUndoAppointmentHide'> & { item: TodayItem; now: number }) {
   if (item.kind === 'appointment') {
     const event = item.event
@@ -112,6 +116,15 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
       </>} />
   }
   const task = item.task
+  if (task.category === 'medication') {
+    const answer = doseStatus?.[task.id]
+    const window = doseWindow(task, timeZone)
+    const canSkip = !answer && task.status !== 'confirmed' && onDoseSkip && window && now >= window.start && now < window.end
+    return <Row timeline title={task.note?.trim() || task.label} time={taskTime(task, timeZone)}
+      description={answer ? doseAnswerLabels[answer] : task.status === 'confirmed' ? 'Previously marked' : undefined}
+      actions={canSkip && <Control label="More options ›" variant="bare" disabled={pendingDoseId === task.id}
+        onClick={() => onDoseSkip?.(task.id)} />} />
+  }
   const done = task.status === 'confirmed' || task.mark_state === 'done'
   const onAction = (action: CardAction) => {
     switch (action) {
@@ -140,12 +153,12 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     </>} />
 }
 
-export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
+export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, doseStatus = {}, onDoseSkip, pendingDoseId, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
   const [initialTime] = useState(() => Date.now())
   const now = currentTime ?? initialTime
   const items: TodayItem[] = [
     ...events.filter(event => !event.hidden_at).map(event => ({ kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at) })),
-    ...tasks.map(task => ({ kind: 'task' as const, task, time: taskTimestamp(task, timeZone) })),
+    ...tasks.map(task => ({ kind: 'task' as const, task: doseStatus[task.id] ? { ...task, status: 'confirmed' as const } : task, time: taskTimestamp(task, timeZone) })),
   ]
   const scheduled = buildTodayBands(items, now)
   const bands = {
@@ -168,7 +181,7 @@ export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, ev
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
           return <BandCard id={id} key={id} tone={key} answered={key === 'completed'}>
-            <ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
+            <ItemRow doseStatus={doseStatus} onDoseSkip={onDoseSkip} pendingDoseId={pendingDoseId} item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
               onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext}
               onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore}
               openMoreId={openMoreId} onToggleMore={onToggleMore} busyTaskIds={busyTaskIds} busyEventIds={busyEventIds}

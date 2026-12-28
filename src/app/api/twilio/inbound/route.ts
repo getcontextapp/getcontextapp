@@ -1,3 +1,4 @@
+import { answeredDoseIds } from '@/lib/medication-reminders'
 /* eslint-disable @typescript-eslint/no-explicit-any -- Legacy Supabase SMS command rows are narrowed by the command handlers below. */
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
@@ -36,13 +37,16 @@ function emptyXmlResponse() {
 
 
 async function getPendingItems(supabase: ReturnType<typeof createServiceClient>, profile: any) {
-  return supabase
+  const result = await supabase
     .from('planned_activities')
     .select('*')
     .eq('household_id', profile.household_id)
+    .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     .eq('planned_for', getLocalDateKey(new Date(), profile.timezone))
     .in('status', ['planned', 'not_now'])
     .order('created_at', { ascending: true })
+  const answered = await answeredDoseIds(supabase, result.data ?? [])
+  return { ...result, data: result.data?.filter(item => item.category !== 'medication' && !answered.has(item.id)) ?? null }
 }
 
 async function getTodaysPlannedItems(supabase: ReturnType<typeof createServiceClient>, profile: any) {
@@ -50,6 +54,7 @@ async function getTodaysPlannedItems(supabase: ReturnType<typeof createServiceCl
     .from('planned_activities')
     .select('*')
     .eq('household_id', profile.household_id)
+    .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     .eq('planned_for', getLocalDateKey(new Date(), profile.timezone))
     .order('created_at', { ascending: true })
     .limit(12)
@@ -95,6 +100,8 @@ async function getLatestContextRankNudgeItem(
     .select('*')
     .eq('id', taskId)
     .eq('household_id', profile.household_id)
+    .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
+    .neq('category', 'medication')
     .eq('planned_for', todayKey)
     .in('status', ['planned', 'not_now'])
     .maybeSingle()
@@ -264,11 +271,13 @@ async function updatePendingItem(
   item: any,
   confirmation: 'yes' | 'not_now' | 'skip',
 ) {
+  if (item.category === 'medication' || (item.assigned_to && item.assigned_to !== profile.id)) return smsNoWaiting()
   if (confirmation === 'not_now') {
     const { error } = await supabase.from('planned_activities').update({
       status: 'not_now',
       updated_at: new Date().toISOString(),
-    }).eq('id', item.id)
+    }).eq('id', item.id).eq('household_id', profile.household_id)
+      .neq('category', 'medication').or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     if (error) throw new Error(`Could not update planned activity: ${error.message}`)
     return smsKeptForLater(pendingItemLabel(item))
   }
@@ -277,7 +286,8 @@ async function updatePendingItem(
     const { error } = await supabase.from('planned_activities').update({
       status: 'skipped',
       updated_at: new Date().toISOString(),
-    }).eq('id', item.id)
+    }).eq('id', item.id).eq('household_id', profile.household_id)
+      .neq('category', 'medication').or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     if (error) throw new Error(`Could not update planned activity: ${error.message}`)
     return smsSetAside(pendingItemLabel(item))
   }
@@ -296,6 +306,7 @@ async function updatePendingItem(
     })
     .eq('id', item.id)
     .eq('household_id', profile.household_id)
+    .neq('category', 'medication').or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     .in('status', ['planned', 'not_now'])
     .select()
     .maybeSingle()
@@ -784,7 +795,8 @@ async function handleNumberedSelection(
   const selections = parseNumberedSelections(body)
   if (!selections) return null
 
-  const promptItems = await loadPromptItems(supabase, profile, prompt.itemIds)
+  const promptItems = (await loadPromptItems(supabase, profile, prompt.itemIds)).map(item =>
+    item && item.category !== 'medication' && (!item.assigned_to || item.assigned_to === profile.id) ? item : null)
   if (promptItems.every(item => !item)) {
     return smsNoWaiting()
   }
@@ -798,7 +810,7 @@ async function handleNumberedSelection(
     .filter((item): item is NonNullable<typeof item> => item?.status === 'planned' || item?.status === 'not_now')
 
   if (selectedItems.length === 0) {
-    return buildPendingChoiceReply(promptItems.filter(item => item?.status === 'planned' || item?.status === 'not_now'))
+    return smsNoWaiting()
   }
 
   const labels: string[] = []

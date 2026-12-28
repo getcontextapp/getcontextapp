@@ -12,6 +12,8 @@ import { AppointmentBanner } from '@/components/participant/AppointmentBanner'
 import { MoveUndo } from '@/components/daily-loop/MoveUndo'
 import { ActionPair, Capture, Card, Control, Sheet } from '@/components/today/primitives'
 import { field, inset, stack } from '@/components/daily-loop/frame-style'
+import { NowBand } from '@/components/today/NowBand'
+import { doseWindow, type DoseAnswer } from '@/lib/medication-answers'
 import { TodayFrame } from '@/components/today/TodayFrame'
 import { CallContact } from '@/components/participant/HelpActions'
 import EditTaskSheet from '@/components/mci/EditTaskSheet'
@@ -653,17 +655,67 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     setRecoveryResolvedMessage('')
     setRecoveryError(null)
   }
+  const [doseStatus, setDoseStatus] = useState<Record<string, DoseAnswer> | null>(null)
+  const [answeringDose, setAnsweringDose] = useState(false)
+  const [skipDoseId, setSkipDoseId] = useState<string | null>(null)
+  const [doseError, setDoseError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch('/api/medication/answers', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) return
+        const result: { answers: { activity_id: string; answer: DoseAnswer }[] } = await response.json()
+        if (!controller.signal.aborted) setDoseStatus(Object.fromEntries(result.answers.map(record => [record.activity_id, record.answer])))
+      }).catch(() => undefined)
+    return () => controller.abort()
+  }, [todayKey])
+  const due = doseStatus && todayPlannedActivities
+    .filter(task => task.category === 'medication' && task.assigned_to === profile.id
+      && ['planned', 'not_now'].includes(task.status) && !doseStatus[task.id])
+    .flatMap(task => {
+      const window = doseWindow(task, profile.timezone)
+      return window && clockNow.getTime() >= window.start && clockNow.getTime() < window.end ? [{ task, window }] : []
+    }).sort((a, b) => a.window.start - b.window.start)[0]
+
+  async function saveDose(id: string, answer: DoseAnswer) {
+    if (answeringDose) return
+    setAnsweringDose(true)
+    setDoseError('')
+    try {
+      const response = await fetch('/api/medication/answers', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, answer }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.answer) throw new Error()
+      setDoseStatus(current => ({ ...current, [id]: result.answer.answer }))
+      setSkipDoseId(null)
+    } catch {
+      setDoseError('Context could not save that answer. Check your connection and try again.')
+    } finally {
+      setAnsweringDose(false)
+    }
+  }
+
+  const doseClock = due ? new Intl.DateTimeFormat('en-US', {
+    timeZone: profile.timezone, hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(new Date(due.window.start)).toLowerCase() : ''
   const dayEvents = todayCalendarEvents.filter(event => !linkedEventIds.has(event.id))
   const home = '/mci-user'
   const deleteLabel = deleteCandidate?.action === 'stop_repeating' ? 'Stop repeating'
     : deleteCandidate?.action === 'remove_today' ? 'Remove from today' : 'Delete task'
 
   return <TodayFrame date={date} time={time} timeZone={profile.timezone}
+    nowBand={due && <NowBand title={due.task.note?.trim() || due.task.label} time={doseClock.slice(0, -2).trim()}
+      period={doseClock.endsWith('pm') ? 'pm' : 'am'} pending={answeringDose}
+      onAnswer={answer => void saveDose(due.task.id, answer)} />}
     updates={<NotificationUpdates />}>
     <div id="capture-entry" style={{ paddingInline: inset.padding, paddingBlockStart: inset.padding }}><Capture onOpen={() => router.push(`${home}/add`)} onMicrophone={() => router.push(`${home}/add/listening`)} /></div>
     <OfflineStatus state={offlineMarks} tasks={todayPlannedActivities} events={todayCalendarEvents} always={showSyncStatus} />
     {offlineMarks.online && <AppointmentBanner events={dayEvents} now={clockNow.getTime()} />}
+    {doseError && <p role="alert">{doseError}</p>}
     <TodayCard
+      doseStatus={doseStatus ?? {}}
+      onDoseSkip={doseStatus && !answeringDose ? id => { setDoseError(''); setSkipDoseId(id) } : undefined}
       tasks={todayPlannedActivities}
       events={dayEvents}
       timeZone={profile.timezone}
@@ -706,6 +758,11 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     />
     <div style={inset}><Open href={`${home}/calendar`} label="View full calendar" /></div>
 
+    {skipDoseId && <Sheet open title="Medication options" description="Save this only if the dose was not needed today."
+      onCancel={() => { if (!answeringDose) setSkipDoseId(null) }}
+      action={{ label: 'Not needed today', disabled: answeringDose, onClick: () => void saveDose(skipDoseId, 'not_needed') }}>
+      {doseError && <p role="alert">{doseError}</p>}
+    </Sheet>}
     <div id="recovery-entry" style={inset}>
       <Control label="Need Help Remembering?" wrap onClick={openRecovery} />
       <CallContact contact={carePartner ? { name: carePartner.display_name, phone: carePartner.phone_e164 } : null} />

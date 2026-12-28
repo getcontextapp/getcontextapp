@@ -31,6 +31,7 @@ export interface SchedulableItem {
   workMinutes?: number
   recurring?: boolean
   completedOccurrencesBeforePush?: number
+  doseWindowEndsAt?: string
   highRiskMedication?: boolean
   pushHistory?: string[]
   saveConfirmationConsumed?: boolean
@@ -186,6 +187,14 @@ export function scheduleFor(item: SchedulableItem, now: Date, profile: Notificat
   const start = new Date(effectiveStart)
   if (start.getTime() - now.getTime() > 7 * DAY) return []
   const schedulable = effectiveTier === item.tier ? item : { ...item, tier: effectiveTier as 1 | 2 | 3 }
+  if (item.kind === 'medication' && item.doseWindowEndsAt) {
+    const end = new Date(item.doseWindowEndsAt).getTime()
+    const available = Math.max(0, 2 - (item.pushHistory?.length ?? 0))
+    return [start, new Date(start.getTime() + 15 * MINUTE)]
+      .filter(fireAt => fireAt > now && fireAt.getTime() < end)
+      .slice(0, available)
+      .map(fireAt => candidate(schedulable, fireAt, 'item', `Please check “${item.title}”.`))
+  }
   const output: Delivery[] = []
   const lead = itemLead(item, profile)
   const tMinus = new Date(start.getTime() - lead * MINUTE)
@@ -238,7 +247,8 @@ function anchorDelivery(items: SchedulableItem[], at: Date, timezone: string): D
 export function scheduleDay(items: SchedulableItem[], now: Date, profile: NotificationProfile): Delivery[] {
   if (!isAccepted(profile)) return []
   const all: Delivery[] = []
-  const itemDeliveries = items.flatMap(item => scheduleFor(item, now, profile))
+  const doses = items.filter(item => item.kind === 'medication' && item.doseWindowEndsAt)
+  const itemDeliveries = items.filter(item => !doses.includes(item)).flatMap(item => scheduleFor(item, now, profile))
   // Anchors orient the participant to all non-medication tasks for the day;
   // only Tier 2 items may also receive an individual T-minus push.
   const taskItems = items.filter(item => item.kind === 'task')
@@ -268,7 +278,7 @@ export function scheduleDay(items: SchedulableItem[], now: Date, profile: Notifi
     }
     result.push(delivery)
   }
-  return result
+  return dedupeAndSort([...result, ...doses.flatMap(item => scheduleFor(item, now, profile))])
 }
 
 export function deliveriesDueForPoll(
@@ -283,8 +293,10 @@ export function deliveriesDueForPoll(
   // scheduleFor/scheduleDay discard the just-passed delivery before the route
   // can send it.
   const windowStart = new Date(now.getTime() - lookbackMs)
-  return scheduleDay(items, windowStart, profile).filter(delivery => {
+  const activeItems = items.filter(item => !item.doseWindowEndsAt || Date.parse(item.doseWindowEndsAt) > now.getTime())
+  return scheduleDay(activeItems, windowStart, profile).filter(delivery => {
     const fireAt = new Date(delivery.fireAt).getTime()
-    return fireAt <= now.getTime() + MINUTE && fireAt > windowStart.getTime()
+    const dose = activeItems.find(item => item.id === delivery.itemId && item.doseWindowEndsAt)
+    return fireAt <= now.getTime() + (dose ? 0 : MINUTE) && fireAt > windowStart.getTime()
   })
 }

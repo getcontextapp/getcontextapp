@@ -1,3 +1,4 @@
+import { answeredDoseIds } from '@/lib/medication-reminders'
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase-server'
@@ -193,11 +194,14 @@ async function sendRankedNudge(
     }
   }
 
-  const { data: taskRows, error: taskError } = await supabase.from('planned_activities')
+  const { data: rankedTaskRows, error: taskError } = await supabase.from('planned_activities')
     .select('*')
     .eq('household_id', profile.household_id)
+    .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     .eq('planned_for', todayKey)
     .in('status', ['planned', 'not_now'])
+  const answered = await answeredDoseIds(supabase, rankedTaskRows ?? [])
+  const taskRows = rankedTaskRows?.filter(item => item.category !== 'medication' && !answered.has(item.id))
   if (taskError) return {
     sent: 0,
     failed: 1,
@@ -478,6 +482,7 @@ export async function GET(request: NextRequest) {
       .from('planned_activities')
       .select('*')
       .eq('household_id', profile.household_id)
+      .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
       .eq('planned_for', todayKey)
       .in('status', ['planned', 'not_now'])
       .order('created_at', { ascending: true })
@@ -490,7 +495,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Only remind when there is at least one planned item waiting for confirmation.
-    const { data: pendingItems, error: pendingError } = await pendingQuery
+    const { data: pendingRows, error: pendingError } = await pendingQuery
+    const answered = await answeredDoseIds(supabase, pendingRows ?? [])
+    const pendingItems = pendingRows?.filter(item => item.category !== 'medication' && !answered.has(item.id))
 
     if (pendingError) {
       failed++

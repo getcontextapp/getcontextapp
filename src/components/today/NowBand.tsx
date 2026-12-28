@@ -6,14 +6,14 @@ import { Control } from './Control'
 
 const { color, icon, space, type } = tokens
 
-export type DoseAnswer = 'taken' | 'unsure' | 'not_taken'
+import type { DoseAnswer } from '@/lib/medication-answers'
 
 export function NowBand({ title, time, period, pending, onAnswer }: {
   title: string
   time: string
   period: 'am' | 'pm'
   pending?: boolean
-  onAnswer: (answer: DoseAnswer) => void
+  onAnswer: (answer: Exclude<DoseAnswer, 'not_needed'>) => void
 }) {
   return <section aria-label="Medication reminder" style={{
     display: 'grid', gap: space.cardPadding, background: color.surface.now.value,

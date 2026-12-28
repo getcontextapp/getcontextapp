@@ -20,8 +20,8 @@ export function Row({ title, href, time, source, description, property, importan
       textAlign: timeline ? 'end' : undefined, paddingInlineEnd: timeline ? space.gap.related : undefined }}>{time}</span>}
     <div style={{ gridColumn: timeline ? 4 : undefined, paddingInlineStart: timeline ? space.gap.loose : undefined, minWidth: 0,
       display: 'grid', gap: space.gap.default }}>
-      <p style={{ margin: 0, fontSize: type.scale.sentence.size, fontWeight: type.scale.sentence.weight,
-        lineHeight: type.scale.sentence.lineHeight, color: color.text.ink.value, overflowWrap: 'anywhere' }}>
+      <p style={{ margin: 0, fontSize: type.scale.itemTitle.size, fontWeight: type.scale.itemTitle.weight,
+        lineHeight: type.scale.itemTitle.lineHeight, color: color.text.ink.value, overflowWrap: 'anywhere' }}>
         {important && <><span aria-hidden="true">★ </span><span className="sr-only">Important: </span></>}
         {href ? <Link href={href} style={{ display: 'inline-flex', alignItems: 'center', minHeight: target.standard }}>{title}</Link> : title}
       </p>
