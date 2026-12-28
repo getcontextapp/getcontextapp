@@ -73,12 +73,11 @@ export function EditPreference({ profile, setting, carePartner }: {
   </form>
 }
 
-export function TextMessageSwitch({ hasPhone }: { hasPhone: boolean }) {
+export function TextMessageSwitch() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [working, setWorking] = useState(false)
   const [message, setMessage] = useState('')
   useEffect(() => {
-    if (!hasPhone) return
     const controller = new AbortController()
     void fetch('/api/notifications', { cache: 'no-store', signal: controller.signal }).then(async response => {
       const result = await response.json()
@@ -86,7 +85,7 @@ export function TextMessageSwitch({ hasPhone }: { hasPhone: boolean }) {
       setEnabled(result.preferences.sms_enabled)
     }).catch(() => { if (!controller.signal.aborted) setMessage('Text settings unavailable.') })
     return () => controller.abort()
-  }, [hasPhone])
+  }, [])
 
   async function change(value: boolean) {
     setWorking(true)
@@ -105,8 +104,8 @@ export function TextMessageSwitch({ hasPhone }: { hasPhone: boolean }) {
     }
   }
   return <div style={stack}>
-    <SwitchControl label="Text messages" checked={enabled === true} disabled={!hasPhone || enabled === null || working}
-      onChange={value => void change(value)} />
+    {enabled === null ? !message && <p role="status">Loading…</p>
+      : <SwitchControl label="Text messages" checked={enabled} disabled={working} onChange={value => void change(value)} />}
     {message && <p role="status">{message}</p>}
   </div>
 }

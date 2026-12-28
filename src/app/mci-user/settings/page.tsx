@@ -11,13 +11,15 @@ const preference = (name: string) => `${settings}/preferences/${name}`
 export default async function SettingsPage() {
   const context = await participant()
   const contact = await careContact(context)
+  const hasPhone = Boolean(context.profile.phone_e164)
   return <Frame title="Settings" back="/mci-user/find">
     <div style={{ marginInline: -tokens.space.pageGutter }}>
       <FlatGroup title="Reminders">
         <FlatRow title="When Context messages you" description="Morning, midday and evening" href={preference('schedule')} />
         <FlatRow title="Quiet times" description="After 8pm and before 7am" href={preference('quiet')} />
-        <FlatRow title="Text messages" description="As well as reminders on this phone."
-          action={<TextMessageSwitch hasPhone={Boolean(context.profile.phone_e164)} />} />
+        {hasPhone
+          ? <FlatRow title="Text messages" description="As well as reminders on this phone." action={<TextMessageSwitch />} />
+          : <FlatRow title="Text messages" description="Add a mobile number to get reminders by text." href={preference('mobile')} />}
       </FlatGroup>
       <FlatGroup title="Seeing and hearing">
         <FlatRow title="Text size" description="Context follows the size set on your phone" />
