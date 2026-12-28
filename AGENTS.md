@@ -43,6 +43,10 @@ In `docs/handoff/`:
    behind it. Read before touching any SMS or notification code
 7. `wiring-appointments-tasks.md` — what every control does, for both item types, from
    both sources. Read it before touching any card, band or sync code
+0b. `implementation-spec.md` — **read this third.** The seventeen open items
+   with exact fixes, the full wiring for speech, photo capture, geolocation,
+   calendar and notifications, the final row control table, and what done
+   means. Where it disagrees with a board, the board wins
 8a. `board-index.md` — every screen's exact headings, section labels and controls
    with their fill and tap height, generated from the boards. Use it to find the
    right board and to check nothing was dropped. It does not replace opening the
