@@ -9,10 +9,10 @@ import { fixtures, heroControl, taskControls } from './components.fixtures'
 const cases = {
   ActionPair: /Yes, add it.*<button.*>No<\/button>/,
   CardActions: /Did this happen\?.*>Yes<\/button>.*>No<\/button>.*>More options<\/button>/,
-  Band: /<section.*position:sticky.*Upcoming.*Physiotherapy/,
-  Row: /2 in the afternoon.*From your Google calendar.*Physiotherapy.*Leave by.*Repeats/,
+  Band: /<section.*Upcoming.*Physiotherapy/,
+  Row: /2 in the afternoon.*Physiotherapy.*Leave by.*From your Google calendar.*Repeats/,
   Card: /aria-labelledby=.*<h2.*Today.*1 item.*Physiotherapy/,
-  SourceChip: /border-radius:.*From your Google calendar/,
+  SourceChip: /From your Google calendar/,
   Advisory: /<aside.*Context will remind you.*The appointment itself has not moved/,
   Sheet: /<dialog.*Which day\?.*Cancel.*Move it/,
   ChoiceGrid: /aria-label="Which day\?".*aria-pressed="true".*Later today.*Tomorrow/,
@@ -27,12 +27,12 @@ for (const name of Object.keys(fixtures) as (keyof typeof fixtures)[]) {
   const { board, reference, render } = fixtures[name]
   const markup = renderToStaticMarkup(render)
   test(`${name} renders its 390px fixture for ${board}`, () => {
-    const html = readFileSync(new URL(`../../../docs/handoff/boards/${board}.dc.html`, import.meta.url), 'utf8')
+    const html = readFileSync(new URL(`../../../docs/handoff/boards-standalone/${board}.html`, import.meta.url), 'utf8')
     assert.ok(html.includes(reference), `Reference example changed in ${board}`)
     assert.match(markup, cases[name])
     for (const [button] of markup.matchAll(/<button[^>]*>/g)) {
       assert.match(button, /font-size:17px/)
-      assert.match(button, /font-weight:600/)
+      assert.match(button, /font-weight:700/)
       const minimumHeight = button.match(/min-(?:block-size|height):([\d.]+)px/)
       assert.ok(minimumHeight && Number(minimumHeight[1]) >= 48, 'Button target must be at least 48px high')
     }

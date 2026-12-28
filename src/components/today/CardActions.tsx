@@ -5,19 +5,19 @@ import ActionPair from './ActionPair'
 import { Control, type Action } from './Control'
 
 const { button, space, type } = tokens
-const grid = { display: 'grid', gap: space.buttonGap }
+const grid = { display: 'grid', gap: space.gap.default }
 export type CardAction = 'done' | 'start' | 'stop' | 'move' | 'move_reminder' | 'more' | 'attended' | 'did_not_attend'
 
 export type CardActionItem =
   | { type: 'task'; in_progress: boolean }
   | { type: 'appointment'; owned_by_context: boolean; time_has_passed: boolean }
 
-export function CardActions({ item, onAction, pending = false }: {
+export function CardActions({ item, onAction, pending = false, onGreen = false }: {
   item: CardActionItem
   onAction: (action: CardAction) => void
-  pending?: boolean
+  pending?: boolean; onGreen?: boolean
 }) {
-  const action = (label: string, kind: CardAction): Action => ({ label, onClick: () => onAction(kind), disabled: pending })
+  const action = (label: string, kind: CardAction): Action => ({ label, wrap: true, onGreen, onClick: () => onAction(kind), disabled: pending })
   const more = action('More options', 'more')
   return <div style={grid}>
     {item.type === 'task' ? <>

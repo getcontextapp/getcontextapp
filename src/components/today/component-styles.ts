@@ -1,6 +1,9 @@
-import designTokens from '../../../docs/handoff/design-tokens.json'
+import tokens from '../../../docs/handoff/design-tokens.json'
 
-const { card, type } = designTokens
-
+const { color, type } = tokens
 export const bodyFont = `${type.body.family}, ${type.body.fallback}`
-export const detail = { color: card.type.detail.color, fontSize: card.type.detail.size, fontWeight: card.type.detail.weight, lineHeight: card.type.detail.lineHeight }
+export const detail = {
+  color: color.text.secondary.value, fontSize: type.scale.bodyText.size,
+  fontWeight: type.scale.bodyText.weight, lineHeight: type.scale.bodyText.lineHeight,
+}
+export const outline = `1px solid ${color.line.border.value}`

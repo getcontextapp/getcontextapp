@@ -2,7 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Band, BandCard, CardActions, Row, type CardAction } from '@/components/today/primitives'
+import { CardActions, type CardAction } from '@/components/today/primitives'
+import tokens from '../../../docs/handoff/design-tokens.json'
 import { Open } from './Navigation'
 
 type CalmTask = { id: string; title: string; time: string; running: boolean }
@@ -40,12 +41,14 @@ export function Calm({ tasks }: { tasks: CalmTask[] }) {
   }
 
   return <>
-    {task ? <Band label={task.running ? 'In progress' : 'Next up'} tone={task.running ? 'progress' : 'upcoming'}>
-      <BandCard tone={task.running ? 'progress' : 'upcoming'}>
-        <Row title={task.title} time={task.time} description="There is no rush."
-          actions={<CardActions item={{ type: 'task', in_progress: task.running }} onAction={action => void act(action)} pending={pending} />} />
-      </BandCard>
-    </Band> : <p>There are no more tasks to show here.</p>}
+    {task ? <section aria-label={task.running ? 'In progress' : 'Next up'}
+      style={{ display: 'grid', gap: tokens.space.gap.loose, padding: tokens.space.pageGutter,
+        background: tokens.color.surface.now.value, color: tokens.color.text.onDark.value }}>
+      <p style={{ fontSize: tokens.type.scale.sentence.size, fontWeight: tokens.type.scale.sentence.weight }}>{task.time}</p>
+      <h2 style={{ fontSize: tokens.type.scale.screen.size, fontWeight: tokens.type.scale.screen.weight }}>{task.title}</h2>
+      <p>There is no rush.</p>
+      <CardActions onGreen item={{ type: 'task', in_progress: task.running }} onAction={action => void act(action)} pending={pending} />
+    </section> : <p>There are no more tasks to show here.</p>}
     {error && <p role="alert">{error}</p>}
     <p>Everything else is still here. Calm mode only puts it out of sight.</p>
     <Open href="/mci-user" label="Show my whole day" />

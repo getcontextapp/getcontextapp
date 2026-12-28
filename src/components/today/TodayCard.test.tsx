@@ -29,7 +29,7 @@ function render(tasks: PlannedActivity[]) {
 const labels = ['In progress', 'Earlier today', 'The rest of today', 'Any time today', 'Finished today']
 
 function renderedBands(markup: string) {
-  return [...markup.matchAll(/<header[^>]*class="sticky[^"]*"[^>]*>.*?<span[^>]*>([^<]+)<\/span>/g)]
+  return [...markup.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)]
     .map(match => match[1])
 }
 

@@ -157,8 +157,8 @@ export function AddScreen() {
         <textarea aria-label="Your plan" style={writingField} rows={4} maxLength={limit} value={draft.text}
           disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
         <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
-        <Open href={`${add}/listening`} label="Speak instead" />
-        <Open href={`${add}/photo`} label="Take a photo" />
+        <Open href={`${add}/listening`} label="Speak instead" height="comfortable" />
+        <Open href={`${add}/photo`} label="Take a photo" height="comfortable" />
         {draft.error && <p role="alert">{draft.error}</p>}
         {draft.error && !draft.manual && <Control label="Write one plan manually" onClick={() => draft.setManual(true)} />}
       </form>

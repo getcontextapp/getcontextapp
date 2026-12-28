@@ -4,7 +4,7 @@ import tokens from '../../../docs/handoff/design-tokens.json'
 import { Control } from './Control'
 
 const { space } = tokens
-const grid = { display: 'grid', gap: space.buttonGap }
+const grid = { display: 'grid', gap: space.gap.default }
 export function ChoiceGrid<T extends string>({ label, options, selected, onSelect, columns = 2 }: {
   label: string
   options: readonly { value: T; label: string }[]

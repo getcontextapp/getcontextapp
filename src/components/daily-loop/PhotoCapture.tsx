@@ -83,7 +83,7 @@ export function PhotoCapture({ items, photo, text, onPhoto, onText, onCheck, pen
       <p>Choose a handwritten note, letter or appointment card. You can check the words before saving a plan.</p>
       <div style={{ ...inset, background: color.text.ink.value, borderRadius: radius.card, color: color.surface.page.value }}>
         <p style={{ display: 'grid', placeItems: 'center', minBlockSize: target.mic * 2,
-          border: `${nav.borderWidth}px dashed ${color.line.control.value}`, padding: space.cardPadding, textAlign: 'center' }}>
+          border: `${nav.borderWidth}px dashed ${color.line.border.value}`, padding: space.cardPadding, textAlign: 'center' }}>
           Put the whole note inside the frame when the camera opens.
         </p>
       </div>

@@ -18,8 +18,8 @@ const { color, space, type, target } = tokens
 
 const STATUS_COLORS = {
   completed: color.affirm.green.value,
-  notCompleted: color.section.later.rail,
-  skipped: color.caution.clay.value,
+  notCompleted: color.text.secondary.value,
+  skipped: color.caution.ink.value,
 }
 
 function polarPoint(center: number, radius: number, angle: number) {
@@ -54,7 +54,7 @@ function SegmentedRing({ summary }: { summary: WeeklySummaryData }) {
       className="relative" style={{ width: '100%', maxWidth: target.mic * 2 }}
     >
       <svg viewBox="0 0 160 160" className="h-full w-full" aria-hidden="true">
-        <circle cx="80" cy="80" r={radius} fill="none" stroke={color.line.divider.value} strokeWidth="16" />
+        <circle cx="80" cy="80" r={radius} fill="none" stroke={color.line.border.value} strokeWidth="16" />
         {summary.totalPlanned > 0 && segments.map((segment, index) => {
           if (segment.value === 0) return null
           const sweep = (segment.value / summary.totalPlanned) * 360
@@ -76,7 +76,7 @@ function SegmentedRing({ summary }: { summary: WeeklySummaryData }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <span style={{ fontSize: type.scale.screen.size, fontWeight: type.scale.screen.weight }}>{summary.totalPlanned}</span>
-        <span style={{ fontSize: type.scale.caption.size, color: color.text.muted.value }}>planned activities</span>
+        <span style={{ fontSize: type.scale.bodyText.size, color: color.text.muted.value }}>planned activities</span>
       </div>
     </div>
   )
@@ -88,9 +88,9 @@ function CompletionRing({ percent }: { percent: number }) {
   const length = Math.max(0, Math.min(100, percent)) / 100 * circumference
 
   return (
-    <div className="relative mx-auto" style={{ width: target.hero }} aria-hidden="true">
+    <div className="relative mx-auto" style={{ width: target.large }} aria-hidden="true">
       <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
-        <circle cx="32" cy="32" r={radius} fill="none" stroke={color.affirm.greenSoft.value} strokeWidth="7" />
+        <circle cx="32" cy="32" r={radius} fill="none" stroke={color.surface.card.value} strokeWidth="7" />
         {percent > 0 && (
           <circle
             cx="32"
@@ -104,7 +104,7 @@ function CompletionRing({ percent }: { percent: number }) {
           />
         )}
       </svg>
-      <span className="absolute inset-0 grid place-items-center" style={{ fontSize: type.scale.meta.size, fontWeight: type.scale.meta.weight }}>
+      <span className="absolute inset-0 grid place-items-center" style={{ fontSize: type.scale.rowTitle.size, fontWeight: type.scale.rowTitle.weight }}>
         {percent}%
       </span>
     </div>
@@ -115,27 +115,25 @@ function StatCard({
   label,
   value,
   detail,
-  icon,
   completionRate,
 }: {
   label: string
   value: string
   detail: string
-  icon?: string
   completionRate?: number
 }) {
   return <div style={{ ...stack, textAlign: 'center', minWidth: 0 }}>
     <strong>{label}</strong>
     {completionRate !== undefined ? <div aria-label={value}><CompletionRing percent={completionRate} /></div>
-      : <div><span aria-hidden="true">{icon} </span>{value}</div>}
-    <p style={{ fontSize: type.scale.caption.size, color: color.text.muted.value }}>{detail}</p>
+      : <div>{value}</div>}
+    <p style={{ fontSize: type.scale.bodyText.size, color: color.text.muted.value }}>{detail}</p>
   </div>
 }
 
 const PERIOD_STYLES = {
-  Morning: { color: color.section.later.rail, icon: '🌤️' },
-  Afternoon: { color: color.section.upcoming.rail, icon: '☀️' },
-  Evening: { color: color.section.completed.rail, icon: '🌙' },
+  Morning: { color: color.text.secondary.value },
+  Afternoon: { color: color.text.ink.value },
+  Evening: { color: color.text.muted.value },
 }
 
 function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) {
@@ -151,7 +149,7 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
   ]
 
   return (
-    <div style={{ marginBlockStart: space.rowGap }}>
+    <div style={{ marginBlockStart: space.gap.related }}>
       <svg viewBox="0 0 300 178" className="w-full" aria-hidden="true">
         {periods.map((period, index) => (
           <g key={period.period}>
@@ -164,18 +162,10 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
             />
             <text
               x={positions[index].x}
-              y={positions[index].iconY}
-              textAnchor="middle"
-              fontSize={type.scale.section.size}
-            >
-              {PERIOD_STYLES[period.period].icon}
-            </text>
-            <text
-              x={positions[index].x}
               y={positions[index].percentY}
               textAnchor="middle"
-              fontSize={type.scale.section.size}
-              fontWeight={type.scale.section.weight}
+              fontSize={type.scale.sentence.size}
+              fontWeight={type.scale.sentence.weight}
               fill={color.text.ink.value}
             >
               {period.percent}%
@@ -184,9 +174,9 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].labelY}
               textAnchor="middle"
-              fontSize={type.scale.caption.size}
-              fontWeight={type.scale.meta.weight}
-              fill={color.text.body.value}
+              fontSize={type.scale.bodyText.size}
+              fontWeight={type.scale.rowTitle.weight}
+              fill={color.text.ink.value}
             >
               {period.period}
             </text>
@@ -194,7 +184,7 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].countY}
               textAnchor="middle"
-              fontSize={type.scale.chip.size}
+              fontSize={type.scale.bodyText.size}
               fill={color.text.muted.value}
             >
               {period.count} {period.count === 1 ? 'activity' : 'activities'}
@@ -228,7 +218,7 @@ export default function WeeklySummaryView({ summary, role }: Props) {
             { label: 'Completed', value: summary.completed, ink: STATUS_COLORS.completed },
             { label: 'Not completed', value: summary.notCompleted, ink: STATUS_COLORS.notCompleted },
             { label: 'Skipped', value: summary.skipped, ink: STATUS_COLORS.skipped },
-          ].map(({ label, value, ink }) => <div key={label} className="flex justify-between" style={{ gap: space.buttonGap }}>
+          ].map(({ label, value, ink }) => <div key={label} className="flex justify-between" style={{ gap: space.gap.default }}>
             <dt><span aria-hidden="true" style={{ color: ink }}>▪ </span>{label}</dt><dd>{value}</dd>
           </div>)}
         </dl>
@@ -240,9 +230,9 @@ export default function WeeklySummaryView({ summary, role }: Props) {
         <StatCard label="Completion rate" value={`${summary.completionRate}%`}
           detail={summary.totalPlanned ? `${summary.completed} of ${summary.totalPlanned} planned` : 'No plans recorded'}
           completionRate={summary.completionRate} />
-        <StatCard label="Most active day" value={summary.mostActiveDay ?? 'No activity'} icon="⭐"
+        <StatCard label="Most active day" value={summary.mostActiveDay ?? 'No activity'}
           detail={summary.mostActiveDay ? `${summary.mostActiveDayCount} marked done` : 'Nothing recorded'} />
-        <StatCard label="Days with activity" value={`${summary.daysWithActivity} of 7`} icon="📅"
+        <StatCard label="Days with activity" value={`${summary.daysWithActivity} of 7`}
           detail={`${summary.activityCount} total completed`} />
       </section>
     </Card>
@@ -258,8 +248,8 @@ export default function WeeklySummaryView({ summary, role }: Props) {
           <dl style={stack}>
             {visibleCategories.map(item => {
               const tile = ACTIVITY_TILES.find(candidate => candidate.category === item.category)
-              return <div key={item.category} className="flex justify-between" style={{ gap: space.buttonGap }}>
-                <dt><span aria-hidden="true">{tile?.icon ?? '📌'} </span>{tile?.label ?? item.category}</dt>
+              return <div key={item.category} className="flex justify-between" style={{ gap: space.gap.default }}>
+                <dt>{tile?.label ?? item.category}</dt>
                 <dd>{item.count} completed</dd>
               </div>
             })}

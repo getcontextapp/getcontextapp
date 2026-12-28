@@ -3,9 +3,13 @@
 import { useState } from 'react'
 import type { CalendarEvent, PlannedActivity } from '@/types'
 import { buildTodayBands, todayItemDomId, type TodayItem } from '@/lib/today-view'
-import { getUtcRangeForLocalDateKey } from '@/lib/dates'
+import { localWallTime } from '@/lib/notification-scheduler'
 import { controlsFor } from '@/lib/card-controls'
-import { Band, BandCard, Card, CardActions, ChoiceGrid, Control, EmptyBand, Row, type BandTone, type CardAction } from './primitives'
+import { Band, BandCard, CardActions, ChoiceGrid, Control, EmptyBand, Row, type BandTone, type CardAction } from './primitives'
+
+import { Open } from '@/components/participant/Navigation'
+import tokens from '../../../docs/handoff/design-tokens.json'
+import { DayTimeline, NowMarker } from './DayTimeline'
 
 type BandKey = BandTone
 type TodayCardProps = {
@@ -13,6 +17,7 @@ type TodayCardProps = {
   events: CalendarEvent[]
   timeZone: string
   now?: number
+  recapHref?: string
   onTaskAction: (task: PlannedActivity, action: 'confirm' | 'not_now' | 'reopen' | 'in_progress' | 'stop_in_progress') => void
   appointmentDetailsHref?: (eventId: string) => string
   onAppointmentMark: (eventId: string, state: 'attended' | 'did_not_attend' | null) => void
@@ -33,15 +38,8 @@ type TodayCardProps = {
   onUndoAppointmentHide?: () => void
 }
 
-const bandMeta: Record<BandKey, { label: string; count: (items: TodayItem[]) => string; note?: (items: TodayItem[]) => string }> = {
-  progress: { label: 'In progress', count: items => String(items.length) },
-  attention: { label: 'Earlier today', count: items => String(items.length), note: () => 'Still waiting from earlier. Nothing was lost.' },
-  upcoming: { label: 'The rest of today', count: items => String(items.length) },
-  later: { label: 'Any time today', count: items => String(items.length) },
-  completed: { label: 'Finished today', count: items => String(items.length) },
-}
-
 const bandOrder = ['progress', 'attention', 'upcoming', 'later', 'completed'] as const
+const bandLabels = tokens.color.section.order
 const optionalBands = new Set<BandKey>(['progress', 'attention', 'later'])
 
 function emptyBandText(key: BandKey, total: number, finished: number) {
@@ -52,11 +50,14 @@ function emptyBandText(key: BandKey, total: number, finished: number) {
 }
 
 function localTime(value: string, timeZone: string) {
-  return new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
+  return new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone }).replace(' ', '').toLowerCase()
 }
 
 function taskTime(task: PlannedActivity, timeZone: string) {
-  const clockLabel = (value: string) => new Date(`2000-01-01T${value}:00`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+  const clockLabel = (value: string) => {
+    const [hour, minute] = value.split(':').map(Number)
+    return `${hour % 12 || 12}:${String(minute).padStart(2, '0')}${hour < 12 ? 'am' : 'pm'}`
+  }
   if (task.reminder_window_start && task.reminder_window_end) return `${clockLabel(task.reminder_window_start)}–${clockLabel(task.reminder_window_end)}`
   const timestamp = taskTimestamp(task, timeZone)
   if (timestamp !== null) return localTime(new Date(timestamp).toISOString(), timeZone)
@@ -65,9 +66,7 @@ function taskTime(task: PlannedActivity, timeZone: string) {
 
 function taskTimestamp(task: PlannedActivity, timeZone: string) {
   if (!task.expected_time) return null
-  const [hour, minute] = task.expected_time.split(':').map(Number)
-  const midnight = Date.parse(getUtcRangeForLocalDateKey(task.planned_for, timeZone).start)
-  return midnight + (hour * 60 + minute) * 60 * 1000
+  return localWallTime(task.planned_for, task.expected_time, timeZone).getTime()
 }
 
 function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
@@ -85,7 +84,7 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
       if (action === 'move_reminder') toggle('reminder')
       if (action === 'more') toggle('more')
     }
-    return <Row title={event.title} href={appointmentDetailsHref?.(event.id)} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
+    return <Row timeline title={event.title} href={appointmentDetailsHref?.(event.id)} time={event.all_day ? 'Any time' : localTime(event.starts_at, timeZone)}
       timeFixed={!event.all_day} source={{ kind: 'appointment', label: 'Appointment · from Google Calendar' }}
       description={event.location} actions={<>
         {marked ? <Control label="Undo" onClick={() => onAppointmentMark(event.id, null)} />
@@ -117,7 +116,7 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
       case 'more': if (onToggleMore) onToggleMore(task); else onMore(task); break
     }
   }
-  return <Row title={task.note?.trim() || task.label} time={taskTime(task, timeZone)} timeFixed={Boolean(task.expected_time)}
+  return <Row timeline title={task.note?.trim() || task.label} time={taskTime(task, timeZone)} timeFixed={Boolean(task.expected_time)}
     description={done ? `Marked done${task.confirmed_at ? ` at ${localTime(task.confirmed_at, timeZone)}` : ''}` : undefined}
     property={task.repeat_rule === 'none' ? undefined : `Repeats ${task.repeat_rule === 'daily' ? 'every day' : task.repeat_rule}`}
     actions={<>
@@ -131,7 +130,7 @@ function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppoi
     </>} />
 }
 
-export default function TodayCard({ appointmentDetailsHref, tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
+export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, events, timeZone, now: currentTime, onTaskAction, onAppointmentMark, onAppointmentReminder, onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore, busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, appointmentError, planError, hiddenAppointmentTitle, onUndoAppointmentHide }: TodayCardProps) {
   const [initialTime] = useState(() => Date.now())
   const now = currentTime ?? initialTime
   const items: TodayItem[] = [
@@ -153,8 +152,8 @@ export default function TodayCard({ appointmentDetailsHref, tasks, events, timeZ
   const renderBand = (key: BandKey) => {
     const band = bands[key]
     if (optionalBands.has(key) && band.length === 0) return null
-    const meta = bandMeta[key]
-    return <Band key={key} tone={key} label={meta.label} count={meta.count(band)} note={meta.note?.(band)}>
+    return <Band key={key} tone={key} label={bandLabels[bandOrder.indexOf(key)]}>
+      {key === 'upcoming' && <NowMarker time={localTime(new Date(now).toISOString(), timeZone)} />}
       {band.length === 0 ? <EmptyBand tone={key}>{emptyBandText(key, total, bands.completed.length)}</EmptyBand>
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
@@ -168,13 +167,21 @@ export default function TodayCard({ appointmentDetailsHref, tasks, events, timeZ
         })}
     </Band>
   }
-  return <Card id="todays-plan" title="Today" right={`${total} items`} description="One list. Appointments and your own plans together.">
-    {bandOrder.map(renderBand)}
+  return <section id="todays-plan" aria-label="Today’s timeline">
+    <DayTimeline>
+      {bandOrder.map(renderBand)}
+      {recapHref && <Band tone="later" label="This evening">
+        <BandCard tone="later" id="daily-reflection">
+          <Row timeline title="Tell Context about your day" time="Evening" description="It saves your recap."
+            actions={<Open href={recapHref} label="Write it" />} />
+        </BandCard>
+      </Band>}
+    </DayTimeline>
     {appointmentError && <p role="alert">{appointmentError}</p>}
     {planError && <p role="alert">{planError}</p>}
     {hiddenAppointmentTitle && onUndoAppointmentHide && <div>
       <p>{hiddenAppointmentTitle} was removed from Today. Your Google calendar was not changed.</p>
       <Control label="Undo" onClick={onUndoAppointmentHide} />
     </div>}
-  </Card>
+  </section>
 }

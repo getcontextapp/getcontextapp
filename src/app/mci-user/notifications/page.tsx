@@ -17,10 +17,10 @@ export default async function NotificationsPage() {
   return <Frame title="How reminders arrive" back="/mci-user/settings">
     <section aria-label="Example lock screen" style={{ ...inset, background: color.text.ink.value, color: color.surface.page.value }}>
       <p style={{ textAlign: 'center' }}>Example lock screen</p>
-      <p aria-hidden="true" style={{ textAlign: 'center', fontSize: type.scale.hero.size, fontWeight: type.scale.hero.weight }}>3:04</p>
+      <p aria-hidden="true" style={{ textAlign: 'center', fontSize: type.scale.screen.size, fontWeight: type.scale.screen.weight }}>3:04</p>
       {examples.map(example => <article key={example.title}
-        style={{ ...inset, background: color.surface.card.value, color: color.text.body.value, borderRadius: tokens.radius.control }}>
-        <p style={{ fontSize: type.scale.caption.size }}>Context</p>
+        style={{ ...inset, background: color.surface.card.value, color: color.text.ink.value, borderRadius: tokens.radius.control }}>
+        <p style={{ fontSize: type.scale.bodyText.size }}>Context</p>
         <strong>{example.title}</strong>
         <p>{example.text}</p>
       </article>)}

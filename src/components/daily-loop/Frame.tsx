@@ -12,15 +12,16 @@ const { color, space, type } = tokens
 export function Frame({ title, back, eyebrow, headerAction, children }: { title: string; back: string; eyebrow?: ReactNode; headerAction?: ReactNode; children: ReactNode }) {
   const router = useRouter()
   return <main style={{ minHeight: '100svh', background: color.surface.page.value,
-    color: color.text.body.value, fontFamily: `${type.body.family}, ${type.body.fallback}`, padding: space.pageGutter }}>
-    <div className="mx-auto max-w-lg" style={{ ...stack, gap: space.sectionGap }}>
+    color: color.text.ink.value, fontFamily: `${type.body.family}, ${type.body.fallback}`,
+    fontSize: type.scale.bodyText.size, lineHeight: type.scale.bodyText.lineHeight, padding: space.pageGutter }}>
+    <div className="mx-auto max-w-lg" style={{ ...stack, gap: space.gap.loose, gridTemplateColumns: 'minmax(0, 1fr)' }}>
       <header style={stack}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: space.buttonGap }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: space.gap.default }}>
           <Control label="Back" onClick={() => router.push(back)} />{headerAction}
         </div>
         {eyebrow}
         <h1 style={{ fontFamily: `${type.display.family}, ${type.display.fallback}`,
-          fontSize: type.scale.hero.size, fontWeight: type.scale.hero.weight, lineHeight: type.scale.hero.lineHeight }}>{title}</h1>
+          fontSize: type.scale.screen.size, fontWeight: type.scale.screen.weight, lineHeight: type.scale.screen.lineHeight }}>{title}</h1>
       </header>
       {children}
     </div>

@@ -96,7 +96,7 @@ export default function CalendarView({ todayKey, timeZone, events, plans, linked
         <ActionPair primary={{ label: `Previous ${view}`, wrap: true, onClick: () => shift(-1) }}
           secondary={{ label: `Next ${view}`, wrap: true, onClick: () => shift(1) }} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(7, minmax(${tokens.target.standard}px, 1fr))`, overflowX: 'auto' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(7, minmax(${tokens.target.standard}px, 1fr))`, overflowX: 'auto', minWidth: 0 }}>
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <span key={day} style={{ textAlign: 'center' }}>{day}</span>)}
         {days.map(date => {
           if (view === 'month' && !date.startsWith(selected.slice(0, 7))) return <span key={date} aria-hidden="true" />

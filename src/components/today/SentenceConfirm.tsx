@@ -6,7 +6,7 @@ import ActionPair from './ActionPair'
 import { Control } from './Control'
 
 const { space, type } = tokens
-const grid = { display: 'grid', gap: space.buttonGap }
+const grid = { display: 'grid', gap: space.gap.default }
 export type ConfirmationSentence = {
   id: string
   parts: readonly (string | { field: string; text: string })[]

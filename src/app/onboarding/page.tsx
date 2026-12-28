@@ -132,9 +132,9 @@ export default function OnboardingPage() {
   }
 
   const { color, type, space } = tokens
-  const fieldGroup = { ...onboardingStack, gap: space.bandHeaderGap }
-  const hintStyle = { color: color.text.muted.value, fontSize: type.scale.caption.size, lineHeight: type.scale.caption.lineHeight }
-  const legalLink = { color: color.text.link.value, textDecoration: 'underline' }
+  const fieldGroup = { ...onboardingStack, gap: space.gap.default }
+  const hintStyle = { color: color.text.muted.value, fontSize: type.scale.bodyText.size, lineHeight: type.scale.bodyText.lineHeight }
+  const legalLink = { color: color.text.ink.value, textDecoration: 'underline' }
 
   return <OnboardingFrame title="Tell us a little about yourself">
     <form onSubmit={handleSubmit} style={onboardingStack}>
@@ -170,7 +170,7 @@ export default function OnboardingPage() {
         See the <a href="/privacy" target="_blank" rel="noreferrer" style={legalLink}>Privacy Policy</a>
         {' and '}<a href="/terms" target="_blank" rel="noreferrer" style={legalLink}>Terms</a>.
       </p>
-      {error && <p role="alert" style={{ color: color.caution.clayInk.value }}>{error}</p>}
+      {error && <p role="alert" style={{ color: color.caution.ink.value }}>{error}</p>}
       <ActionPair primary={{ label: 'Back', variant: 'secondary', disabled: loading,
         onClick: () => setStep(role === 'mci_user' ? 'support' : 'role') }}
         secondary={{ label: loading ? 'Saving…' : 'Continue', type: 'submit', variant: 'primary',

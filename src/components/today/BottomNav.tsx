@@ -27,10 +27,10 @@ export function BottomNav({ active, destinations, onMicrophone }: {
       </div>
     </div>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', padding: `${tokens.nav.paddingY}px ${tokens.nav.paddingX}px`,
-      borderBlockStart: `${tokens.nav.borderWidth}px solid ${color.line.border.value}` }}>
+      borderBlockStart: `1px solid ${color.line.border.value}` }}>
       {navLabels.map(label => <a key={label} href={destinations[label]} aria-current={active === label ? 'page' : undefined}
         style={{ minHeight: tokens.nav.height, display: 'grid', justifyItems: 'center', alignContent: 'center',
-          gap: tokens.nav.gap, color: active === label ? color.affirm.green.value : color.text.muted.value,
+          gap: tokens.nav.gap, textDecoration: 'none', borderBlockStart: `${tokens.nav.borderWidth}px solid ${active === label ? color.text.ink.value : 'transparent'}`, color: active === label ? color.text.ink.value : color.text.secondary.value,
           fontSize: tokens.nav.labelSize, fontWeight: active === label ? button.scale.hero.weight : tokens.nav.labelWeight }}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width={tokens.icon.sizes.nav} height={tokens.icon.sizes.nav}
           fill="none" stroke="currentColor" strokeWidth={tokens.icon.strokeWidth.default} strokeLinecap="round" strokeLinejoin="round">
