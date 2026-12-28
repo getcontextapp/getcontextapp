@@ -81,11 +81,24 @@ Item 3 is new because a PR was previously approved on items 1, 2 and 4 alone and
 to have added a single line to a 1,369-line file. A screenshot next to the board would have
 caught it in seconds.
 
-## Division of ownership, unchanged
+## Division of ownership, revised 28 Dec
 
-You own `src/app` and `src/components`. I own `src/lib`, `supabase/` and
-`src/app/api`. If a batch needs a change in mine, say so in the PR body and I will make it
-rather than you reaching across.
+You own `src/app` and `src/components` outright.
+
+`src/lib`, `supabase/` and `src/app/api` were mine to write. That created a
+queue rather than a check, and it blocks work that cannot be done any other way:
+removing the Sign in / Create account fork needs the auth route to treat a known
+and an unknown number identically, and the dose answers need their schema.
+
+So: **write them yourself, and I review before merge.** Say in the PR body which
+files outside `src/app` and `src/components` you touched and why. Treat a
+migration as needing review in particular, because a migration written without
+reading the code that writes to the table is how four rounds of defects got into
+`mark_attribution`.
+
+Two things still do not move without me, because getting them wrong is not
+visible in a test run: anything that changes an RLS policy, and anything that
+changes who can read another person's data.
 
 ## Open items that are not yours
 
