@@ -38,7 +38,7 @@ export function SiteFrame({ children, landing = false }: { children: ReactNode; 
       <div className={styles.headerInner}>
         <Link href="/home" className={styles.wordmark}>Context</Link>
         <nav aria-label="Main navigation" className={styles.nav}>
-          {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+          {(landing ? navigation.slice(0, 3) : navigation).map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
         <SiteLink href="/auth/login" primary>Get started</SiteLink>
       </div>
@@ -50,7 +50,7 @@ export function SiteFrame({ children, landing = false }: { children: ReactNode; 
         {footer.map(([title, links]) => <nav key={title} aria-label={title}><strong>{title}</strong>
           {links.map(([label, href]) => <Link key={label} href={href}>{label}</Link>)}</nav>)}
       </div>
-      <p className={styles.disclaimer}>© Context. Not a medical device and not a substitute for care. For anything that matters, set an alarm on your phone as well.</p>
+      <p className={styles.disclaimer}>© 2026 Context. Not a medical device and not a substitute for care. For anything that matters, set an alarm on your phone as well.</p>
     </div></footer>
   </div>
 }
