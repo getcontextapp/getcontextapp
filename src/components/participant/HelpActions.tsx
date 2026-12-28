@@ -2,11 +2,15 @@
 
 import { useState } from 'react'
 import { Card, Control } from '@/components/today/primitives'
-import { inset } from '@/components/daily-loop/frame-style'
+import { inset, stack } from '@/components/daily-loop/frame-style'
+
+function canCall(phone: string | null | undefined): phone is string {
+  return Boolean(phone && /^\+[1-9]\d{6,14}$/.test(phone))
+}
 
 export function CallContact({ contact, hero = false }: { contact: { name: string; phone: string | null } | null; hero?: boolean }) {
   const phone = contact?.phone
-  if (!phone || !/^\+[1-9]\d{6,14}$/.test(phone)) return null
+  if (!contact || !canCall(phone)) return null
   return <Control label={`Call ${contact.name}`} variant={hero ? 'hero' : 'secondary'} wrap
     onClick={() => window.location.assign(`tel:${phone}`)} />
 }
@@ -40,16 +44,17 @@ export function HelpNowActions({ contact, recent }: { contact: { name: string; p
   }
 
   return <>
-    <Card title="What do you need right now?"><div style={inset}>
-      <CallContact contact={contact} />
-      <Control label="Show me where I am" disabled={locating} onClick={locate} />
+    <section aria-label="Help options" style={stack}>
+      {contact && canCall(contact.phone) && <Card title={`Call ${contact.name}`} description="Your care partner"><div style={inset}><CallContact contact={contact} /></div></Card>}
+      <Card title="Show me where I am" description="Open a map of your location.">
+        <div style={inset}><Control label={locating ? 'Finding your location…' : 'Show my location'} wrap disabled={locating} onClick={locate} /></div></Card>
       {(location || message) && <Control label="Open map" onClick={map} />}
       {message && <p role="status">{message}</p>}
-      <Control label="Take me home" onClick={() => window.open('https://www.google.com/maps/dir/?api=1&destination=Home', '_blank', 'noopener,noreferrer')} />
-      <p>Maps can use the home address you saved there.</p>
-      <Control label="What was I doing?" onClick={() => setShowRecent(!showRecent)} />
-      {showRecent && <p>{recent ?? 'There is no recent entry yet.'}</p>}
-    </div></Card>
+      <Card title="Take me home" description="Maps can use the home address you saved there.">
+        <div style={inset}><Control label="Open directions" onClick={() => window.open('https://www.google.com/maps/dir/?api=1&destination=Home', '_blank', 'noopener,noreferrer')} /></div></Card>
+      <Card title="What was I doing?" description={showRecent ? recent ?? 'There is no recent entry yet.' : 'See the last thing you put in.'}>
+        <div style={inset}><Control label={showRecent ? 'Hide last entry' : 'Show last entry'} pressed={showRecent} onClick={() => setShowRecent(!showRecent)} /></div></Card>
+    </section>
     <Card title="Emergency help"><div style={inset}>
       <p>In the United States, call 911 for an emergency. Context does not call for you.</p>
       <Control label="Call 911" onClick={() => window.location.assign('tel:911')} />

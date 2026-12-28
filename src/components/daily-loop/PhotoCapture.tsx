@@ -1,13 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
 import { Card, Control } from '@/components/today/primitives'
 import { Open } from '@/components/participant/Navigation'
 import { Frame } from './Frame'
-import { field, inset } from './frame-style'
+import { field, inset, stack } from './frame-style'
 
+import tokens from '../../../docs/handoff/design-tokens.json'
+
+const { color, radius, target, nav, space } = tokens
 const photoPath = '/mci-user/add/photo'
 type Detector = new () => { detect: (bitmap: ImageBitmap) => Promise<{ rawValue: string }[]> }
 
@@ -16,6 +19,8 @@ export function PhotoCapture({ items, photo, text, onPhoto, onText, onCheck, pen
   onText: (value: string) => void; onCheck: (value: string) => void; pending: boolean
 }) {
   const router = useRouter()
+  const camera = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState('')
   const [reading, setReading] = useState(false)
   const [status, setStatus] = useState('')
@@ -74,13 +79,21 @@ export function PhotoCapture({ items, photo, text, onPhoto, onText, onCheck, pen
       <Control label="Check these plans" variant="hero" disabled={reading || pending || !text.trim() || text.length > PLAN_PRESERVATION_LIMIT || countPlanWords(text) > PLAN_PROCESSING_WORD_LIMIT}
         onClick={() => onCheck(text)} />
       <Open href={photoPath} label="Take the photo again" />
-    </div></Card> : <Card title="Photograph your note"><div style={inset}>
-      <p>Put the whole note inside the frame. You can check the words before saving a plan.</p>
-      <label>Take the photo<input type="file" accept="image/*" capture="environment" style={field} onChange={e => choose(e.target.files?.[0])} /></label>
-      <label>Choose one I already have<input type="file" accept="image/*" style={field} onChange={e => choose(e.target.files?.[0])} /></label>
-      {status && <p role="status">{status}</p>}
+    </div></Card> : <section aria-label="Photograph your note" style={stack}>
+      <p>Choose a handwritten note, letter or appointment card. You can check the words before saving a plan.</p>
+      <div style={{ ...inset, background: color.text.ink.value, borderRadius: radius.card, color: color.surface.page.value }}>
+        <p style={{ display: 'grid', placeItems: 'center', minBlockSize: target.mic * 2,
+          border: `${nav.borderWidth}px dashed ${color.line.control.value}`, padding: space.cardPadding, textAlign: 'center' }}>
+          Put the whole note inside the frame when the camera opens.
+        </p>
+      </div>
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={e => choose(e.target.files?.[0])} />
+      <input ref={gallery} hidden type="file" accept="image/*" onChange={e => choose(e.target.files?.[0])} />
+      <Control label="Take the photo" variant="hero" onClick={() => camera.current?.click()} />
+      <Control label="Choose one I already have" onClick={() => gallery.current?.click()} wrap />
       <Open href="/mci-user/add" label="Type it instead" />
-    </div></Card>}
+      {status && <p role="status">{status}</p>}
+    </section>}
     <p>The photo is available while you work through this draft. Context saves the plans you confirm.</p>
   </Frame>
 }

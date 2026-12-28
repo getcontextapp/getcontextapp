@@ -7,8 +7,11 @@ import { participant } from '../../participant-data'
 export default async function AfterPage() {
   await participant()
   return <Frame title="If something happens to you" back="/mci-user/settings">
-    <Card title="Planning ahead"><div style={inset}>
-      <p>Ask Context support about naming someone to request closure of your account. A person named for closure would need to show that they have the legal authority to act.</p>
+    <p>You can ask Context support about planning ahead for your account.</p>
+    <Card title="What someone could do"><div style={inset}>
+      <p>Someone with the legal authority to act can ask Context support about closing your account.</p>
+    </div></Card>
+    <Card title="Your account access"><div style={inset}>
       <p>Opening this page gives nobody access to your account.</p>
       <Open href="mailto:getcontextapp@gmail.com?subject=Planning%20ahead%20for%20my%20Context%20account" label="Email Context support" />
       <Open href="/mci-user/settings" label="Leave this for now" />

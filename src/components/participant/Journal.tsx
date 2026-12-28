@@ -30,7 +30,7 @@ async function loadReflections(recap: boolean, before?: string, signal?: AbortSi
     : { entries: result.reflections, nextBefore: result.nextBefore }
 }
 
-export function Journal({ recap = false, initialReflection = null }: { recap?: boolean; initialReflection?: Reflection | null }) {
+export function Journal({ recap = false, journalPage = false, initialReflection = null }: { recap?: boolean; journalPage?: boolean; initialReflection?: Reflection | null }) {
   const [entries, setEntries] = useState<Reflection[]>(initialReflection ? [initialReflection] : [])
   const [nextBefore, setNextBefore] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -96,9 +96,9 @@ export function Journal({ recap = false, initialReflection = null }: { recap?: b
   }
 
   const title = recap ? 'How was your day?' : 'Add a note'
-  const editor = <form style={recap ? stack : inset} onSubmit={event => { event.preventDefault(); void save() }}>
-    <textarea aria-label={title} value={text} rows={4} style={recap ? writingField : field}
-      placeholder={recap ? 'Type or speak.' : undefined} disabled={saving}
+  const editor = <form style={recap || journalPage ? stack : inset} onSubmit={event => { event.preventDefault(); void save() }}>
+    <textarea aria-label={title} value={text} rows={4} style={recap || journalPage ? writingField : field}
+      placeholder={recap ? 'Type or speak.' : journalPage ? 'Write about today.' : undefined} disabled={saving}
       onChange={event => { inputMode.current = 'keyboard'; setText(event.target.value) }} />
     <Control type="submit" label={saving ? 'Saving…' : 'Save it'} variant="hero" disabled={!text.trim() || loading || saving} />
     {!saving && <WebSpeechMicButton value={text} onChange={setText} onNotice={setNotice}
@@ -106,7 +106,7 @@ export function Journal({ recap = false, initialReflection = null }: { recap?: b
     {notice && <p role="status">{notice}</p>}
   </form>
   return <>
-    {recap ? <section aria-label={title} style={stack}><h2 style={recapHeading}>{title}</h2>{editor}</section>
+    {recap || journalPage ? <section aria-label={title} style={stack}><h2 style={recapHeading}>{title}</h2>{editor}</section>
       : <Card title={title} description="New words are added to today’s reflection.">{editor}</Card>}
     {(!recap || entries.length > 0 || loadError) && <Card title={recap ? 'What you wrote today' : 'Your reflections'}>
       <div style={inset}>

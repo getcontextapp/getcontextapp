@@ -6,8 +6,11 @@ import { Card } from '@/components/today/primitives'
 export default function NoCodePage() {
   return <Frame title="If the message does not come" back="/auth/login">
     <Card title="Things to check"><div style={inset}>
-      <p>Check the number you entered. Wait a few minutes for the message. On the sign-in screen, you can ask for another code.</p>
-      <Open href="/auth/login" label="Check my number and try again" />
+      <strong>Check the number</strong>
+      <Open href="/auth/login" label="Change the number" />
+      <strong>Wait two minutes</strong>
+      <p>Messages can be slow. You can ask for another code from the sign-in screen.</p>
+      <Open href="/auth/login" label="Go to sign-in" />
     </div></Card>
     <Card title="If your number has changed"><div style={inset}>
       <p>If you can still use the email linked to your account, sign in with it. Otherwise, ask Context support about getting back into your account.</p>

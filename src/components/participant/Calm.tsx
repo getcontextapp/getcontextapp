@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Card, CardActions, Row, type CardAction } from '@/components/today/primitives'
+import { Band, BandCard, CardActions, Row, type CardAction } from '@/components/today/primitives'
 import { Open } from './Navigation'
 
 type CalmTask = { id: string; title: string; time: string; running: boolean }
@@ -40,14 +40,14 @@ export function Calm({ tasks }: { tasks: CalmTask[] }) {
   }
 
   return <>
-    <Card title="One thing at a time">
-      {task ? <Row title={task.title} time={task.time} description="There is no rush."
-        actions={<CardActions item={{ type: 'task', in_progress: task.running }} onAction={action => void act(action)} pending={pending} />} />
-        : <p>There are no more tasks to show here.</p>}
-      {error && <p role="alert">{error}</p>}
-    </Card>
-    <p>Everything else is still on Today.</p>
+    {task ? <Band label={task.running ? 'In progress' : 'Next up'} tone={task.running ? 'progress' : 'upcoming'}>
+      <BandCard tone={task.running ? 'progress' : 'upcoming'}>
+        <Row title={task.title} time={task.time} description="There is no rush."
+          actions={<CardActions item={{ type: 'task', in_progress: task.running }} onAction={action => void act(action)} pending={pending} />} />
+      </BandCard>
+    </Band> : <p>There are no more tasks to show here.</p>}
+    {error && <p role="alert">{error}</p>}
+    <p>Everything else is still here. Calm mode only puts it out of sight.</p>
     <Open href="/mci-user" label="Show my whole day" />
-
   </>
 }
