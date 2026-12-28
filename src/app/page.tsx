@@ -5,9 +5,12 @@ import { linkSavedPhoneToAuth } from '@/lib/auth-phone'
 import { LandingPage } from '@/components/site/LandingPage'
 
 export const metadata: Metadata = {
-  title: 'Context — Stay on top of your day',
-  description:
-    "Context helps you remember what matters, know what's next, and find your way back when you lose your place.",
+  title: 'Context',
+  description: 'Context holds your day and tells it back to you at the right time. Built for people living with memory changes, and the people who help them.',
+  icons: { icon: '/img/icon.png', apple: '/img/icon.png' },
+  openGraph: { title: 'Context', description: 'A place to put your day so that less of it has to be held in your head.',
+    images: '/img/share.jpg', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 }
 
 export default async function RootPage() {
