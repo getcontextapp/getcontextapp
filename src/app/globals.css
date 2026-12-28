@@ -120,3 +120,11 @@ body {
 
 .context-day-row { display: contents; }
 .context-day-row[id] { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-width: 0; }
+
+.context-action-pair {
+  display: flex;
+  flex-wrap: wrap;
+}
+.context-action-pair > button {
+  flex: 1 1 max-content;
+}

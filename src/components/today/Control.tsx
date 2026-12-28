@@ -19,7 +19,7 @@ export type Action = {
   height?: keyof Pick<typeof target, 'standard' | 'comfortable' | 'large'>
 }
 
-export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name, wrap = false,
+export function Control({ label, onClick, pressed, disabled, variant = 'secondary', name,
   compact = false, onGreen = false, height, type: buttonType = 'button' }: Action) {
   const scale = variant === 'hero' ? button.scale.hero : button.scale.standard
   const filled = variant === 'primary' || variant === 'hero'
@@ -35,6 +35,6 @@ export function Control({ label, onClick, pressed, disabled, variant = 'secondar
       borderColor: variant === 'selected' || pressed ? color.text.ink.value : undefined,
       background: phrase ? 'transparent' : treatment.background,
       color: variant === 'bare' ? color.text.secondary.value : treatment.color, textDecoration: phrase ? 'underline' : undefined,
-      whiteSpace: wrap ? 'normal' : 'nowrap', overflowWrap: wrap ? 'anywhere' : undefined,
+      whiteSpace: 'nowrap', maxInlineSize: '100%', overflow: 'hidden', textOverflow: 'ellipsis',
     }}>{label}</button>
 }

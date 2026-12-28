@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
-import { Card } from '@/components/today/primitives'
+import { FlatGroup } from '@/components/participant/FlatList'
 import { inset } from '@/components/daily-loop/frame-style'
 import { OnboardingFrame } from '@/components/onboarding/OnboardingFrame'
 import { IntroContinue } from './IntroContinue'
@@ -14,11 +14,11 @@ export default async function IntroPage() {
 
   return <OnboardingFrame title="Context holds your day"
     description="You tell it things. It tells them back to you at the right time. That is the whole of it.">
-    <Card title="Three things to know"><div style={inset}>
+    <FlatGroup title="Three things to know"><div style={inset}>
       <p>Your plans stay available even when the day ends.</p>
       <p>Context asks before it marks or saves anything for you.</p>
       <p>You can check what Context understood before you save it.</p>
-    </div></Card>
+    </div></FlatGroup>
     <IntroContinue />
   </OnboardingFrame>
 }

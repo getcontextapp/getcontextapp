@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Card, Control } from '@/components/today/primitives'
 import WebSpeechMicButton from '@/components/mci/WebSpeechMicButton'
-import { field, inset, stack, writingField, writtenDate } from '@/components/daily-loop/frame-style'
+import { detailRow, field, inset, stack, writingField, writtenDate } from '@/components/daily-loop/frame-style'
 import type { Reflection } from '@/types'
 
 import tokens from '../../../docs/handoff/design-tokens.json'
@@ -105,23 +105,25 @@ export function Journal({ recap = false, journalPage = false, initialReflection 
       onStart={() => { inputMode.current = 'voice' }} ariaLabel="Speak instead" useControl />}
     {notice && <p role="status">{notice}</p>}
   </form>
+  const entriesTitle = recap ? 'What you wrote today' : 'Your reflections'
+  const history = <div style={journalPage ? stack : inset}>
+    {entries.map(entry => <article key={entry.id} style={detailRow}>
+      <time dateTime={entry.reflection_date}>{writtenDate(entry.reflection_date)}</time>
+      <blockquote className="whitespace-pre-wrap break-words">{entry.raw_input}</blockquote>
+    </article>)}
+    {loading && <p role="status">Loading your reflections…</p>}
+    {!loading && !loadError && entries.length === 0 && <p>No reflections yet.</p>}
+    {loadError && <p role="alert">Context could not load your reflections.</p>}
+    {nextBefore && <Control label={loadError ? 'Try loading earlier reflections again' : 'Load earlier reflections'}
+      disabled={loading || saving} onClick={() => void loadEarlier()} />}
+    {loadError && !nextBefore && <Control label="Try again" disabled={saving}
+      onClick={() => { setLoadError(false); setLoading(true); setRetry(value => value + 1) }} />}
+  </div>
   return <>
     {recap || journalPage ? <section aria-label={title} style={stack}><h2 style={recapHeading}>{title}</h2>{editor}</section>
       : <Card title={title} description="New words are added to today’s reflection.">{editor}</Card>}
-    {(!recap || entries.length > 0 || loadError) && <Card title={recap ? 'What you wrote today' : 'Your reflections'}>
-      <div style={inset}>
-        {entries.map(entry => <article key={entry.id} style={inset}>
-          <time dateTime={entry.reflection_date}>{writtenDate(entry.reflection_date)}</time>
-          <blockquote className="whitespace-pre-wrap break-words">{entry.raw_input}</blockquote>
-        </article>)}
-        {loading && <p role="status">Loading your reflections…</p>}
-        {!loading && !loadError && entries.length === 0 && <p>No reflections yet.</p>}
-        {loadError && <p role="alert">Context could not load your reflections.</p>}
-        {nextBefore && <Control label={loadError ? 'Try loading earlier reflections again' : 'Load earlier reflections'}
-          disabled={loading || saving} onClick={() => void loadEarlier()} />}
-        {loadError && !nextBefore && <Control label="Try again" disabled={saving}
-          onClick={() => { setLoadError(false); setLoading(true); setRetry(value => value + 1) }} />}
-      </div>
-    </Card>}
+    {(!recap || entries.length > 0 || loadError) && (journalPage
+      ? <section aria-label={entriesTitle} style={stack}><h2 style={recapHeading}>{entriesTitle}</h2>{history}</section>
+      : <Card title={entriesTitle}>{history}</Card>)}
   </>
 }

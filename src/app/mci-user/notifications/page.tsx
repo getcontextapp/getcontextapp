@@ -1,7 +1,7 @@
 import { Frame } from '@/components/daily-loop/Frame'
 import { detailRow, inset } from '@/components/daily-loop/frame-style'
 import { Open } from '@/components/participant/Navigation'
-import { Card } from '@/components/today/primitives'
+import { FlatGroup } from '@/components/participant/FlatList'
 import { participant } from '../participant-data'
 import tokens from '../../../../docs/handoff/design-tokens.json'
 
@@ -26,12 +26,12 @@ export default async function NotificationsPage() {
       </article>)}
     </section>
     <section aria-label="What the lock screen can and cannot do" style={detailRow}>
-      <Card title="What the lock screen can and cannot do"><div style={inset}>
+      <FlatGroup title="What the lock screen can and cannot do"><div style={inset}>
           <p>Open Context to answer an appointment or medicine reminder. Some task reminders also show Done and Later.</p>
           <p>Appointment and medicine reminders can name the category, so you can see the details after you open Context.</p>
           <p>Sound depends on your phone and its notification settings.</p>
           <Open href="/mci-user#todays-plan" label="See one inside Context" />
-      </div></Card>
+      </div></FlatGroup>
     </section>
   </Frame>
 }

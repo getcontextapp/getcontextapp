@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Card, Control } from '@/components/today/primitives'
+import { FlatGroup } from './FlatList'
 import { inset, stack } from '@/components/daily-loop/frame-style'
 
 function canCall(phone: string | null | undefined): phone is string {
@@ -55,9 +56,9 @@ export function HelpNowActions({ contact, recent }: { contact: { name: string; p
       <Card title="What was I doing?" description={showRecent ? recent ?? 'There is no recent entry yet.' : 'See the last thing you put in.'}>
         <div style={inset}><Control label={showRecent ? 'Hide last entry' : 'Show last entry'} pressed={showRecent} onClick={() => setShowRecent(!showRecent)} /></div></Card>
     </section>
-    <Card title="Emergency help"><div style={inset}>
+    <FlatGroup title="Emergency help"><div style={inset}>
       <p>In the United States, call 911 for an emergency. Context does not call for you.</p>
       <Control label="Call 911" onClick={() => window.location.assign('tel:911')} />
-    </div></Card>
+    </div></FlatGroup>
   </>
 }

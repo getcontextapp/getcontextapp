@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { addDays } from '@/lib/unified-calendar'
 import { inset } from '@/components/daily-loop/frame-style'
 import { Frame } from '@/components/daily-loop/Frame'
-import { Card } from '@/components/today/primitives'
+import { FlatGroup } from '@/components/participant/FlatList'
 import { Open, ParticipantNav } from '@/components/participant/Navigation'
 import { DaySchedule } from '@/components/participant/DaySchedule'
 import { DayNavigation } from '@/components/participant/DayNavigation'
@@ -20,7 +20,7 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
     <DayNavigation previous={addDays(key, -1)} next={addDays(key, 1)} />
     {data.incomplete && <p role="status">Some plans or notes could not be loaded.</p>}
     <DaySchedule title="Plans for this day" items={data.items} events={data.events} past={key < context.today} />
-    {data.reflection && <Card title="What you wrote"><blockquote className="whitespace-pre-wrap" style={inset}>{data.reflection.raw_input}</blockquote></Card>}
+    {data.reflection && <FlatGroup title="What you wrote"><blockquote className="whitespace-pre-wrap" style={inset}>{data.reflection.raw_input}</blockquote></FlatGroup>}
     <ParticipantNav active="Find" />
   </Frame>
 }
