@@ -6,7 +6,8 @@ import { BottomNav, Card, ChoiceGrid, Control, SentenceConfirm } from '@/compone
 import { Open } from '@/components/participant/Navigation'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
 import type { CreatePlannedActivityPayload } from '@/types'
-import { Frame, field, inset, stack, writtenClock, writtenDate } from './Frame'
+import { Frame, inset, stack, writtenClock, writtenDate } from './Frame'
+import { writingField } from './frame-style'
 import { PhotoCapture } from './PhotoCapture'
 import { Listening } from './Listening'
 
@@ -149,11 +150,11 @@ export function AddScreen() {
   const limit = draft.manual ? 160 : PLAN_PRESERVATION_LIMIT
   const canCheck = draft.text.trim() && draft.text.trim().length <= limit &&
     (draft.manual || countPlanWords(draft.text) <= PLAN_PROCESSING_WORD_LIMIT)
-  return <Frame title="Add a plan" back={today}>
+  return <Frame title="Tell Context your plan" back={today}>
     <section aria-label="Tell Context your plan" style={stack}>
       <p>Use your own words. You can check it before it is saved.</p>
       <form style={stack} onSubmit={event => { event.preventDefault(); draft.check() }}>
-        <textarea aria-label="Your plan" style={field} rows={4} maxLength={limit} value={draft.text}
+        <textarea aria-label="Your plan" style={writingField} rows={4} maxLength={limit} value={draft.text}
           disabled={draft.pending} onChange={event => draft.write(event.target.value)} />
         <Control label={draft.pending ? 'Checking…' : 'Check it'} variant="hero" type="submit" disabled={!canCheck || draft.pending} />
         <Open href={`${add}/listening`} label="Speak instead" />

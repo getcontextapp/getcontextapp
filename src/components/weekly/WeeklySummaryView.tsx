@@ -1,8 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import { ACTIVITY_TILES } from '@/types'
+import { Frame } from '@/components/daily-loop/Frame'
+import { inset, stack } from '@/components/daily-loop/frame-style'
+import { Card, Control } from '@/components/today/primitives'
+import tokens from '../../../docs/handoff/design-tokens.json'
 import { getWeeklyEncouragement } from '@/lib/weekly-summary'
 import type { WeeklySummaryData, WeeklySummaryRole } from '@/lib/weekly-summary'
 
@@ -11,10 +14,12 @@ interface Props {
   role: WeeklySummaryRole
 }
 
+const { color, space, type, target } = tokens
+
 const STATUS_COLORS = {
-  completed: '#7D9E6E',
-  notCompleted: '#E2A63B',
-  skipped: '#D9785B',
+  completed: color.affirm.green.value,
+  notCompleted: color.section.later.rail,
+  skipped: color.caution.clay.value,
 }
 
 function polarPoint(center: number, radius: number, angle: number) {
@@ -46,10 +51,10 @@ function SegmentedRing({ summary }: { summary: WeeklySummaryData }) {
     <div
       role="img"
       aria-label={`${summary.completed} completed, ${summary.notCompleted} not completed, ${summary.skipped} skipped`}
-      className="relative h-40 w-40 shrink-0"
+      className="relative" style={{ width: '100%', maxWidth: target.mic * 2 }}
     >
       <svg viewBox="0 0 160 160" className="h-full w-full" aria-hidden="true">
-        <circle cx="80" cy="80" r={radius} fill="none" stroke="#F2EDE5" strokeWidth="16" />
+        <circle cx="80" cy="80" r={radius} fill="none" stroke={color.line.divider.value} strokeWidth="16" />
         {summary.totalPlanned > 0 && segments.map((segment, index) => {
           if (segment.value === 0) return null
           const sweep = (segment.value / summary.totalPlanned) * 360
@@ -70,8 +75,8 @@ function SegmentedRing({ summary }: { summary: WeeklySummaryData }) {
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-serif text-4xl font-semibold text-warm-900">{summary.totalPlanned}</span>
-        <span className="mt-1 text-xs leading-4 text-warm-500">planned activities</span>
+        <span style={{ fontSize: type.scale.screen.size, fontWeight: type.scale.screen.weight }}>{summary.totalPlanned}</span>
+        <span style={{ fontSize: type.scale.caption.size, color: color.text.muted.value }}>planned activities</span>
       </div>
     </div>
   )
@@ -83,9 +88,9 @@ function CompletionRing({ percent }: { percent: number }) {
   const length = Math.max(0, Math.min(100, percent)) / 100 * circumference
 
   return (
-    <div className="relative mx-auto h-16 w-16" aria-hidden="true">
+    <div className="relative mx-auto" style={{ width: target.hero }} aria-hidden="true">
       <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
-        <circle cx="32" cy="32" r={radius} fill="none" stroke="#E5EFD9" strokeWidth="7" />
+        <circle cx="32" cy="32" r={radius} fill="none" stroke={color.affirm.greenSoft.value} strokeWidth="7" />
         {percent > 0 && (
           <circle
             cx="32"
@@ -99,7 +104,7 @@ function CompletionRing({ percent }: { percent: number }) {
           />
         )}
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-warm-900">
+      <span className="absolute inset-0 grid place-items-center" style={{ fontSize: type.scale.meta.size, fontWeight: type.scale.meta.weight }}>
         {percent}%
       </span>
     </div>
@@ -119,30 +124,18 @@ function StatCard({
   icon?: string
   completionRate?: number
 }) {
-  return (
-    <div className="min-w-0 rounded-card border border-cream-200 bg-white px-2 py-4 text-center shadow-card">
-      <p className="min-h-8 text-xs font-semibold leading-4 text-warm-700">{label}</p>
-      <div className="mt-2">
-        {completionRate !== undefined ? (
-          <CompletionRing percent={completionRate} />
-        ) : (
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cream-100 text-3xl" aria-hidden="true">
-            {icon}
-          </span>
-        )}
-      </div>
-      {completionRate === undefined && (
-        <p className="mt-2 font-serif text-lg font-semibold leading-tight text-warm-900">{value}</p>
-      )}
-      <p className="mt-2 text-xs leading-4 text-warm-400">{detail}</p>
-    </div>
-  )
+  return <div style={{ ...stack, textAlign: 'center', minWidth: 0 }}>
+    <strong>{label}</strong>
+    {completionRate !== undefined ? <div aria-label={value}><CompletionRing percent={completionRate} /></div>
+      : <div><span aria-hidden="true">{icon} </span>{value}</div>}
+    <p style={{ fontSize: type.scale.caption.size, color: color.text.muted.value }}>{detail}</p>
+  </div>
 }
 
 const PERIOD_STYLES = {
-  Morning: { color: '#F8C85A', icon: '🌤️' },
-  Afternoon: { color: '#FFD978', icon: '☀️' },
-  Evening: { color: '#BDA8F5', icon: '🌙' },
+  Morning: { color: color.section.later.rail, icon: '🌤️' },
+  Afternoon: { color: color.section.upcoming.rail, icon: '☀️' },
+  Evening: { color: color.section.completed.rail, icon: '🌙' },
 }
 
 function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) {
@@ -158,7 +151,7 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
   ]
 
   return (
-    <div className="mt-3">
+    <div style={{ marginBlockStart: space.rowGap }}>
       <svg viewBox="0 0 300 178" className="w-full" aria-hidden="true">
         {periods.map((period, index) => (
           <g key={period.period}>
@@ -173,7 +166,7 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].iconY}
               textAnchor="middle"
-              fontSize="22"
+              fontSize={type.scale.section.size}
             >
               {PERIOD_STYLES[period.period].icon}
             </text>
@@ -181,9 +174,9 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].percentY}
               textAnchor="middle"
-              fontSize="22"
-              fontWeight="700"
-              fill="#1E1A14"
+              fontSize={type.scale.section.size}
+              fontWeight={type.scale.section.weight}
+              fill={color.text.ink.value}
             >
               {period.percent}%
             </text>
@@ -191,9 +184,9 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].labelY}
               textAnchor="middle"
-              fontSize="13"
-              fontWeight="500"
-              fill="#4F463B"
+              fontSize={type.scale.caption.size}
+              fontWeight={type.scale.meta.weight}
+              fill={color.text.body.value}
             >
               {period.period}
             </text>
@@ -201,8 +194,8 @@ function TimeOfDayChart({ periods }: { periods: WeeklySummaryData['periods'] }) 
               x={positions[index].x}
               y={positions[index].countY}
               textAnchor="middle"
-              fontSize="10"
-              fill="#887E6E"
+              fontSize={type.scale.chip.size}
+              fill={color.text.muted.value}
             >
               {period.count} {period.count === 1 ? 'activity' : 'activities'}
             </text>
@@ -226,160 +219,58 @@ export default function WeeklySummaryView({ summary, role }: Props) {
   const homeHref = role === 'care_partner' ? '/care-partner' : '/mci-user'
   const visibleCategories = showAllCategories ? summary.categories : summary.categories.slice(0, 3)
 
-  return (
-    <main className="min-h-svh bg-cream-50 pb-10 safe-bottom">
-      <header className="border-b border-cream-200 bg-cream-100 safe-top">
-        <div className="mx-auto flex max-w-lg items-center gap-3 px-5 py-4">
-          <Link
-            href={homeHref}
-            aria-label="Back to dashboard"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-2xl text-warm-700 shadow-sm
-                       focus:outline-none focus-visible:ring-4 focus-visible:ring-sage-200"
-          >
-            ‹
-          </Link>
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-warm-400">
-              {role === 'care_partner' ? 'Care Partner View' : 'Your Activity'}
-            </p>
-            <h1 className="font-serif text-xl font-semibold text-warm-900">Weekly summary</h1>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-lg space-y-5 px-5 pt-5">
-        <section aria-labelledby="week-heading">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sage-100 text-2xl" aria-hidden="true">
-              🌿
-            </span>
-            <div>
-              <h2 id="week-heading" className="font-serif text-2xl font-semibold text-warm-900">
-                {role === 'care_partner' ? 'The week at a glance' : 'Your week at a glance'}
-              </h2>
-              <p className="mt-1 text-sm text-warm-400">{summary.dateLabel}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="card border border-cream-200 p-5" aria-label="Weekly planned activity totals">
-          <div className="grid grid-cols-[160px_1fr] items-center gap-4">
-            <SegmentedRing summary={summary} />
-
-            <dl className="grid min-w-0 gap-4">
-              {[
-                ['Completed', summary.completed, STATUS_COLORS.completed],
-                ['Not completed', summary.notCompleted, STATUS_COLORS.notCompleted],
-                ['Skipped', summary.skipped, STATUS_COLORS.skipped],
-              ].map(([label, value, color]) => (
-                <div key={String(label)} className="flex items-center gap-3">
-                  <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: String(color) }} aria-hidden="true" />
-                  <dt className="min-w-0 flex-1 text-sm leading-4 text-warm-600">{label}</dt>
-                  <dd className="text-base font-semibold text-warm-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <section className="rounded-card border border-sage-200 bg-sage-50 p-5">
-          <h2 className="text-lg font-semibold text-warm-900">A note about the week</h2>
-          <p className="mt-2 text-base leading-7 text-warm-600">{getWeeklyEncouragement(summary, role)}</p>
-        </section>
-
-        <section aria-label="Weekly highlights" className="grid grid-cols-3 gap-2">
-          <StatCard
-            label="Completion rate"
-            value={`${summary.completionRate}%`}
-            detail={summary.totalPlanned > 0 ? `${summary.completed} of ${summary.totalPlanned} planned` : 'No plans recorded'}
-            completionRate={summary.completionRate}
-          />
-          <StatCard
-            label="Most active day"
-            value={summary.mostActiveDay ?? 'No activity'}
-            detail={summary.mostActiveDay ? `${summary.mostActiveDayCount} marked done` : 'Nothing recorded'}
-            icon="⭐"
-          />
-          <StatCard
-            label="Days with activity"
-            value={`${summary.daysWithActivity} of 7`}
-            detail={`${summary.activityCount} total completed`}
-            icon="📅"
-          />
-        </section>
-
-        <section>
-          <button
-            type="button"
-            onClick={() => setDetailsOpen(current => !current)}
-            className="flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border border-cream-300 bg-cream-100 px-4 py-3 text-left
-                       focus:outline-none focus-visible:ring-4 focus-visible:ring-sage-200"
-            aria-expanded={detailsOpen}
-            aria-controls="weekly-details"
-          >
-            <span>
-              <span className="block text-base font-semibold text-warm-700">More about this week</span>
-              <span className="mt-0.5 block text-sm text-warm-400">Done times and activity categories</span>
-            </span>
-            <span className="text-xl text-warm-400" aria-hidden="true">{detailsOpen ? '⌃' : '⌄'}</span>
-          </button>
-
-          {detailsOpen && (
-            <div id="weekly-details" className="mt-3 space-y-5">
-              <section className="card border border-cream-200 p-5" aria-labelledby="time-heading">
-                <h2 id="time-heading" className="font-serif text-lg font-semibold text-warm-900">
-                  When activities were marked done
-                </h2>
-                <TimeOfDayChart periods={summary.periods} />
-                <p className="mt-1 text-sm leading-5 text-warm-400">
-                  Based on the time each activity was marked done in Context.
-                </p>
-              </section>
-
-              <section className="card border border-cream-200 p-5" aria-labelledby="category-heading">
-                <h2 id="category-heading" className="font-serif text-lg font-semibold text-warm-900">
-                  Top activity categories
-                </h2>
-                {visibleCategories.length === 0 ? (
-                  <p className="mt-3 text-sm text-warm-400">No completed activity categories were recorded.</p>
-                ) : (
-                  <div className="mt-4 grid grid-cols-3 gap-3">
-                    {visibleCategories.map(item => {
-                      const tile = ACTIVITY_TILES.find(candidate => candidate.category === item.category)
-                      return (
-                        <div key={item.category} className="min-w-0 text-center">
-                          <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-2xl ${tile?.colorClass ?? 'tile-custom'}`} aria-hidden="true">
-                            {tile?.icon ?? '📌'}
-                          </span>
-                          <p className="mt-2 text-sm font-medium leading-5 text-warm-700">{tile?.label ?? item.category}</p>
-                          <p className="mt-1 text-xs leading-4 text-warm-400">{item.count} completed</p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-                {summary.categories.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCategories(current => !current)}
-                    className="mt-4 min-h-11 w-full rounded-xl border border-cream-300 px-4 text-sm font-medium text-warm-600"
-                    aria-expanded={showAllCategories}
-                  >
-                    {showAllCategories ? 'Show fewer categories' : 'Show all categories'}
-                  </button>
-                )}
-              </section>
-            </div>
-          )}
-        </section>
-
-        <div className="rounded-xl border border-cream-200 bg-white px-4 py-4">
-          <p className="text-sm font-medium text-warm-700">Weekly recap texts</p>
-          <p className="mt-1 text-sm leading-5 text-warm-400">
-            Context sends a short recap with a private dashboard link on Sunday mornings.
-          </p>
-        </div>
+  return <Frame title="Weekly summary" back={homeHref}>
+    <Card title={role === 'care_partner' ? 'The week at a glance' : 'Your week at a glance'} description={summary.dateLabel}>
+      <div style={{ ...inset, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'center' }}>
+        <SegmentedRing summary={summary} />
+        <dl style={stack}>
+          {[
+            { label: 'Completed', value: summary.completed, ink: STATUS_COLORS.completed },
+            { label: 'Not completed', value: summary.notCompleted, ink: STATUS_COLORS.notCompleted },
+            { label: 'Skipped', value: summary.skipped, ink: STATUS_COLORS.skipped },
+          ].map(({ label, value, ink }) => <div key={label} className="flex justify-between" style={{ gap: space.buttonGap }}>
+            <dt><span aria-hidden="true" style={{ color: ink }}>▪ </span>{label}</dt><dd>{value}</dd>
+          </div>)}
+        </dl>
       </div>
-    </main>
-  )
+    </Card>
+
+    <Card title="A note about the week" description={getWeeklyEncouragement(summary, role)}>
+      <section aria-label="Weekly highlights" style={{ ...inset, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <StatCard label="Completion rate" value={`${summary.completionRate}%`}
+          detail={summary.totalPlanned ? `${summary.completed} of ${summary.totalPlanned} planned` : 'No plans recorded'}
+          completionRate={summary.completionRate} />
+        <StatCard label="Most active day" value={summary.mostActiveDay ?? 'No activity'} icon="⭐"
+          detail={summary.mostActiveDay ? `${summary.mostActiveDayCount} marked done` : 'Nothing recorded'} />
+        <StatCard label="Days with activity" value={`${summary.daysWithActivity} of 7`} icon="📅"
+          detail={`${summary.activityCount} total completed`} />
+      </section>
+    </Card>
+    <Control label={detailsOpen ? 'Hide details about this week' : 'More about this week'}
+      pressed={detailsOpen} onClick={() => setDetailsOpen(current => !current)} />
+    {detailsOpen && <>
+      <Card title="When activities were marked done" description="Based on the time each activity was marked done in Context.">
+        <div style={inset}><TimeOfDayChart periods={summary.periods} /></div>
+      </Card>
+      <Card title="Top activity categories">
+        <div style={inset}>
+          {!visibleCategories.length && <p>No completed activity categories were recorded.</p>}
+          <dl style={stack}>
+            {visibleCategories.map(item => {
+              const tile = ACTIVITY_TILES.find(candidate => candidate.category === item.category)
+              return <div key={item.category} className="flex justify-between" style={{ gap: space.buttonGap }}>
+                <dt><span aria-hidden="true">{tile?.icon ?? '📌'} </span>{tile?.label ?? item.category}</dt>
+                <dd>{item.count} completed</dd>
+              </div>
+            })}
+          </dl>
+          {summary.categories.length > 3 && <Control label={showAllCategories ? 'Show fewer categories' : 'Show all categories'}
+            pressed={showAllCategories} onClick={() => setShowAllCategories(current => !current)} />}
+        </div>
+      </Card>
+    </>}
+    <Card title="Weekly recap texts" description="Context sends a short recap with a private dashboard link on Sunday mornings.">
+      {null}
+    </Card>
+  </Frame>
 }

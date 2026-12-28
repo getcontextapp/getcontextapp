@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { ActionPair, Advisory, Card, Control, Row } from '@/components/today/primitives'
+import { inset, writtenClock } from '@/components/daily-loop/frame-style'
 import { calendarPlanAddedMessage } from '@/lib/calendar-plan'
 import { getLocalDateKey } from '@/lib/dates'
 import type { CalendarConnectionSummary, CalendarEvent, PlannedActivity } from '@/types'
@@ -23,12 +25,11 @@ type CalendarDisplayEvent = CalendarEvent & { displayContext: 'upcoming' | 'earl
 
 function formatEventTime(event: CalendarEvent, timeZone?: string | null) {
   if (event.all_day) return 'All day'
-  return new Date(event.starts_at).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: timeZone ?? undefined,
-  })
+  const parts = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: timeZone ?? undefined,
+  }).formatToParts(new Date(event.starts_at))
+  return writtenClock(Number(parts.find(part => part.type === 'hour')?.value),
+    Number(parts.find(part => part.type === 'minute')?.value))
 }
 
 function formatEventDay(event: CalendarEvent, timeZone?: string | null) {
@@ -101,7 +102,7 @@ function displayCalendarEvents(events: CalendarEvent[], timeZone?: string | null
     .map(event => ({ ...event, displayContext: 'earlier' as const }))
 }
 
-function sectionIntro(displayEvents: CalendarDisplayEvent[], role: CalendarCardProps['role']) {
+function sectionIntro(displayEvents: CalendarDisplayEvent[]) {
   if (displayEvents.length === 0) return 'No calendar events today or tomorrow.'
   if (displayEvents[0].displayContext === 'tomorrow') return 'No more calendar events today. Here is what is next tomorrow.'
   if (displayEvents[0].displayContext === 'earlier') return 'The last calendar item I see from today.'
@@ -241,135 +242,39 @@ export default function CalendarCard({
   }
 
   if (!connection) {
-    if (!canManage) {
-      return (
-        <section className="rounded-[20px] border-2 border-cream-300 bg-white p-5 shadow-card" aria-label="Calendar setup">
-          <p className="text-xs font-semibold uppercase tracking-wide text-sage-600">Calendar</p>
-          <h2 className="mt-2 font-serif text-xl font-semibold leading-7 text-warm-900">No linked calendar yet</h2>
-          <p className="mt-2 text-base leading-6 text-warm-500">
-            {ownerName} can connect a calendar, or allow you to manage it from their Settings.
-          </p>
-        </section>
-      )
-    }
-    return (
-      <section className="rounded-[20px] border-2 border-cream-300 bg-white p-5 shadow-card" aria-label="Calendar setup">
-        <p className="text-xs font-semibold uppercase tracking-wide text-sage-600">Calendar</p>
-        <h2 className="mt-2 font-serif text-xl font-semibold leading-7 text-warm-900">
-          {role === 'care_partner' ? 'Connect their calendar' : 'Connect my calendar'}
-        </h2>
-        <p className="mt-2 text-base leading-6 text-warm-500">
-          Context can see calendar events. Context cannot edit your calendar.
-        </p>
-        <button
-          type="button"
-          onClick={connectGoogleCalendar}
-          disabled={busy}
-          className="mt-4 min-h-[56px] w-full rounded-[16px] bg-warm-700 px-5 text-base font-semibold text-cream-50 shadow-card active:scale-[0.99] transition-all disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-sage-300/60"
-        >
-          {busy ? 'Opening Google...' : 'Choose Google'}
-        </button>
-        {error && <p className="mt-3 rounded-xl bg-cream-100 px-4 py-3 text-sm font-medium text-warm-600">{error}</p>}
-      </section>
-    )
+    return <Card title={canManage ? role === 'care_partner' ? 'Connect their calendar' : 'Connect my calendar' : 'No linked calendar yet'}
+      description={canManage ? 'Context can read calendar events. It does not change them.' : `${ownerName} can connect a calendar, or allow you to manage it from Settings.`}>
+      {canManage && <div style={inset}>
+        <Control label={busy ? 'Opening Google…' : 'Choose Google'} variant="primary" onClick={connectGoogleCalendar} disabled={busy} />
+        {error && <p role="alert">{error}</p>}
+      </div>}
+    </Card>
   }
 
-  return (
-    <section className="rounded-[20px] border-2 border-cream-300 bg-white p-5 shadow-card" aria-label="Calendar events">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-sage-600">Calendar</p>
-          <h2 className="mt-2 font-serif text-xl font-semibold leading-7 text-warm-900">
-            {role === 'care_partner' ? `${ownerName}'s calendar` : "Today's calendar"}
-          </h2>
-          <p className="mt-1 text-sm leading-5 text-warm-400">
-            Google connected. Read only.
-          </p>
-          <p className="mt-2 text-sm leading-5 text-warm-500">
-            {sectionIntro(displayEvents, role)}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={syncCalendar}
-          disabled={busy}
-          className="min-h-11 rounded-xl border border-cream-300 bg-cream-100 px-3 text-sm font-semibold text-warm-600 disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-sage-300/50"
-        >
-          {busy ? 'Syncing' : 'Refresh'}
-        </button>
-      </div>
-      {displayEvents.length === 0 ? (
-        <p className="mt-4 rounded-xl bg-cream-100 px-4 py-3 text-base leading-6 text-warm-500">
-          No calendar events today or tomorrow.
-        </p>
-      ) : (
-        <div className="mt-4 space-y-2">
-          {displayEvents.map(event => (
-            <div key={event.id} className="rounded-2xl bg-cream-50 px-4 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 flex-1 text-base font-semibold leading-6 text-warm-900 break-words">{event.title}</p>
-                <p className="shrink-0 text-sm font-semibold text-warm-500">{formatEventTime(event, timeZone)}</p>
-              </div>
-              <p className="mt-1 text-sm text-warm-400">
-                {formatEventDay(event, timeZone)}
-                {event.location ? ` · ${event.location}` : ''}
-              </p>
-              {duplicateEvent?.id === event.id && <div className="mt-3 rounded-xl border-2 border-terracotta-200 bg-terracotta-50 p-3 text-sm text-warm-700">
-                <p className="font-semibold text-warm-900">This looks like an existing Context task.</p>
-                <p className="mt-1">Keep one to avoid duplicate reminders, or keep both if they are separate.</p>
-                <button type="button" onClick={() => addCalendarEventToContext(event)} className="mt-3 min-h-11 w-full rounded-xl bg-warm-700 px-3 text-sm font-semibold text-white">Keep both and add</button>
-              </div>}
-              {canManage && <div className="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => addCalendarEventToContext(event)}
-                  disabled={Boolean(eventBusy)}
-                  className="min-h-[52px] rounded-xl bg-sage-600 px-3 text-sm font-semibold text-white disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-sage-300/60"
-                >
-                  {eventBusy === `add:${event.id}` ? 'Adding' : 'Add to Context'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => hideCalendarEvent(event)}
-                  disabled={Boolean(eventBusy)}
-                  className="min-h-[52px] rounded-xl border border-cream-300 bg-white px-3 text-sm font-semibold text-warm-600 disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-sage-300/50"
-                >
-                  {eventBusy === `hide:${event.id}` ? 'Hiding' : 'Hide'}
-                </button>
-              </div>}
-            </div>
-          ))}
-        </div>
-      )}
-      {canManage && <button
-        type="button"
-        onClick={() => setSettingsOpen(current => !current)}
-        className="mt-4 min-h-[52px] w-full rounded-xl border border-cream-300 bg-white px-3 text-sm font-semibold text-warm-600 focus:outline-none focus:ring-4 focus:ring-sage-300/50"
-      >
-        Calendar settings
-      </button>}
-      {canManage && settingsOpen && (
-        <div className="mt-2 rounded-xl bg-cream-100 p-2">
-          <button
-            type="button"
-            onClick={connectGoogleCalendar}
-            disabled={busy}
-            className="min-h-[52px] w-full rounded-lg bg-white text-sm font-medium text-warm-700 disabled:opacity-60"
-          >
-            Change Google calendar
-          </button>
-          <button
-            type="button"
-            onClick={disconnectCalendar}
-            disabled={busy}
-            className="mt-2 min-h-[52px] w-full rounded-lg bg-white text-sm font-medium text-terracotta-700 disabled:opacity-60"
-          >
-            Disconnect calendar
-          </button>
-        </div>
-      )}
-      {message && <p className="mt-3 rounded-xl bg-sage-50 px-4 py-3 text-sm font-medium text-sage-700">{message}</p>}
-      {error && <p className="mt-3 rounded-xl bg-cream-100 px-4 py-3 text-sm font-medium text-warm-600">{error}</p>}
-    </section>
-  )
+  return <Card title={role === 'care_partner' ? `${ownerName}’s calendar` : 'Calendar'}
+    description="Google connected. Read only.">
+    <div style={inset}>
+      <p>{sectionIntro(displayEvents)}</p>
+      <Control label={busy ? 'Syncing…' : 'Refresh'} onClick={syncCalendar} disabled={busy} />
+      {displayEvents.length === 0 && <p>No calendar events today or tomorrow.</p>}
+      {displayEvents.map(event => <div key={event.id}>
+        <Row title={event.title} time={formatEventTime(event, timeZone)} timeFixed={!event.all_day}
+          description={[formatEventDay(event, timeZone), event.location].filter(Boolean).join(' · ')}
+          source={{ kind: 'appointment', label: 'Your Google calendar' }} />
+        {duplicateEvent?.id === event.id && <Advisory tone="conflict" message="This looks like an existing Context task."
+          limit="Keep one to avoid duplicate reminders, or keep both if they are separate."
+          actions={<Control label="Keep both and add" wrap onClick={() => addCalendarEventToContext(event)} disabled={Boolean(eventBusy)} />} />}
+        {canManage && <ActionPair
+          primary={{ label: eventBusy === `add:${event.id}` ? 'Adding…' : 'Add to Context', wrap: true, disabled: Boolean(eventBusy), onClick: () => addCalendarEventToContext(event) }}
+          secondary={{ label: eventBusy === `hide:${event.id}` ? 'Hiding…' : 'Hide', disabled: Boolean(eventBusy), onClick: () => hideCalendarEvent(event) }} />}
+      </div>)}
+      {canManage && <Control label="Calendar settings" pressed={settingsOpen} onClick={() => setSettingsOpen(current => !current)} />}
+      {canManage && settingsOpen && <>
+        <Control label="Change Google calendar" onClick={connectGoogleCalendar} disabled={busy} />
+        <Control label="Disconnect calendar" onClick={disconnectCalendar} disabled={busy} />
+      </>}
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  </Card>
 }
