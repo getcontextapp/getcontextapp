@@ -87,7 +87,7 @@ export default function LoginPage() {
             email: destination,
             options: { emailRedirectTo: callback.href, shouldCreateUser: emailRegistration },
           })
-        : await supabase.auth.signInWithOtp({ phone: destination, options: { shouldCreateUser: false } })
+        : await supabase.auth.signInWithOtp({ phone: destination, options: { shouldCreateUser: true } })
 
       if (error) {
         setError('Context could not send a code. Check what you entered and try again.')
