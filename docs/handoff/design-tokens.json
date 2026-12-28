@@ -55,7 +55,7 @@
 
   "type": {
     "$rules": [
-      "One typeface. Two weights. Five sizes. This was enforced across the whole board set and a sixth size is a defect.",
+      "One typeface. Two weights. Six sizes: 17, 22, 26, 34, 40, 72. A seventh is a defect.",
       "400 is body. 700 is everything else. There is no 500 and no 600."
     ],
     "display": { "family": "Atkinson Hyperlegible", "fallback": "system-ui, sans-serif", "weights": [400, 700] },
@@ -66,6 +66,7 @@
       "display": { "size": 40, "weight": 700, "lineHeight": 1.05, "use": "Rare display moments." },
       "screen": { "size": 34, "weight": 700, "lineHeight": 1.1, "use": "Page titles." },
       "sentence": { "size": 22, "weight": 700, "lineHeight": 1.3, "use": "Section headings and the labels on large buttons." },
+      "itemTitle": { "size": 26, "weight": 700, "lineHeight": 1.2, "use": "The title of an item in the day. Added 28 Dec so the title outranks its own 17px controls; at 22 the two read as equals and the controls won on weight of ink." },
       "rowTitle": { "size": 17, "weight": 700, "lineHeight": 1.0, "use": "Item titles, control labels, section labels. The workhorse." },
       "bodyText": { "size": 17, "weight": 400, "lineHeight": 1.5, "use": "Body copy and nav labels." }
     }
