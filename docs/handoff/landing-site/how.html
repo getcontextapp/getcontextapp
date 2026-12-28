@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Context</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+body{background:var(--warm); color:#101214}
+nav{background:color-mix(in oklab, var(--warm) 88%, transparent); border-bottom-color:rgba(16,18,20,.12)}
+nav a.l{color:#4B5157} nav a.l:hover{color:#101214} nav .cta{background:#101214; color:#fff}
+.doc{max-width:760px; margin:0 auto; padding:0 32px}
+.doc h1{font-size:clamp(40px,5.4vw,72px); line-height:1.02; letter-spacing:-.04em; margin:0}
+.doc .intro{font-size:22px; line-height:1.55; color:#4B5157; margin-top:24px}
+.doc h2{font-size:32px; line-height:1.15; letter-spacing:-.025em; margin:72px 0 0; color:#101214}
+.doc h3{font-size:21px; font-weight:800; margin:40px 0 0; letter-spacing:-.01em}
+.doc p{font-size:18px; line-height:1.65; color:#4B5157; margin:16px 0 0}
+.doc ul{margin:16px 0 0; padding-left:0; list-style:none}
+.doc li{font-size:18px; line-height:1.6; color:#4B5157; padding:0 0 12px 26px; position:relative}
+.doc li:before{content:""; position:absolute; left:0; top:11px; width:10px; height:2px; background:#9DA3A9}
+.doc .rule{border-top:2px solid #101214; margin-top:72px}
+.doc table{width:100%; border-collapse:collapse; margin-top:24px}
+.doc th{text-align:left; font-size:15px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:#6B7076; border-bottom:2px solid #101214; padding:0 12px 12px 0}
+.doc td{font-size:17px; color:#4B5157; border-bottom:1px solid rgba(16,18,20,.1); padding:16px 12px 16px 0;
+  vertical-align:top; line-height:1.5}
+.doc td b{color:#101214}
+.note{background:#fff; border-radius:22px; padding:34px; margin-top:40px; border:1px solid rgba(16,18,20,.09)}
+.note p:first-child{margin-top:0}
+.dark{background:#101214; color:#fff; border-radius:26px; padding:46px; margin-top:56px}
+.dark h2{color:#fff; margin-top:0} .dark p{color:rgba(255,255,255,.8)}
+.doc .updated{font-size:15px; color:#6B7076; margin-top:20px}
+footer{margin-top:120px}
+@media (max-width:900px){ .doc h2{margin-top:52px} .dark{padding:30px} }
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html" style="text-decoration:none;color:inherit"><i></i>Context</a>
+  <span class="navlinks"><a class="l" href="how.html">How it works</a><a class="l" href="care.html">For care partners</a><a class="l" href="index.html#price">Pricing</a><a class="l" href="support.html">Support</a></span>
+  <a class="cta" href="index.html#start">Get started</a>
+</div></nav>
+<main class="doc" style="padding-top:88px">
+  <h1>How it works</h1>
+  <p class="intro">Context holds one day at a time and hands it back to you in pieces you can act on. Here is each part of that, and what each one deliberately will not do.</p>
+  
+<h2>Putting something in</h2>
+<p>Type it the way you would say it to a person. "Dentist Tuesday at three, bring the
+   insurance card" goes in as one sentence and comes out as an appointment with a
+   preparation attached to it.</p>
+<p>You can also speak it, or photograph a handwritten note, a letter or an appointment
+   card. A photo of four lines usually becomes four separate things, each of which you
+   tick or untick before any of it is saved.</p>
+<h3>Why Context always shows you what it heard</h3>
+<p>Speech recognition and handwriting reading both get things wrong, and a wrong
+   appointment is worse than no appointment. So nothing is ever saved from a photo or a
+   recording until you have seen it written out and agreed with it.</p>
+
+<div class="rule"></div>
+<h2>Being told at the right time</h2>
+<p>A reminder that arrives at the moment something is due is a deadline notice. Context
+   works backwards instead, so an appointment at two with a twenty-five minute journey
+   tells you at 1:25 that it is time to leave.</p>
+<table>
+  <tr><th>What it is</th><th>When you hear about it</th></tr>
+  <tr><td><b>An appointment with a journey</b></td>
+      <td>The evening before, the morning of, and once when it is time to leave</td></tr>
+  <tr><td><b>Medicine</b></td>
+      <td>At the dose time, and once more if there is no answer</td></tr>
+  <tr><td><b>A task with a time</b></td>
+      <td>Once, early enough to do something about it</td></tr>
+  <tr><td><b>A task with no time</b></td>
+      <td>It sits in a separate group and never interrupts you</td></tr>
+  <tr><td><b>A place</b></td>
+      <td>When you arrive there, and never before</td></tr>
+</table>
+<p>Three messages a day is the ceiling for ordinary things. Appointments, medicines and
+   changes sit outside that count, because a cap that silences a dose is not a cap worth
+   having.</p>
+
+<div class="rule"></div>
+<h2>Answering</h2>
+<p>Every item has one question attached to it and you are the only one who can answer it.
+   For medicine there are four answers rather than two, because "not sure" is a real state
+   and the one that matters most. If any current answer on a dose is Taken or Not sure,
+   nothing in Context will ask anyone to take it again.</p>
+
+<div class="note">
+<p><b>Nothing marks itself.</b> Not the clock, not a watch, not a sensor, not the person
+   helping you. A thing with no answer is described as unmarked, which is different from
+   undone, and Context never guesses between the two.</p>
+</div>
+
+<div class="rule"></div>
+<h2>The end of the day</h2>
+<p>At eight in the evening Context asks how the day went. Reply to the text in your own
+   words and it saves itself into your recap. You can also write it in the app, or skip it
+   entirely with nothing said about having skipped it.</p>
+<p>Recaps are yours. There is no setting in Context that shares them with anyone, including
+   the person helping you.</p>
+
+<div class="dark">
+<h2>What happens to yesterday</h2>
+<p>Nothing. Midnight does not clear your list, mark anything, or move anything. Whatever
+   you did not get to is there in the morning, under its own heading, described as
+   unfinished rather than missed.</p>
+</div>
+
+</main>
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><div class="brand" style="font-size:24px"><i></i>Context</div>
+      <p class="disc" style="margin-top:18px">A place to put your day.</p></div>
+    <div><h5>Product</h5><a href="how.html">How it works</a><a href="care.html">For care partners</a><a href="index.html#price">Pricing</a><a href="index.html#start">Get started</a></div><div><h5>Help</h5><a href="support.html">Support</a><a href="support.html#contact">Contact</a><a href="accessibility.html">Accessibility</a></div><div><h5>Legal</h5><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="privacy.html#keeps">What Context keeps</a></div>
+  </div>
+  <p class="disc">&copy; 2026 Context. Not a medical device and not a substitute for care.
+    For anything that matters, set an alarm on your phone as well.</p>
+</div></footer>
+</body>
+</html>

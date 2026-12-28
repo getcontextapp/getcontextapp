@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accessibility · Context</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+body{background:var(--warm); color:#101214}
+nav{background:color-mix(in oklab, var(--warm) 88%, transparent); border-bottom-color:rgba(16,18,20,.12)}
+nav a.l{color:#4B5157} nav a.l:hover{color:#101214} nav .cta{background:#101214; color:#fff}
+.doc{max-width:760px; margin:0 auto; padding:0 32px}
+.doc h1{font-size:clamp(40px,5.4vw,72px); line-height:1.02; letter-spacing:-.04em; margin:0}
+.doc .intro{font-size:22px; line-height:1.55; color:#4B5157; margin-top:24px}
+.doc h2{font-size:32px; line-height:1.15; letter-spacing:-.025em; margin:72px 0 0; color:#101214}
+.doc h3{font-size:21px; font-weight:800; margin:40px 0 0; letter-spacing:-.01em}
+.doc p{font-size:18px; line-height:1.65; color:#4B5157; margin:16px 0 0}
+.doc ul{margin:16px 0 0; padding-left:0; list-style:none}
+.doc li{font-size:18px; line-height:1.6; color:#4B5157; padding:0 0 12px 26px; position:relative}
+.doc li:before{content:""; position:absolute; left:0; top:11px; width:10px; height:2px; background:#9DA3A9}
+.doc .rule{border-top:2px solid #101214; margin-top:72px}
+.doc table{width:100%; border-collapse:collapse; margin-top:24px}
+.doc th{text-align:left; font-size:15px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:#6B7076; border-bottom:2px solid #101214; padding:0 12px 12px 0}
+.doc td{font-size:17px; color:#4B5157; border-bottom:1px solid rgba(16,18,20,.1); padding:16px 12px 16px 0;
+  vertical-align:top; line-height:1.5}
+.doc td b{color:#101214}
+.note{background:#fff; border-radius:22px; padding:34px; margin-top:40px; border:1px solid rgba(16,18,20,.09)}
+.note p:first-child{margin-top:0}
+.dark{background:#101214; color:#fff; border-radius:26px; padding:46px; margin-top:56px}
+.dark h2{color:#fff; margin-top:0} .dark p{color:rgba(255,255,255,.8)}
+.doc .updated{font-size:15px; color:#6B7076; margin-top:20px}
+footer{margin-top:120px}
+@media (max-width:900px){ .doc h2{margin-top:52px} .dark{padding:30px} }
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html" style="text-decoration:none;color:inherit"><i></i>Context</a>
+  <span class="navlinks"><a class="l" href="how.html">How it works</a><a class="l" href="care.html">For care partners</a><a class="l" href="index.html#price">Pricing</a><a class="l" href="support.html">Support</a></span>
+  <a class="cta" href="index.html#start">Get started</a>
+</div></nav>
+<main class="doc" style="padding-top:88px">
+  <h1>Accessibility</h1>
+  <p class="intro">Context is built for people whose sight, hearing or memory has changed. This page says what we actually did about that, with the numbers, so you can check rather than trust.</p>
+  
+<h2>Text</h2>
+<p>Body text in the app is 17 points and the app follows the text size set on your phone,
+   up to the largest. There are four text sizes in the whole product and no more, so a
+   screen never has six slightly different sizes competing for your eye.</p>
+<p>The typeface is Atkinson Hyperlegible, made by the Braille Institute for readers with
+   low vision. We should say that no typeface has been tested with people living with mild
+   cognitive impairment, so this is a reasonable choice rather than a proven one.</p>
+
+<h2>Contrast</h2>
+<p>Every piece of text in the app is measured against the colour actually behind it, by a
+   script that runs before anything ships. Nothing goes out below 4.5 to 1, and large text
+   nothing below 3 to 1. Body text runs at 8 to 1 and headings at 18.8 to 1, well past the
+   requirement.</p>
+
+<h2>Targets</h2>
+<p>Everything you can tap is at least 48 by 48 pixels. That is the Android guideline and it
+   is larger than Apple's 44 points, which we treat as a floor rather than a target.</p>
+
+<h2>Nothing is hidden</h2>
+<p>There is no hamburger menu anywhere in Context and no horizontally scrolling row of
+   tabs. In one study of 22 adults aged 60 to 84, all but one missed a scrolling tab bar
+   entirely and half did not know what the hamburger icon was for. Every destination in
+   Context is a word you can read.</p>
+
+<h2>Colour is never the only signal</h2>
+<p>The app uses one coloured element, green, for one job, which is what is happening now.
+   Everything else is black, white and grey. We check that any two filled shapes are
+   distinguishable in greyscale, so the interface works on a monochrome screen and for
+   anyone who sees colour differently.</p>
+
+<h2>Movement</h2>
+<p>Nothing in the app animates by default. This website respects the reduced motion setting
+   on your device and stops moving if you have it on.</p>
+
+<h2>Hearing</h2>
+<p>Among older adults living with cognitive impairment, roughly 22 percent have a hearing
+   loss alone, 10 percent a vision loss alone, and 16 percent both. So nothing in Context
+   depends on hearing a sound. Every reminder is on the screen as well, and the app says
+   plainly that a phone on silent silences both a notification and a text.</p>
+
+<div class="note">
+<p><b>What we have not done.</b> Context has not been formally audited against WCAG by an
+   outside firm. The checks described here run automatically on every screen before it
+   ships, which is not the same thing. If you need a conformance statement for an
+   organisation, write to us and we will tell you where we actually stand.</p>
+</div>
+
+</main>
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><div class="brand" style="font-size:24px"><i></i>Context</div>
+      <p class="disc" style="margin-top:18px">A place to put your day.</p></div>
+    <div><h5>Product</h5><a href="how.html">How it works</a><a href="care.html">For care partners</a><a href="index.html#price">Pricing</a><a href="index.html#start">Get started</a></div><div><h5>Help</h5><a href="support.html">Support</a><a href="support.html#contact">Contact</a><a href="accessibility.html">Accessibility</a></div><div><h5>Legal</h5><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="privacy.html#keeps">What Context keeps</a></div>
+  </div>
+  <p class="disc">&copy; 2026 Context. Not a medical device and not a substitute for care.
+    For anything that matters, set an alarm on your phone as well.</p>
+</div></footer>
+</body>
+</html>
