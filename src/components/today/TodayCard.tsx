@@ -157,7 +157,7 @@ export default function TodayCard({ recapHref, appointmentDetailsHref, tasks, ev
       {band.length === 0 ? <EmptyBand tone={key}>{emptyBandText(key, total, bands.completed.length)}</EmptyBand>
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
-          return <BandCard id={id} key={id} tone={key}>
+          return <BandCard id={id} key={id} tone={key} answered={key === 'completed'}>
             <ItemRow item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
               onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext}
               onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore}

@@ -23,7 +23,7 @@ export function DaySchedule({ title, items, events, past = false }: {
         const [hour, minute] = item.sortTime.split(':').map(Number)
         const mark = marks.get(item.id)
         const outcome = mark === 'attended' ? 'Marked yes' : mark === 'did_not_attend' ? 'Marked no' : item.status === 'confirmed' ? 'Marked done' : null
-        return <BandCard key={item.id} tone={group.tone}><Row timeline title={item.title}
+        return <BandCard key={item.id} tone={group.tone} answered={isMarked(item)}><Row timeline title={item.title}
           time={item.allDay ? item.timeLabel.replace('Anytime', 'Any time') : writtenClock(hour, minute)}
           timeFixed={!item.allDay}
           source={item.source === 'google' ? { kind: 'appointment', label: 'Your Google calendar' } : undefined}

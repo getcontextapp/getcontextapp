@@ -1,7 +1,7 @@
 import { Frame } from '@/components/daily-loop/Frame'
 import { FlatGroup, FlatRow } from '@/components/participant/FlatList'
 import { CallContact } from '@/components/participant/HelpActions'
-import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { Open } from '@/components/participant/Navigation'
 import { careContact, participant } from '../participant-data'
 import tokens from '../../../../docs/handoff/design-tokens.json'
 
@@ -19,6 +19,5 @@ export default async function HelpPage() {
       </FlatGroup>
     </div>
     <p>Looking here changes nothing.</p>
-    <ParticipantNav active="Help" />
   </Frame>
 }

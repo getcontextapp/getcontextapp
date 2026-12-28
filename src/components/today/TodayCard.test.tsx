@@ -50,6 +50,8 @@ test('a full day shows the five Phase 2 bands in order', () => {
   assert.ok(markup.indexOf('today-item-task-afternoon-three') < markup.indexOf('today-item-task-evening'))
   assert.ok(markup.indexOf('today-item-task-evening') < markup.indexOf('Any time today'))
   assert.doesNotMatch(markup, /This evening|Needs attention/)
+  assert.equal((markup.match(/data-answered-rail=/g) ?? []).length, 1)
+  assert.match(markup, /id="today-item-task-finished"[^>]*><span[^>]*data-answered-rail=/)
 })
 
 test('quiet and finished days retain both structural bands', () => {

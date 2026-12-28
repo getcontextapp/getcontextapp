@@ -17,7 +17,7 @@ const cases = {
   Sheet: /<dialog.*Which day\?.*Cancel.*Move it/,
   ChoiceGrid: /aria-label="Which day\?".*aria-pressed="true".*Later today.*Tomorrow/,
   Toggle: /role="switch".*aria-describedby=.*aria-checked="true".*On/,
-  BottomNav: /aria-current="page".*Today.*Add.*Find.*Help/,
+  BottomNav: /position:fixed.*aria-current="page".*Today.*Add.*Find.*<circle cx="12" cy="9.5" r="2.5"><\/circle>.*Help/,
   Capture: /<button.*Tell Context your plans…/,
   SentenceConfirm: /Physiotherapy.*<button.*2 in the afternoon.*just once.*Yes, that&#x27;s right.*Change/,
   Timeline: /<ol.*Physiotherapy.*20 minutes to the chemist.*Pick up the prescription/,

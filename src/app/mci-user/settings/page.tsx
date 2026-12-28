@@ -1,6 +1,5 @@
 import { Frame } from '@/components/daily-loop/Frame'
 import { FlatGroup, FlatRow } from '@/components/participant/FlatList'
-import { ParticipantNav } from '@/components/participant/Navigation'
 import { SignOut, TextMessageSwitch } from '@/components/participant/Settings'
 import { careContact, participant } from '../participant-data'
 import tokens from '../../../../docs/handoff/design-tokens.json'
@@ -53,6 +52,5 @@ export default async function SettingsPage() {
       </FlatGroup>
     </div>
     <SignOut />
-    <ParticipantNav active="Find" />
   </Frame>
 }

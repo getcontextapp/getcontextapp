@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { BottomNav, Card, ChoiceGrid, Control, SentenceConfirm } from '@/components/today/primitives'
+import { Card, ChoiceGrid, Control, SentenceConfirm } from '@/components/today/primitives'
 import { Open } from '@/components/participant/Navigation'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
 import type { CreatePlannedActivityPayload } from '@/types'
@@ -164,7 +164,6 @@ export function AddScreen() {
       </form>
       <p>You can add more than one thing at a time. Just keep typing.</p>
     </section>
-    <BottomNav active="Add" destinations={{ Today: today, Add: add, Find: '/mci-user/find', Help: '/mci-user/help' }} />
   </Frame>
 }
 

@@ -7,7 +7,7 @@ import { ActionPair, Card, ChoiceGrid, Control } from '@/components/today/primit
 import { Frame } from '@/components/daily-loop/Frame'
 import { inset, writtenDate } from '@/components/daily-loop/frame-style'
 import { DaySchedule } from '@/components/participant/DaySchedule'
-import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { Open } from '@/components/participant/Navigation'
 import tokens from '../../../../docs/handoff/design-tokens.json'
 
 type Props = {
@@ -122,6 +122,5 @@ export default function CalendarView({ todayKey, timeZone, events, plans, linked
         </div>
       </Card>
     </details>
-    {!shared && <ParticipantNav active="Find" />}
   </Frame>
 }

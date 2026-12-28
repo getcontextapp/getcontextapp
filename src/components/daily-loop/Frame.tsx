@@ -9,7 +9,7 @@ export { stack, inset, detailRow, field, writtenClock, writtenDate } from './fra
 
 const { color, space, type } = tokens
 export function Frame({ title, back, eyebrow, headerAction, children }: { title: string; back: string; eyebrow?: ReactNode; headerAction?: ReactNode; children: ReactNode }) {
-  return <main style={{ minHeight: '100svh', background: color.surface.page.value,
+  return <main style={{ minHeight: 'calc(100svh - var(--participant-nav-clearance, 0px))', background: color.surface.page.value,
     color: color.text.ink.value, fontFamily: `${type.body.family}, ${type.body.fallback}`,
     fontSize: type.scale.bodyText.size, lineHeight: type.scale.bodyText.lineHeight, padding: space.pageGutter }}>
     <div className="mx-auto max-w-lg" style={{ ...stack, gap: space.gap.loose, gridTemplateColumns: 'minmax(0, 1fr)' }}>

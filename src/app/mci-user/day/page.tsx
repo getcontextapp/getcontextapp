@@ -3,7 +3,7 @@ import { addDays } from '@/lib/unified-calendar'
 import { inset } from '@/components/daily-loop/frame-style'
 import { Frame } from '@/components/daily-loop/Frame'
 import { FlatGroup } from '@/components/participant/FlatList'
-import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { Open } from '@/components/participant/Navigation'
 import { DaySchedule } from '@/components/participant/DaySchedule'
 import { DayNavigation } from '@/components/participant/DayNavigation'
 import { dayData, participant } from '../participant-data'
@@ -21,6 +21,5 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
     {data.incomplete && <p role="status">Some plans or notes could not be loaded.</p>}
     <DaySchedule title="Plans for this day" items={data.items} events={data.events} past={key < context.today} />
     {data.reflection && <FlatGroup title="What you wrote"><blockquote className="whitespace-pre-wrap" style={inset}>{data.reflection.raw_input}</blockquote></FlatGroup>}
-    <ParticipantNav active="Find" />
   </Frame>
 }

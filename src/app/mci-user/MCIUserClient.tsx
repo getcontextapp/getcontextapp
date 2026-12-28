@@ -5,7 +5,7 @@ import { trackClientEvent } from '@/lib/client-analytics'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import type { Profile, ActivityLog, PlannedActivity, TimelineEvent, CalendarEvent } from '@/types'
 import { useRouter } from 'next/navigation'
-import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { Open } from '@/components/participant/Navigation'
 import { OfflineStatus } from '@/components/participant/OfflineStatus'
 import { useOfflineMarks } from '@/components/participant/offline-actions'
 import { AppointmentBanner } from '@/components/participant/AppointmentBanner'
@@ -659,7 +659,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     : deleteCandidate?.action === 'remove_today' ? 'Remove from today' : 'Delete task'
 
   return <TodayFrame date={date} time={time} timeZone={profile.timezone}
-    updates={<NotificationUpdates />} navigation={<ParticipantNav active="Today" />}>
+    updates={<NotificationUpdates />}>
     <div id="capture-entry" style={{ paddingInline: inset.padding, paddingBlockStart: inset.padding }}><Capture onOpen={() => router.push(`${home}/add`)} onMicrophone={() => router.push(`${home}/add/listening`)} /></div>
     <OfflineStatus state={offlineMarks} tasks={todayPlannedActivities} events={todayCalendarEvents} always={showSyncStatus} />
     {offlineMarks.online && <AppointmentBanner events={dayEvents} now={clockNow.getTime()} />}
