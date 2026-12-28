@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   const context = await participant()
   const contact = await careContact(context)
   const hasPhone = Boolean(context.profile.phone_e164)
-  return <Frame title="Settings" back="/mci-user/find">
+  return <Frame title="Settings" back="/mci-user">
     <div style={{ marginInline: -tokens.space.pageGutter }}>
       <FlatGroup title="Reminders">
         <FlatRow title="When Context messages you" description="Morning, midday and evening" href={preference('schedule')} />

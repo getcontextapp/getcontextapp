@@ -8,9 +8,11 @@ const destinations = { Today: '/mci-user', Add: '/mci-user/add', Find: '/mci-use
 
 export function ParticipantNav() {
   const path = usePathname() ?? destinations.Today
-  const active = path.startsWith(destinations.Add) ? 'Add' : path.startsWith(destinations.Help) || path === '/mci-user/calm' ? 'Help'
-    : path === destinations.Today || path.startsWith('/mci-user/appointments') || path.startsWith('/mci-user/move')
-      || path.startsWith('/mci-user/recap') || path.startsWith('/mci-user/offline') ? 'Today' : 'Find'
+  const section = path.split('/')[2]
+  const active = section === 'add' ? 'Add'
+    : section === 'help' || section === 'calm' ? 'Help'
+      : section === 'find' || section === 'calendar' || section === 'day' || section === 'journal' || section === 'weekly-summary' ? 'Find'
+        : 'Today'
   return <BottomNav active={active} destinations={destinations} />
 }
 
