@@ -1,483 +1,148 @@
 {
- "$note": "Extracted from the built artboards, not transcribed. These are the values actually in use across all 77 boards. Treat this file as the source of truth for the visual layer; the HTML is the reference rendering.",
- "color": {
-  "surface": {
-   "page": {
-    "value": "#FAF9F5",
-    "use": "App background, every screen."
-   },
-   "card": {
-    "value": "#FFFFFF",
-    "use": "Cards, sheets, inputs."
-   },
-   "band": {
-    "value": "#F3E9D8",
-    "use": "Header band, secondary buttons, tags."
-   },
-   "bandStrong": {
-    "value": "#E8DBC2",
-    "use": "Round icon buttons in the header."
-   },
-   "tint": {
-    "value": "#FCFBF7",
-    "use": "Appointment rows only. Marks external origin."
-   }
+  "$note": "Extracted from docs/handoff/boards-standalone/*.html by measuring all 74 boards, not transcribed. Every value here occurs in the boards. Where this file and a board disagree, the board wins and this file is wrong. Regenerated 28 Dec 2026, replacing a version extracted from the superseded September C boards, which specified Fraunces, Outfit, a cream page and an olive accent. None of those appear in any current board.",
+
+  "color": {
+    "$rules": [
+      "Nine colours. There is no tenth.",
+      "Colour never carries meaning alone. Every state, source and priority also has a text label.",
+      "The page is white. There is no cream, no beige, no tinted band anywhere in the product.",
+      "Green is the one coloured element and it marks what is happening now. Everything else is ink, grey or white."
+    ],
+    "surface": {
+      "page": { "value": "#FFFFFF", "use": "Every screen background." },
+      "card": { "value": "#FFFFFF", "use": "Cards and sheets. Same as the page; cards are separated by a 1px border, not by fill." },
+      "now": { "value": "#005C4B", "use": "The now band only. The one filled colour area in the product." },
+      "inverse": { "value": "#101214", "use": "Filled primary buttons." }
+    },
+    "line": {
+      "border": { "value": "#DCDEE0", "use": "Card and control borders, 1px." },
+      "rail": { "value": "#101214", "use": "The 2px vertical timeline rail. Full ink, not a tint." },
+      "faint": { "value": "#9DA3A9", "use": "Disabled and placeholder fills." }
+    },
+    "text": {
+      "ink": { "value": "#101214", "use": "Headings, row titles, button labels. 488 occurrences." },
+      "secondary": { "value": "#4B5157", "use": "Supporting text, times in the gutter. 438 occurrences." },
+      "muted": { "value": "#6B7076", "use": "Section labels, captions, hints. 206 occurrences." },
+      "onDark": { "value": "#FFFFFF", "use": "Text on the now band and on filled buttons." }
+    },
+    "affirm": {
+      "green": { "value": "#005C4B", "use": "The now band, confirmation ticks, the active nav item." },
+      "onGreen": { "value": "#FFFFFF" }
+    },
+    "caution": {
+      "band": { "value": "#FFE9B8", "use": "Advisory strip. Used twice in the whole product; it is rare on purpose." },
+      "ink": { "value": "#8C6200", "use": "Text on the caution band. 5.1:1." }
+    },
+    "section": {
+      "$note": "The day is ONE continuous timeline, not a stack of coloured bands. Section labels are plain text in text.muted against the page, with the rail running unbroken behind them. There are no per-section tints, no coloured rails, no icons and no item counts. A previous version of this file defined five tinted bands; that came from the September concepts and is not in any current board.",
+      "label": { "size": 17, "weight": 700, "color": "#6B7076", "padding": "32px 0 12px 18px" },
+      "order": [
+        "In progress",
+        "Earlier today",
+        "The rest of today",
+        "Any time today",
+        "Finished today"
+      ],
+      "presence": {
+        "In progress": "only when populated",
+        "Earlier today": "only when populated",
+        "The rest of today": "always",
+        "Any time today": "only when populated",
+        "Finished today": "always"
+      }
+    }
   },
-  "line": {
-   "border": {
-    "value": "#E9DFC9",
-    "use": "Card borders."
-   },
-   "divider": {
-    "value": "#F0E7D6",
-    "use": "Row dividers inside cards."
-   },
-   "control": {
-    "value": "#E4D7BE",
-    "use": "Secondary button and input borders."
-   }
-  },
-  "text": {
-   "ink": {
-    "value": "#241C14",
-    "use": "Headings, row titles."
-   },
-   "body": {
-    "value": "#33291F",
-    "use": "Body text, primary button fill."
-   },
-   "muted": {
-    "value": "#6E6154",
-    "use": "Secondary text, captions."
-   },
-   "faint": {
-    "value": "#8A7A63",
-    "use": "Labels, eyebrow text, hints."
-   },
-   "link": {
-    "value": "#7A4A21",
-    "use": "Inline links.",
-    "hover": "#5C3517"
-   }
-  },
-  "affirm": {
-   "green": {
-    "value": "#3F5D34",
-    "use": "Hero action, active nav, mic, confirmed states."
-   },
-   "greenSoft": {
-    "value": "#EDF1EA",
-    "use": "Advisory and confirmation backgrounds."
-   },
-   "greenBorder": {
-    "value": "#DCE5D7"
-   },
-   "greenInk": {
-    "value": "#2F4429",
-    "use": "Text on greenSoft."
-   }
-  },
-  "caution": {
-   "clay": {
-    "value": "#A8492A",
-    "use": "Exploratory labels, conflicts, consent notes, destructive."
-   },
-   "claySoft": {
-    "value": "#F7EAE3"
-   },
-   "clayBorder": {
-    "value": "#EBD3C7"
-   },
-   "clayInk": {
-    "value": "#5C3A2A",
-    "use": "Text on claySoft."
-   }
-  },
-  "$rules": [
-   "Colour never carries meaning alone. Every source, state and priority also has a text label or a shape.",
-   "Clay is never used for ordinary emphasis. It means exploratory, conflicting, or destructive.",
-   "There is no red. Nothing in this product is an error the person caused."
-  ],
-  "section": {
-   "$note": "The five bands of the Today card. The tint covers the WHOLE band, header and rows, not a header strip. Each band also has a 5px left rail, an icon and its name in words, so it survives greyscale and a screen reader. No two bands share a hue. Fixed sequence: progress, attention, upcoming, later, completed.",
-   "progress": {
-    "band": "#E8EFE4",
-    "header": "#DDE8D8",
-    "border": "#CFDEC8",
-    "rail": "#4E6B42",
-    "ink": "#2F4429",
-    "icon": "play-circle",
-    "use": "In progress. Sage. Ink on band 9.0:1."
-   },
-   "attention": {
-    "band": "#F7E5DC",
-    "header": "#F2D8CB",
-    "border": "#E9CBBA",
-    "rail": "#A8542F",
-    "ink": "#5C3A2A",
-    "icon": "clock",
-    "use": "Needs attention. Terracotta, never red. Ink on band 8.2:1."
-   },
-   "upcoming": {
-    "band": "#E5EBF0",
-    "header": "#D8E2EA",
-    "border": "#CBD8E2",
-    "rail": "#51708A",
-    "ink": "#2F4557",
-    "icon": "chevron-circle",
-    "use": "Upcoming. Dusty blue, the one cool hue, so the nearest items read as clearly different. Ink on band 8.3:1."
-   },
-   "later": {
-    "band": "#F3E9D8",
-    "header": "#EBDDC6",
-    "border": "#E0D0B4",
-    "rail": "#8F7434",
-    "ink": "#5E4E36",
-    "icon": "sunset",
-    "use": "Later today. Warm cream. Ink on band 6.7:1."
-   },
-   "completed": {
-    "band": "#EDEAE3",
-    "header": "#E4E0D6",
-    "border": "#D8D3C7",
-    "rail": "#7E7466",
-    "ink": "#4F4740",
-    "icon": "check",
-    "use": "Completed today. Neutral stone, the quietest band. Ink on band 7.6:1."
-   },
-   "$rows": "Rows inside a band are white cards, radius 16, 1px border in the band's border value, 10px gap, 12px inset from the band edge."
-  }
- },
- "type": {
-  "display": {
-   "family": "Fraunces",
-   "fallback": "Georgia, serif",
-   "weights": [
-    600,
-    700
-   ],
-   "use": "Screen titles, card headings, the time of day line."
-  },
-  "body": {
-   "family": "Outfit",
-   "fallback": "system-ui, sans-serif",
-   "weights": [
-    400,
-    500,
-    600,
-    700
-   ],
-   "use": "Everything else."
-  },
-  "scale": {
-   "hero": {
-    "size": 34,
-    "weight": 700,
-    "family": "display",
-    "lineHeight": 1.12,
-    "letterSpacing": "-0.015em",
-    "use": "It's 9:41 PM, Saturday night."
-   },
-   "screen": {
-    "size": 26,
-    "weight": 700,
-    "family": "display",
-    "lineHeight": 1.2,
-    "use": "Card headings, Today, page titles."
-   },
-   "section": {
-    "size": 21,
-    "weight": 700,
-    "family": "display",
-    "use": "Nav bar titles, subsection headings."
-   },
-   "sentence": {
-    "size": 21,
-    "weight": 700,
-    "family": "body",
-    "lineHeight": 1.5,
-    "use": "The confirmation sentence. Editable phrases are underlined."
-   },
-   "rowTitle": {
-    "size": 17,
-    "weight": 600,
-    "family": "body",
-    "use": "Task and appointment titles."
-   },
-   "control": {
-    "size": 17,
-    "weight": 600,
-    "family": "body",
-    "lineHeight": 1,
-    "use": "EVERY button label. See button.scale."
-   },
-   "bodyText": {
-    "size": 15,
-    "weight": 400,
-    "family": "body",
-    "lineHeight": 1.5
-   },
-   "meta": {
-    "size": 14,
-    "weight": 600,
-    "family": "body",
-    "use": "Times in the row gutter."
-   },
-   "caption": {
-    "size": 13,
-    "weight": 400,
-    "family": "body",
-    "lineHeight": 1.45
-   },
-   "chip": {
-    "size": 12,
-    "weight": 600,
-    "family": "body"
-   },
-   "eyebrow": {
-    "size": 12,
-    "weight": 600,
-    "family": "body",
-    "letterSpacing": "0.09em",
-    "transform": "uppercase"
-   },
-   "groupHead": {
-    "size": 13,
-    "weight": 700,
-    "family": "body",
-    "letterSpacing": "0.07em",
-    "transform": "uppercase",
-    "use": "ANYTIME TODAY"
-   }
-  },
-  "$rules": [
-   "No Inter, Roboto or Arial.",
-   "Body text never below 13px. Row titles never below 17px.",
-   "Text size is also a user setting. See build-spec section on accessibility. The scale multiplies, it is not replaced."
-  ]
- },
- "button": {
-  "scale": {
-   "$rule": "One scale. This was enforced across 253 controls after an audit found six different label sizes.",
-   "standard": {
-    "fontSize": 17,
-    "weight": 600,
-    "lineHeight": 1,
-    "minHeight": 52,
-    "radius": 14
-   },
-   "hero": {
-    "fontSize": 19,
-    "weight": 700,
-    "lineHeight": 1,
-    "minHeight": 62,
-    "radius": 16,
-    "use": "One green page action only, such as Need Help Remembering."
-   }
-  },
-  "variants": {
-   "primary": {
-    "background": "text.body",
-    "color": "surface.page",
-    "border": "none"
-   },
-   "secondary": {
-    "background": "surface.card",
-    "color": "text.body",
-    "border": "1.5px solid line.control"
-   },
-   "hero": {
-    "background": "affirm.green",
-    "color": "surface.page",
-    "border": "none"
-   },
-   "cream": {
-    "background": "surface.band",
-    "color": "text.body",
-    "border": "none"
-   },
-   "danger": {
-    "background": "caution.claySoft",
-    "color": "caution.clay",
-    "border": "1.5px solid caution.clayBorder"
-   }
-  },
-  "$rules": [
-   "Primary is always left, secondary always right, in a 2-column grid of equal width.",
-   "Labels are short and near-equal length. Anything longer than two short words goes in the caption below, not on the button.",
-   "No third button in a row. The third option lives behind press and hold."
-  ],
-  "levels": {
-   "$note": "Three levels. Dark for the outcome, cream for the state, white for arrangement. Colour is never the only signal; the label and the icon carry it.",
-   "1": {
-    "fill": "#33291F",
-    "ink": "#FAF9F5",
-    "border": null,
-    "use": "Done, Yes. One per card."
-   },
-   "2": {
-    "fill": "#F3E9D8",
-    "ink": "#4A3D2C",
-    "border": "#E0D0B4",
-    "use": "In progress, Stop."
-   },
-   "3": {
-    "fill": "#FFFFFF",
-    "ink": "#5C5043",
-    "border": "#E4D7BE",
-    "use": "Move, Move reminder, No, More options."
-   }
-  },
-  "control": {
-   "size": 17,
-   "weight": 600,
-   "lineHeight": 1,
-   "radius": 14,
-   "minHeight": 54,
-   "paddingX": 8,
-   "gap": 7,
-   "iconSize": 17,
-   "note": "One scale everywhere. Legibility is never traded for an icon."
-  },
-  "icons": {
-   "Done": "check-circle",
-   "In progress": "play-circle",
-   "Stop": "stop-circle",
-   "Move": "arrow-right",
-   "Move reminder": "bell",
-   "Yes": "check-circle",
-   "No": "x-circle",
-   "More options": null,
-   "note": "Semantic or absent. No calendar glyph on Move, which does not touch a calendar. No three-dot glyph anywhere. More options carries no icon because at half width the label plus a glyph does not fit, and legibility wins."
-  }
- },
- "radius": {
-  "control": 14,
-  "hero": 16,
-  "card": 22,
-  "cardInner": 18,
-  "chip": 999,
-  "sheet": "26 26 0 0",
-  "bandRow": 16
- },
- "space": {
-  "pageGutter": 20,
-  "cardPadding": 18,
-  "rowGap": 12,
-  "buttonGap": 10,
-  "sectionGap": 16,
-  "bandHeaderPaddingY": 11,
-  "bandHeaderPaddingX": 16,
-  "bandHeaderGap": 9,
-  "bandContentPaddingTop": 10,
-  "bandContentPaddingX": 12,
-  "bandContentPaddingBottom": 12
- },
- "sectionLayout": {
-  "railWidth": 5,
-  "headerIconSize": 18,
-  "headerIconStroke": 2.1
- },
- "nav": {
-  "height": 56,
-  "paddingY": 6,
-  "paddingX": 8,
-  "gap": 4,
-  "labelSize": 12,
-  "labelWeight": 600,
-  "borderWidth": 1
- },
- "target": {
-  "minimum": 44,
-  "standard": 52,
-  "hero": 62,
-  "mic": 78,
-  "$rule": "44 is the floor, not the target. Standard controls are 52."
- },
- "icon": {
-  "style": "Inline stroke SVG, 24x24 viewBox, round caps and joins.",
-  "sizes": {
-   "inChip": 11,
-   "inline": 17,
-   "control": 19,
-   "nav": 21,
-   "feature": 22,
-   "mic": 32
-  },
-  "strokeWidth": {
-   "default": "1.9",
-   "emphasis": "2.2",
-   "small": "2.4"
-  },
-  "$rules": [
-   "Never emoji.",
-   "Icon-only controls always carry aria-label.",
-   "The Important star is the one filled shape in the system. It reads in greyscale, which a coloured dot does not."
-  ]
- },
- "motion": {
-  "$rule": "Minimal by default, and a Less movement setting removes what remains.",
-  "allowed": [
-   "Sheet slide up",
-   "Section collapse and expand",
-   "Listening state pulse"
-  ],
-  "forbidden": [
-   "Anything that moves a row the person may be about to tap",
-   "Auto-scroll",
-   "Content that reflows after render"
-  ]
- },
- "card": {
-  "$note": "Card anatomy. The title is the content; everything else is furniture. Time above the title, title at full width, one pill at most, top right.",
-  "padding": "16px 18px 18px 18px",
-  "radius": 18,
-  "gapTitle": 4,
-  "gapDetail": 5,
-  "gapFlags": 8,
-  "gapActions": 16,
-  "propertyGap": 5,
-  "pillPadding": "4px 9px",
+
   "type": {
-   "timeFixed": {
-    "size": 17,
-    "weight": 700,
-    "color": "#241C14",
-    "use": "An hour. Never wraps."
-   },
-   "timeAny": {
-    "size": 15,
-    "weight": 600,
-    "color": "#6E6154",
-    "use": "\"Any time\" when there is no hour."
-   },
-   "title": {
-    "size": 21,
-    "weight": 700,
-    "lineHeight": 1.28,
-    "tracking": "-0.005em",
-    "color": "#241C14",
-    "use": "The largest thing on the card. Sans, not the serif: the serif is the product's voice for page headings, and item titles are the person's own content."
-   },
-   "detail": {
-    "size": 15,
-    "weight": 400,
-    "lineHeight": 1.45,
-    "color": "#6E6154",
-    "use": "Place, link, reminder note."
-   },
-   "property": {
-    "size": 13,
-    "weight": 600,
-    "color": "#6E6154",
-    "use": "Repeats and similar. A glyph and a word, never a pill."
-   },
-   "provenance": {
-    "size": 12,
-    "weight": 700,
-    "use": "The one pill. Only when provenance changes what the card does."
-   }
+    "$rules": [
+      "One typeface. Two weights. Five sizes. This was enforced across the whole board set and a sixth size is a defect.",
+      "400 is body. 700 is everything else. There is no 500 and no 600."
+    ],
+    "display": { "family": "Atkinson Hyperlegible", "fallback": "system-ui, sans-serif", "weights": [400, 700] },
+    "body": { "family": "Atkinson Hyperlegible", "fallback": "system-ui, sans-serif", "weights": [400, 700] },
+    "webfont": "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+    "scale": {
+      "clock": { "size": 72, "weight": 700, "lineHeight": 0.92, "letterSpacing": "-0.03em", "use": "The time in the now band. Nowhere else." },
+      "display": { "size": 40, "weight": 700, "lineHeight": 1.05, "use": "Rare display moments." },
+      "screen": { "size": 34, "weight": 700, "lineHeight": 1.1, "use": "Page titles." },
+      "sentence": { "size": 22, "weight": 700, "lineHeight": 1.3, "use": "Section headings and the labels on large buttons." },
+      "rowTitle": { "size": 17, "weight": 700, "lineHeight": 1.0, "use": "Item titles, control labels, section labels. The workhorse." },
+      "bodyText": { "size": 17, "weight": 400, "lineHeight": 1.5, "use": "Body copy and nav labels." }
+    }
   },
-  "pillRule": "At most one pill per card. Only for provenance that changes behaviour: an appointment from a calendar, an appointment you added, a task from a care partner. NEVER for \"Context task\", which is true of almost everything."
- }
+
+  "button": {
+    "$rules": [
+      "One filled button per screen at most. Everything else is outlined.",
+      "Labels are 17/700 on standard controls and 22/700 on the large controls in the now band."
+    ],
+    "scale": {
+      "standard": { "fontSize": 17, "weight": 700, "lineHeight": 1.0, "minHeight": 48, "radius": 12, "paddingX": 16, "gap": 8 },
+      "large": { "fontSize": 22, "weight": 700, "lineHeight": 1.0, "minHeight": 64, "radius": 12, "paddingX": 16, "gap": 8, "use": "Answer controls in the now band." },
+      "hero": { "fontSize": 22, "weight": 700, "lineHeight": 1.0, "minHeight": 64, "radius": 12, "use": "Alias of large, kept so existing imports resolve." }
+    },
+    "filled": { "background": "#101214", "color": "#FFFFFF", "border": "none" },
+    "outlined": { "background": "transparent", "color": "#101214", "border": "2px solid #DCDEE0" },
+    "outlinedOnGreen": { "background": "transparent", "color": "#FFFFFF", "border": "2px solid rgba(255,255,255,0.7)" },
+    "filledOnGreen": { "background": "#FFFFFF", "color": "#005C4B", "border": "none" }
+  },
+
+  "radius": {
+    "control": 12,
+    "card": 12,
+    "chip": 999,
+    "pill": 999,
+    "sheet": { "split": 12 },
+    "$note": "Three values only: 12, 999 and 0. 227 uses of 12, 22 of 999."
+  },
+
+  "space": {
+    "pageGutter": 24,
+    "cardPadding": 24,
+    "scale": [4, 8, 12, 16, 24, 32],
+    "gap": { "tight": 4, "default": 8, "related": 12, "loose": 16 },
+    "$note": "Horizontal page gutter is 24 everywhere. Gaps come from the 4px scale: 8 and 12 carry most of the product."
+  },
+
+  "layout": {
+    "dayGrid": {
+      "gridTemplateColumns": "24px 92px 2px 1fr 24px",
+      "$note": "The spine of the product. 79 occurrences across the 66 app screens. Left gutter, time column, the 2px ink rail, content, right gutter. The rail is continuous down the whole day and does not break at a section label.",
+      "columns": {
+        "gutter": 24,
+        "time": { "width": 92, "align": "right", "size": 17, "weight": 700, "color": "#4B5157" },
+        "rail": { "width": 2, "color": "#101214" },
+        "content": "1fr"
+      }
+    },
+    "screenWidth": 390
+  },
+
+  "nav": {
+    "height": 72,
+    "minHeight": 72,
+    "gap": 4,
+    "paddingX": 0,
+    "paddingY": 0,
+    "labelSize": 17,
+    "labelWeight": 400,
+    "borderWidth": 3,
+    "$note": "Four items, icon above label, each at least 72px tall. The active item carries a 3px top border and ink colour; the rest are text.secondary. Labels are words, never icons alone.",
+    "items": ["Today", "Add", "Find", "Help"]
+  },
+
+  "icon": {
+    "sizes": { "standard": 19, "nav": 22, "small": 18, "mic": 22 },
+    "strokeWidth": { "default": 2.1, "small": 2.3, "heavy": 2.6 },
+    "$note": "Stroke-drawn, no fills. 19px is the default; 22px in the nav and for the mic."
+  },
+
+  "target": {
+    "standard": 48,
+    "comfortable": 56,
+    "large": 64,
+    "nav": 72,
+    "mic": 48,
+    "$note": "48 is the floor, not the target. 142 controls at 48, 125 at 56, 61 at 64, 48 at 72."
+  }
 }
