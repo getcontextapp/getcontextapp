@@ -26,7 +26,7 @@ function render(element: ReactNode) {
 
 test('Add has a check action and voice entry with no save action', () => {
   const html = render(<CaptureDraft plannedFor={date}><AddScreen /></CaptureDraft>)
-  assert.match(html, /Add a plan.*Your plan.*Check it.*Speak instead/)
+  assert.match(html, /Tell Context your plan.*Your plan.*Check it.*Speak instead.*Take a photo/)
   assert.doesNotMatch(html, /Yes, that|Save/)
 })
 

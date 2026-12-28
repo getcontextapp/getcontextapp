@@ -12,20 +12,9 @@ const legacyLimits = new Map<string, number>([
   ['src/app/auth/reviewer/page.tsx', 10],
   ['src/app/care-partner/CarePartnerClient.tsx', 50],
   ['src/app/mci-user/MCIUserClient.tsx', 69],
-  ['src/components/calendar/CalendarCard.tsx', 26],
-  ['src/components/mci/ActivityLogModal.tsx', 8],
-  ['src/components/mci/ContextCardDisplay.tsx', 15],
-  ['src/components/mci/DailyReflection.tsx', 18],
   ['src/components/mci/EditTaskSheet.tsx', 11],
-  ['src/components/mci/FeatureDiscoveryCard.tsx', 6],
-  ['src/components/mci/HouseholdCode.tsx', 7],
-  ['src/components/mci/NaturalLanguagePlanComposer.tsx', 55],
   ['src/components/mci/ReadOnlyDailyReflection.tsx', 3],
-  ['src/components/mci/ReminderSettings.tsx', 22],
   ['src/components/mci/TaskScheduleFields.tsx', 13],
-  ['src/components/notifications/NotificationUpdates.tsx', 24],
-  ['src/components/weekly/WeeklySummaryCard.tsx', 4],
-  ['src/components/weekly/WeeklySummaryView.tsx', 29],
 ])
 
 function tsxFiles(directory: string): string[] {

@@ -1,4 +1,6 @@
-import Link from 'next/link'
+import { Open } from '@/components/participant/Navigation'
+import { Card } from '@/components/today/primitives'
+import { inset } from '@/components/daily-loop/frame-style'
 
 interface Props {
   href: string
@@ -6,31 +8,9 @@ interface Props {
 }
 
 export default function WeeklySummaryCard({ href, role }: Props) {
-  return (
-    <Link
-      href={href}
-      className="group block rounded-card border border-sage-200 bg-gradient-to-br from-sage-50 to-cream-50 p-4 shadow-card
-                 focus:outline-none focus-visible:ring-4 focus-visible:ring-sage-200"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sage-100 text-2xl"
-          aria-hidden="true"
-        >
-          🌿
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold text-warm-900">View weekly summary</span>
-          <span className="mt-0.5 block text-sm leading-5 text-warm-500">
-            {role === 'care_partner'
-              ? 'See the completed week at a glance'
-              : 'See how your completed week went'}
-          </span>
-        </span>
-        <span className="text-2xl text-sage-500 transition-transform group-active:translate-x-1" aria-hidden="true">
-          ›
-        </span>
-      </div>
-    </Link>
-  )
+  return <Card title="Weekly summary" description={role === 'care_partner'
+    ? 'See the completed week at a glance'
+    : 'See how your completed week went'}>
+    <div style={inset}><Open href={href} label="View weekly summary" /></div>
+  </Card>
 }

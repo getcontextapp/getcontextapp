@@ -13,6 +13,13 @@ export const field = {
   background: color.surface.card.value, color: color.text.ink.value,
 }
 
+export const writingField = {
+  ...field, borderRadius: 0, borderInline: 'none', background: 'transparent',
+  borderBlockStartColor: color.text.body.value,
+  paddingInline: 0, fontSize: tokens.type.scale.sentence.size,
+  lineHeight: tokens.type.scale.sentence.lineHeight, resize: 'vertical' as const,
+}
+
 export function writtenClock(hours: number, minutes: number) {
   const time = minutes ? `${hours % 12 || 12}:${String(minutes).padStart(2, '0')}` : `${hours % 12 || 12}`
   return `${time} in the ${hours < 12 ? 'morning' : hours < 18 ? 'afternoon' : 'evening'}`

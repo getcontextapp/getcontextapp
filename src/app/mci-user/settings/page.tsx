@@ -14,6 +14,7 @@ export default async function SettingsPage() {
     <Card title="Seeing and hearing"><div style={inset}>
       <p>Change text size using your browser or device settings. Reminder sounds follow your device settings.</p>
       <Open href="/mci-user/notifications" label="How reminders arrive" />
+      <Open href="/mci-user/settings/reminders" label="Set up reminders" />
     </div></Card>
     <Card title="People"><div style={inset}><p>{contact ? `${contact.name} is your care partner.` : 'No care partner is connected.'}</p>
       {!contact && <Open href="/mci-user/settings/invite" label="Invite someone to help" />}</div></Card>
