@@ -43,20 +43,24 @@ In `docs/handoff/`:
    behind it. Read before touching any SMS or notification code
 7. `wiring-appointments-tasks.md` — what every control does, for both item types, from
    both sources. Read it before touching any card, band or sync code
-8. `boards/*.dc.html` — 74 reference screens, the current redesign. `E*` are the 66
-   app screens, `W*` the 8 site pages. Rendering reference, not spec.
-   `boards-2026-09-concepts/` holds the 81 superseded September concepts. Read those
-   for history only. Never build from them.
+8. `boards-standalone/*.html` — **the design.** All 74 boards as self-contained
+   HTML. Open one in a browser and it renders at its design width, no runtime and
+   no build step. `E*` are the 66 app screens at 390px, `W*` the 8 site pages.
+   Open the file for a screen before you build it and port what is there.
+   `boards/*.dc.html` are the same boards in their canvas wrapper. They load a
+   `./support.js` that was never exported, so they do NOT render standalone.
+   `boards-2026-09-concepts/` holds the 81 September `C` boards, history only.
+   Build from neither of those two.
 
 Where they disagree, `build-spec.md` wins.
 
 ## The design files, and how exactly to follow them
 
 **Absolute path on this machine:**
-`/Users/coduser/Documents/New project/getcontextapp/docs/handoff/boards`
-**In-repo path:** `docs/handoff/boards/`
+`/Users/coduser/Documents/New project/getcontextapp/docs/handoff/boards-standalone`
+**In-repo path:** `docs/handoff/boards-standalone/`
 
-Every `.dc.html` file there is a finished screen at 390pt phone width, standalone, and
+Every `.html` file there is a finished screen at 390pt phone width, standalone, and
 opens in any browser. They are the approved design. Open the ones your task touches
 before you write a line, and keep them open while you work.
 
@@ -72,7 +76,13 @@ you think a screen needs something the boards do not have, stop and ask. An unre
 addition is a defect, exactly like a missing feature.
 
 **Values come from `design-tokens.json`, never from the HTML.** The boards are how it
-should look. The tokens are what to type.
+should look. The tokens are what to type. As of 28 Dec the tokens are regenerated
+from `boards-standalone/`, so the two describe one system and following the tokens
+now produces the boards. Before that date the tokens held the superseded September
+system (Fraunces, Outfit, cream page, olive accent), which is why every screen built
+against them came out in the wrong colours and typeface while appearing to follow
+the rules. The public marketing routes are the one deliberate exception: they keep
+the typeface and palette of `landing-site/`.
 
 **Scope discipline.** Change only what the task names. Do not touch a file, a screen or
 a component outside the stated scope, even to improve it.
