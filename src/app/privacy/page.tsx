@@ -1,181 +1,75 @@
-import Link from 'next/link'
+import { SiteDocument } from '@/components/site/SiteDocument'
 
-export const metadata = {
-  title: 'Privacy Policy | Context',
-}
+export const metadata = { title: "Privacy · Context" }
 
 export default function PrivacyPage() {
-  return (
-    <main className="min-h-svh bg-cream-50 px-6 py-10">
-      <article className="mx-auto max-w-3xl space-y-8">
-        <header className="space-y-3">
-          <Link href="/" className="text-sm font-medium text-terracotta-500 underline underline-offset-2">
-            Context
-          </Link>
-          <h1 className="font-serif text-3xl font-semibold text-warm-900">Privacy Policy</h1>
-          <p className="text-sm text-warm-400">Last updated: September 18, 2026</p>
-        </header>
+  return <SiteDocument name="privacy">
+<nav><div className={"wrap"}>
+  <a className={"brand"} href={"/"} style={{"textDecoration": "none", "color": "inherit"}}><i></i>Context</a>
+  <span className={"navlinks"}><a className={"l"} href={"/how"}>How it works</a><a className={"l"} href={"/care"}>For care partners</a><a className={"l"} href={"/#price"}>Pricing</a><a className={"l"} href={"/support"}>Support</a></span>
+  <a className={"cta"} href={"/#start"}>Get started</a>
+</div></nav>
+<main className={"doc"} style={{"paddingTop": "88px"}}>
+  <h1>Privacy</h1>
+  <p className={"intro"}>What Context saves, who can see it, and how long we keep it. Written to be read once and understood, not to protect us.</p>
 
-        <section className="card space-y-5 p-6 text-warm-700">
-          <p>
-            Context is a cognitive continuity web app that helps people remember daily
-            activities, keep track of plans, receive gentle reminders, connect read-only
-            calendar information, and share a calm view of the day with a care partner.
-          </p>
+<h2 id={"keeps"}>What is saved</h2>
+<ul>
+  <li>The things you put in, and your days</li>
+  <li>Your recaps, in your own words</li>
+  <li>Photographs you take of notes and letters</li>
+  <li>Your mobile number</li>
+  <li>What came in from a calendar or list you connected</li>
+</ul>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Information We Collect</h2>
-          <p>
-            We may collect your name, email address, phone number, account role, household
-            information, care partner information, app settings, plans, completed activities,
-            moved or deleted tasks, repeat rules, daily reflections, reflection tags, calendar
-            items you connect, SMS messages sent to or from Context, recovery confirmations and
-            rejections, notification preferences, device push subscriptions, notification delivery
-            and opening status, support requests, pilot form entries, and app usage information needed
-            to provide the service.
-          </p>
+<h2>Who can see it</h2>
+<p><b>You.</b> All of it, at any time, and you can download the lot.</p>
+<p><b>The person helping you</b>, if you have one, and only the parts you switched on. You
+   can switch any of them off and they cannot switch anything back on.</p>
+<p><b>Nobody else.</b> Not a doctor, not your family, not an insurer, not an advertiser.
+   We do not sell what you write and we do not show it to anyone to make money.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">How We Use Information</h2>
-          <p>
-            We use information to create and manage accounts, link households, show daily plans,
-            support recall and re-entry, generate ContextRank suggestions, send reminders, process
-            SMS commands, prepare daily summaries, show care partner views, provide support, monitor
-            pilot reliability, prevent duplicate tasks, and improve safety and usability.
-          </p>
-          <p>
-            Context uses AI services to help parse natural-language plans, summarize reflections,
-            and phrase recall support in plain language. AI output is supportive and informational.
-            It is not a medical diagnosis, treatment, emergency service, or substitute for a care
-            professional.
-          </p>
+<h2>Doctors</h2>
+<p>No clinician has a login to Context and none can be given one. If you want your doctor
+   to see something, you make a file yourself and hand it over. That file holds dates,
+   times and counts. It does not hold the name of any medicine, what any appointment was
+   for, or anything you wrote.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Text Messaging</h2>
-          <p>
-            If you provide a mobile phone number and opt in, Context may send reminder text
-            messages and daily summary text messages related to your use of the app. Message and
-            data rates may apply. Message frequency may vary based on your reminder settings and
-            activity.
-          </p>
-          <p>
-            Context may also receive SMS replies such as DONE, MOVE, DELETE, HELP, and STOP so it
-            can update plans or stop messages. We do not share SMS opt-in data or consent records
-            for marketing.
-          </p>
+<h2>Where it lives</h2>
+<p>On our servers in the United States, encrypted on the way there and while it sits there.
+   Photographs are read by a machine to find the words in them and are not looked at by a
+   person.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">App Notifications</h2>
-          <p>
-            If you enable notifications on a supported device, Context may send gentle reminders
-            and updates through your browser or installed web app. Context stores the device push
-            subscription needed for delivery and limited delivery and opening information. You can
-            turn notifications off in Context or in your device settings. Lock-screen content may
-            be visible to anyone who can view your device, so Context uses limited detail by default.
-          </p>
+<h2>How long we keep it</h2>
+<p>For as long as you use Context. If you delete something it is gone within thirty days.
+   If you close your account everything goes within thirty days and we cannot get it back
+   after that.</p>
+<p>Context never deletes anything on its own. Not after a year of silence, not if you stop
+   paying, not if you stop opening the app.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Sharing Information</h2>
-          <p>
-            We do not sell your personal information. We do not share mobile opt-in information,
-            phone numbers, or SMS consent information with third parties or affiliates for marketing
-            or promotional purposes.
-          </p>
-          <p>
-            We may share information with service providers that help operate Context, such as
-            hosting, authentication, email, SMS delivery, database, and AI service providers. These
-            providers may use information only to provide services to Context and not for their own
-            marketing.
-          </p>
-          <p>
-            Service providers may include hosting, database, authentication, SMS delivery, email,
-            analytics, calendar connection, and AI processing providers. We may also disclose
-            information if required by law, to protect safety, or with your consent.
-          </p>
+<h2>Location</h2>
+<p>If you turn on places, your phone works out when you have arrived somewhere you set up.
+   That stays on your phone. It is not sent to us, it is not shown to anyone helping you,
+   and it is not in any file you make for a doctor.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Care Partner Access</h2>
-          <p>
-            If you join a household with a care partner, your plans, completed items, calendar
-            previews, reflections, tags, and reassurance summaries may be visible to that care
-            partner inside Context and may be included in care partner messages. Care partners do
-            not receive a live location feed from Context.
-          </p>
+<div className={"dark"}>
+<h2>Things we do not do</h2>
+<p>We do not track you across other apps or websites. We do not build an advertising
+   profile. We do not use what you write to train anything. We have no business model that
+   depends on knowing more about you than you have told us.</p>
+</div>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Calendar Access</h2>
-          <p>
-            If you connect Google Calendar, Context asks for read-only access so it can show helpful
-            calendar events inside Context. Context cannot create, edit, delete, or send events in
-            your Google Calendar.
-          </p>
-          <p>
-            Calendar data is used only to provide and improve visible Context features, including
-            the calendar card, care partner calendar preview, and ContextRank suggestions. Context
-            may send a limited portion of Google Calendar data, such as an event title and source
-            label, to the Anthropic commercial API to normalize activity wording for ContextRank.
-            Context uses Anthropic&apos;s Build tier and does not send Google OAuth tokens, attendee
-            lists, or the complete calendar record for this purpose. Anthropic states that commercial
-            API inputs and outputs are not used to train its models by default. Unless a different
-            contractual retention setting applies, Anthropic may retain API inputs and outputs for
-            up to 30 days. We do not sell Google user data, use it for advertising, or use it to train
-            general-purpose AI models. You can disconnect calendar access in Context settings or in
-            your Google Account.
-          </p>
-          <p>
-            Context&apos;s use and transfer of information received from Google APIs adheres to the
-            Google API Services User Data Policy, including the Limited Use requirements.
-          </p>
+<p className={"updated"}>Last updated 23 December 2026.</p>
 
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Research and Pilot Use</h2>
-          <p>
-            Context is currently used in a pilot setting. Pilot data may be reviewed by the Context
-            team to provide support, understand reliability, and improve the product. Any separate
-            research consent materials provided to participants control the research use described
-            in those materials.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Pilot Feature Rollout</h2>
-          <p>
-            During the pilot, some new features may be tested first with internal households before
-            participant rollout. This helps us check safety, usability, and reliability before
-            introducing changes to older adults and care partners.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Your Choices</h2>
-          <p>
-            You can ask us to access, correct, export, or delete information associated with your
-            account, subject to legal, security, backup, and research record requirements. You can
-            disconnect Google Calendar in Context or from your Google Account. You can opt out of
-            SMS messages by replying STOP, and you can disable app notifications in Context or in
-            your device settings.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Data Security</h2>
-          <p>
-            We use reasonable technical and organizational safeguards to protect information.
-            However, no internet-based service can be guaranteed to be completely secure.
-          </p>
-          <p>
-            If a security incident occurs, we will assess our obligations under applicable law,
-            including federal and state privacy and breach-notification requirements.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Children</h2>
-          <p>
-            Context is not intended for children under 18.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">U.S. State Privacy Rights</h2>
-          <p>
-            Depending on where you live, you may have rights to request access, correction,
-            deletion, portability, or information about how personal information is used. We do not
-            sell personal information or share it for cross-context behavioral advertising.
-          </p>
-
-          <h2 className="font-serif text-xl font-semibold text-warm-900">Contact</h2>
-          <p>
-            If you have questions about this policy, contact us at{' '}
-            <a className="text-terracotta-500 underline underline-offset-2" href="mailto:getcontextapp@gmail.com">
-              getcontextapp@gmail.com
-            </a>
-            .
-          </p>
-        </section>
-      </article>
-    </main>
-  )
+</main>
+<footer><div className={"wrap"}>
+  <div className={"fgrid"}>
+    <div><div className={"brand"} style={{"fontSize": "24px"}}><i></i>Context</div>
+      <p className={"disc"} style={{"marginTop": "18px"}}>A place to put your day.</p></div>
+    <div><h5>Product</h5><a href={"/how"}>How it works</a><a href={"/care"}>For care partners</a><a href={"/#price"}>Pricing</a><a href={"/#start"}>Get started</a></div><div><h5>Help</h5><a href={"/support"}>Support</a><a href={"/support#contact"}>Contact</a><a href={"/accessibility"}>Accessibility</a></div><div><h5>Legal</h5><a href={"/privacy"}>Privacy</a><a href={"/terms"}>Terms</a><a href={"/privacy#keeps"}>What Context keeps</a></div>
+  </div>
+  <p className={"disc"}>&copy; 2026 Context. Not a medical device and not a substitute for care.
+    For anything that matters, set an alarm on your phone as well.</p>
+</div></footer>
+  </SiteDocument>
 }
