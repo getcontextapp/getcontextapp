@@ -36,6 +36,7 @@ export default async function SettingsPage() {
         <FlatRow title="Your calendars and lists" description="View your calendar and linked account" href="/mci-user/calendar" />
       </FlatGroup>
       <FlatGroup title="Your words">
+        <FlatRow title="Your photographs" description="Open or delete the photos you kept" href={settings + '/photos'} />
         <FlatRow title="Your notes" description="Read what you wrote" href="/mci-user/journal" />
         <FlatRow title="What Context keeps" description="Read how Context uses your data" href="/privacy" />
         <FlatRow title="If something happens to you" description="Ask Context about planning ahead" href={settings + '/after'} />

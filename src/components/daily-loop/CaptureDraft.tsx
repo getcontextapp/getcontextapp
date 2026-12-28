@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Card, ChoiceGrid, Control, SentenceConfirm } from '@/components/today/primitives'
 import { Open } from '@/components/participant/Navigation'
 import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
+import type { PhotoItem } from '@/lib/photo-items'
 import type { CreatePlannedActivityPayload } from '@/types'
 import { Frame, inset, stack, writtenClock, writtenDate } from './Frame'
 import { writingField } from './frame-style'
@@ -30,14 +31,13 @@ const add = '/mci-user/add'
 const today = '/mci-user'
 type Draft = Pick<CreatePlannedActivityPayload, 'category' | 'note' | 'expected_period' | 'expected_time' |
   'reminder_window_start' | 'reminder_window_end' | 'repeat_rule'> & {
-    planned_for?: string; preparation_minutes?: number
+    planned_for?: string; preparation_minutes?: number; photoKind?: PhotoItem['kind']
   }
 const repeat = { none: 'just once', daily: 'every day', weekdays: 'on weekdays', weekly: 'every week' }
 
 function useDraftState(plannedFor: string) {
   const router = useRouter()
   const [photo, setPhoto] = useState<File | null>(null)
-  const [photoText, setPhotoText] = useState('')
   const [text, setText] = useState('')
   const [clarification, setClarification] = useState<{ question: string; suggestedMessage?: string } | null>(null)
   const [items, setItems] = useState<Draft[]>([])
@@ -122,14 +122,16 @@ function useDraftState(plannedFor: string) {
   function save() {
     const [first, ...rest] = items
     if (!first) return
-    void request({ action: 'save', planned_for: plannedFor, confirm_duplicates: duplicate,
-      items: [{ ...first, planned_for: first.planned_for ?? plannedFor }] }, () => {
+    const { photoKind, ...plan } = first
+    const body = photoKind === 'note' ? { action: 'save_exact', message: plan.note }
+      : { action: 'save', planned_for: plannedFor, confirm_duplicates: duplicate,
+          items: [{ ...plan, planned_for: plan.planned_for ?? plannedFor }] }
+    void request(body, () => {
       setDuplicate(false)
       setItems(rest)
       if (!rest.length) {
         setText('')
         setPhoto(null)
-        setPhotoText('')
         router.push(today)
         router.refresh()
       }
@@ -144,7 +146,7 @@ function useDraftState(plannedFor: string) {
     router.push(add)
   }
 
-  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, save, change, clarification, parse, reviseTime, photo, setPhoto, photoText, setPhotoText }
+  return { text, setText, items, plannedFor, pending, error, duplicate, write, startVoice, manual, setManual, check, review, save, change, clarification, parse, reviseTime, photo, setPhoto }
 }
 
 const DraftContext = createContext<ReturnType<typeof useDraftState> | null>(null)
@@ -213,10 +215,11 @@ export function CheckScreen() {
           <Control label="Change something else" onClick={draft.change} />
         </> : draft.pending ? <p role="status">Saving your plan…</p> : <SentenceConfirm
           sentences={[{ id: 'current', parts: [
-            `${item.note}, ${writtenDate(item.planned_for ?? draft.plannedFor)}, `,
+            ...(item.photoKind === 'note' ? [`Save “${item.note}” as a note.`] : [
+            `${item.photoKind === 'appointment' ? 'Save as a plan: ' : ''}${item.note}, ${writtenDate(item.planned_for ?? draft.plannedFor)}, `,
             item.expected_time ? { field: 'time', text: timing } : timing,
             `, ${repeat[item.repeat_rule ?? 'none']}`,
-            item.preparation_minutes ? `, with ${item.preparation_minutes} minutes to get ready.` : '.',
+            item.preparation_minutes ? `, with ${item.preparation_minutes} minutes to get ready.` : '.',]),
           ] }]}
           onConfirm={draft.save} onChange={draft.change} onEdit={() => setTimeQuestion(true)} />}
         {draft.duplicate && <p role="alert">This looks like a plan you already have. Confirm again to keep both, or choose Change.</p>}
@@ -228,8 +231,15 @@ export function CheckScreen() {
 
 export function PhotoScreen({ items = false }: { items?: boolean }) {
   const draft = useDraft()
-  return <PhotoCapture items={items} photo={draft.photo} text={draft.photoText}
-    onPhoto={draft.setPhoto} onText={draft.setPhotoText} onCheck={text => { draft.write(text); draft.parse(text) }} pending={draft.pending} />
+  return <PhotoCapture items={items} photo={draft.photo} onPhoto={draft.setPhoto}
+    onCheck={selected => {
+      draft.write(selected.map(item => item.title).join('\n'))
+      draft.review(selected.map(item => ({
+        category: item.kind === 'medicine' ? 'medication' : 'custom',
+        note: item.title, expected_period: 'anytime', expected_time: item.time,
+        planned_for: item.date ?? draft.plannedFor, photoKind: item.kind,
+      })))
+    }} pending={draft.pending} />
 }
 
 export function ListeningScreen() {

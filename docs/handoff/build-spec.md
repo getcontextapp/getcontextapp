@@ -1202,6 +1202,18 @@ Google write scope flips `sync_direction`, changes nothing else.
 
 ---
 
+### Photographs and the items they contain
+
+A photograph of a note or letter is saved independently of anything Context reads
+from it. Keep it in private Supabase storage, scoped to the owner through RLS.
+Only short-lived signed links can open it. The only outside service that receives
+the image is Anthropic, to read the words in it. Nobody reviews the image by hand.
+A deleted photo is gone within thirty days.
+
+The photo can be kept on its own. Extracted items stay in review until the person
+has seen each one written out, chosen to keep it, and confirmed it. An unreadable
+photo never creates an item.
+
 ## 22. Failure states, all of them
 
 Every one of these has a designed screen. None may fall back to a spinner or a toast.
