@@ -16,12 +16,16 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
   together?: boolean; partnerName?: string; fromSettings?: boolean; trialAvailable?: boolean
 }) {
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
+  const [pendingAction, setPendingAction] = useState<'free' | 'trial' | null>(null)
+  const busy = pendingAction !== null
   const submitting = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
   useEffect(() => () => activeRequest.current?.abort(), [])
-  const [trialFailed, setTrialFailed] = useState(false)
-  const [error, setError] = useState('')
+  const [feedback, setFeedback] = useState<{ area: 'free' | 'paid'; text: string; offerFree?: boolean } | null>(null)
+  const paidFeedback = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (feedback?.area === 'paid') paidFeedback.current?.scrollIntoView({ block: 'nearest' })
+  }, [feedback])
   const name = partnerName || 'The person helping you'
   const free = together ? ['Everything on the solo free plan', `${name} can see what is on your day`,
     `${name} can send you 1 reminder a day`, `${name} cannot add or change anything`,
@@ -35,9 +39,8 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
     submitting.current = true
     const request = new AbortController()
     activeRequest.current = request
-    setBusy(true)
-    setError('')
-    setTrialFailed(false)
+    setPendingAction(action)
+    if (action === 'trial' || !feedback?.offerFree) setFeedback(null)
     try {
       const res = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }), signal: request.signal })
@@ -49,11 +52,14 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
       router.replace(fromSettings ? '/mci-user/settings/plan' : '/onboarding/intro')
     } catch (e) {
       if (request.signal.aborted) return
-      setTrialFailed(action === 'trial')
-      setError(action === 'trial' ? 'Context could not start your trial. You can try again or stay on free.'
-        : e instanceof Error ? e.message : 'Context could not check your plan. Please try again.')
+      setFeedback({
+        area: action === 'trial' || feedback?.offerFree ? 'paid' : 'free',
+        text: action === 'trial' ? 'Context could not start your trial. You can try again or stay on free.'
+          : e instanceof Error ? e.message : 'Context could not check your plan. Please try again.',
+        offerFree: action === 'trial' || feedback?.offerFree,
+      })
       submitting.current = false
-      setBusy(false)
+      setPendingAction(null)
     } finally {
       activeRequest.current = null
     }
@@ -85,8 +91,9 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
       {price('Free', 'always')}
       {list(free)}
       <div style={{ display: 'grid', marginBlockStart: space.gap.related }}>
-        <Control label="Stay on free" outline="faint-full" height="comfortable" disabled={busy} onClick={() => void choose('free')} />
+        <Control label={pendingAction === 'free' ? 'Continuing…' : 'Stay on free'} outline="faint-full" height="comfortable" disabled={busy} onClick={() => void choose('free')} />
       </div>
+      <p aria-live="polite" aria-atomic="true">{feedback?.area === 'free' ? feedback.text : ''}</p>
     </section>
     <section style={{ ...card, borderColor: color.text.ink.value }} aria-label={together ? 'Context Together' : 'Context Plus'}>
       <h2 style={planLabel}>{together ? 'Context Together' : 'Context Plus'}</h2>
@@ -95,15 +102,19 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
       <p style={explanation}>{together ? `Or $79 a year. ${name} pays for this one. You never need a card.`
         : 'Or $44 a year, which is 8 months at the monthly price.'}</p>
       <div style={{ display: 'grid', marginBlockStart: space.gap.related }}>
-        {(together || trialAvailable) && <Control label={together ? 'Choose this' : 'Try it for 30 days'} variant="hero" disabled={busy}
-          onClick={() => together ? setError('The care partner payment setup is not available yet.') : void choose('trial')} />}
+        {(together || trialAvailable) && <Control label={together ? 'Choose this' : pendingAction === 'trial' ? 'Starting your trial…' : 'Try it for 30 days'} variant="hero" disabled={busy}
+          onClick={() => together ? setFeedback({ area: 'paid', text: 'The care partner payment setup is not available yet.' }) : void choose('trial')} />}
+      </div>
+      <div ref={paidFeedback} style={feedback?.area === 'paid' ? { display: 'grid', gap: space.gap.related, marginBlockStart: space.gap.related } : undefined}>
+        <p aria-live="polite" aria-atomic="true">{feedback?.area === 'paid' ? feedback.text
+          : pendingAction === 'trial' ? 'Starting your trial…' : ''}</p>
+        {feedback?.offerFree &&
+          <Control label={pendingAction === 'free' ? 'Continuing…' : 'Continue on free'} outline="faint-full"
+            height="comfortable" disabled={busy} onClick={() => void choose('free')} />}
       </div>
     </section>
     <p style={{ ...explanation, marginBlock: space.pageGutter }}>{together
       ? 'Moving from the solo plan brings everything with you. Nothing is set up again and nothing is lost.'
       : 'No card needed to start the trial. If you stop paying you go back to free with everything still here.'}</p>
-    {error && <p role="alert">{error}</p>}
-    {trialFailed && <Control label="Continue on free" outline="faint-full" height="comfortable" disabled={busy}
-      onClick={() => void choose('free')} />}
   </Frame>
 }
