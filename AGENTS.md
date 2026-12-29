@@ -129,7 +129,11 @@ The QA pass compares the built screen against its board, side by side, and check
    hardcoded hex anywhere.
 3. **Nothing added.** Every element on screen exists in the board or in `build-spec.md`.
    Anything else is flagged, whatever its merit.
-4. **Nothing dropped.** Every element in the board exists on screen.
+4. **Nothing dropped.** Every element in the board exists on screen. For each screen,
+   list the board's structural elements and mark each as matching or discrepant.
+   Include the grid or card, headers, selection state, legend and detail layout
+   when present. Name any component the board shares with another screen and
+   verify that the implementation reuses it.
 5. **The acceptance criteria**, `build-spec.md` section 24, all fourteen, as tests that
    actually ran.
 6. **The invariant contract**, section 16, rendered three ways: a full day, a quiet day,

@@ -187,8 +187,8 @@ inside the Today card, so the whole day lives in one place.
 
 The participant's web app reads the device clock and IANA timezone when it opens
 and when it returns to the foreground. It uses that timezone without prompting and
-updates the participant's stored timezone in the background. A scheduled task keeps
-its stored local wall time. Provider appointments with an exact timestamp render at
+updates the participant's stored timezone in the background. A one-time timed task with a recorded scheduling timezone keeps its actual
+instant. Legacy and repeating tasks without that timezone use their stored wall time. Provider appointments with an exact timestamp render at
 that instant in the device timezone.
 
 Care partner screens use the linked participant's timezone. A care partner's device
@@ -435,15 +435,11 @@ Specification:
 
 ## 8. Full calendar page
 
-Orientation surface, not an action surface.
-
-- Week and Month toggle.
-- Month grid with a dot marking days that have anything scheduled.
-- Selected-day list shows both sources with source labels.
-- **No marking controls on this page.** No Done, no Yes or No, no In progress.
-- Tapping a day scrolls the same Today card component used on the home screen. One
-  component, two placements.
-- `Back to Today` returns home.
+The participant calendar shows the month as a seven-column table. A square marks
+days with a visible plan or appointment. Select a date to see its items below the
+grid, with the same timeline, row controls and marks as Today. Swipe the table
+or use Page Up and Page Down from a focused date to change months. Go to today
+returns to Today.
 
 ---
 
