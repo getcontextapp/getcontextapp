@@ -13,7 +13,7 @@ function persistTimeZone(userId: string, zone: string) {
   const key = `context-timezone-sync:${userId}`
   desiredZones.set(key, zone)
   if (writes.has(key)) return
-  const request = writeTimeZone(key, zone).finally(() => {
+  const request = writeTimeZone(key, userId, zone).finally(() => {
     writes.delete(key)
     const next = desiredZones.get(key)
     if (next && next !== zone) persistTimeZone(userId, next)
@@ -21,7 +21,7 @@ function persistTimeZone(userId: string, zone: string) {
   writes.set(key, request)
 }
 
-async function writeTimeZone(key: string, zone: string) {
+async function writeTimeZone(key: string, userId: string, zone: string) {
   if (savedZones.get(key) === zone) return
 
   // A short pending entry covers a full-page navigation while keepalive finishes.
@@ -37,7 +37,7 @@ async function writeTimeZone(key: string, zone: string) {
     const response = await fetch('/api/profile/timezone', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ timezone: zone }),
+      body: JSON.stringify({ timezone: zone, userId }),
       keepalive: true,
     })
     saved = response.status === 204

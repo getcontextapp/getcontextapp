@@ -9,7 +9,7 @@ export async function PATCH(request: Request) {
 
   const db = await createServerClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) return new Response(null, { status: 401 })
+  if (!user || body?.userId !== user.id) return new Response(null, { status: 401 })
   const { error } = await db.from('profiles').update({ timezone }).eq('user_id', user.id)
     .eq('role', 'mci_user').neq('timezone', timezone)
   return new Response(null, { status: error ? 503 : 204 })
