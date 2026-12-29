@@ -435,11 +435,12 @@ Specification:
 
 ## 8. Full calendar page
 
-The participant calendar shows the month as a seven-column table. A square marks
-days with a visible plan or appointment. Select a date to see its items below the
-grid, with the same timeline, row controls and marks as Today. Swipe the table
-or use Page Up and Page Down from a focused date to change months. Go to today
-returns to Today.
+The participant calendar opens on the month view. The week view uses one row
+of the same seven-column table. Both mark days with a visible plan or appointment
+and show only the selected date below the grid using the shared Today timeline.
+Previous and Next move by the current view's period. Go to today selects the
+current date in the current view. The chosen view lasts for the browser tab's
+session.
 
 ---
 

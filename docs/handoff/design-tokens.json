@@ -105,6 +105,14 @@
     "$note": "Horizontal page gutter is 24 everywhere. Gaps come from the 4px scale: 8 and 12 carry most of the product."
   },
 
+  "calendar": {
+    "outlineWidth": 1.5,
+    "sectionGap": 20,
+    "markerSize": 7,
+    "headingLineHeight": 1.2,
+    "legendLineHeight": 1.45
+  },
+
   "layout": {
     "dayGrid": {
       "gridTemplateColumns": "24px 92px 2px 1fr 24px",
