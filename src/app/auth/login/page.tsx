@@ -9,7 +9,6 @@ import tokens from '../../../../docs/handoff/design-tokens.json'
 import type { EmailOtpType } from '@supabase/supabase-js'
 
 type DeliveryMethod = 'email' | 'phone'
-type DemoAccount = 'solo' | 'shared' | 'care_partner'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -24,7 +23,6 @@ export default function LoginPage() {
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [demoLoading, setDemoLoading] = useState<DemoAccount | null>(null)
 
   const supabase = createClient()
 
@@ -187,38 +185,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleDemoLogin(account: DemoAccount) {
-    setDemoLoading(account)
-    setError(null)
-    try {
-      const response = await fetch('/api/auth/staging-demo', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ account }),
-      })
-      const result = await response.json().catch(() => ({})) as { access_token?: string; refresh_token?: string; error?: string }
-      if (!response.ok || !result.access_token || !result.refresh_token) {
-        setError(result.error || 'The staging demo account could not be opened.')
-        setDemoLoading(null)
-        return
-      }
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: result.access_token,
-        refresh_token: result.refresh_token,
-      })
-      if (sessionError) {
-        setError(sessionError.message)
-        setDemoLoading(null)
-        return
-      }
-      continueToAccount()
-    } catch {
-      setError('The staging demo account could not be opened.')
-    } finally {
-      setDemoLoading(null)
-    }
-  }
-
   const feedback = <>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -239,7 +205,6 @@ export default function LoginPage() {
         }).catch(() => setError('Context could not sign out. Please try again.')).finally(() => setLoading(false))
       }} />
       {feedback}
-      <p>On a shared device, sign out in Settings when you finish.</p>
     </OnboardingFrame>
   }
 
@@ -264,7 +229,7 @@ export default function LoginPage() {
         ? `Open the sign-in link sent to ${destination}, or enter the code from the email.`
         : `Context sent a six-digit sign-in code to ${destination}.`}>
       <form style={onboardingStack} onSubmit={handleCodeLogin}>
-        <label htmlFor="code">Sign-in code</label>
+        <label htmlFor="code">Or type the numbers here</label>
         <input key="code" autoFocus id="code" required value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, deliveryMethod === 'phone' ? 6 : 8))}
           autoComplete="one-time-code" inputMode="numeric" style={onboardingField} />
         {feedback}
@@ -292,21 +257,15 @@ export default function LoginPage() {
       <p style={{ color: tokens.color.text.secondary.value }}>{emailRecovery ? 'Context sends a link to your email to let you in.'
         : 'Context sends you a message to let you in. There is no password to make up and none to forget.'}</p>
       {feedback}
+      {!emailRecovery && error && <a href="/auth/no-code">If the message does not come</a>}
       <Control type="submit" variant="hero" label={loading ? 'Sending…' : 'Send me the message'} disabled={loading || !trimmedIdentifier} />
     </form>
-    {process.env.NEXT_PUBLIC_CONTEXT_ENV === 'staging' && <section style={onboardingStack} aria-label="Staging demo accounts">
-      <h2>Demo accounts</h2>
-      {(['solo', 'shared', 'care_partner'] as const).map((account, index) => <Control key={account}
-        label={demoLoading === account ? 'Opening…' : ['Solo participant', 'Shared participant', 'Care partner'][index]}
-        disabled={demoLoading !== null} onClick={() => void handleDemoLogin(account)} />)}
-    </section>}
     {emailRecovery ? <a href="/auth/login">Use your mobile number</a> : <>
       <p style={{ color: tokens.color.text.secondary.value }}>New to Context or coming back, this is the same screen either way.</p>
       <p style={{ borderBlockStart: `1px solid ${tokens.color.line.border.value}`, paddingBlockStart: tokens.space.gap.loose,
         color: tokens.color.text.secondary.value }}>
         Context uses your number to let you in and to send you reminders if you ask for them. It is never sold or given to anyone.
       </p>
-      <p><a href="/auth/no-code">Need help getting in?</a></p>
     </>}
   </OnboardingFrame>
 }

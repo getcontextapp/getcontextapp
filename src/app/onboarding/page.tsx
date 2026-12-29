@@ -167,7 +167,7 @@ export default function OnboardingPage() {
         description="I agree to receive Context texts for daily planning prompts, reminder cues, activity confirmations, no-response notices, and daily summaries." />
       <p style={hintStyle}>
         Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out.
-        See the <a href="/privacy" target="_blank" rel="noreferrer" style={legalLink}>Privacy Policy</a>
+        See the <a href="/privacy" target="_blank" rel="noreferrer" style={legalLink}>Privacy</a>
         {' and '}<a href="/terms" target="_blank" rel="noreferrer" style={legalLink}>Terms</a>.
       </p>
       {error && <p role="alert" style={{ color: color.caution.ink.value }}>{error}</p>}

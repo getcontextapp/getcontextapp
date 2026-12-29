@@ -8,7 +8,7 @@ const DEMO_EMAILS = {
 } as const
 
 export async function POST(request: NextRequest) {
-  if (process.env.CONTEXT_ENV !== 'staging') {
+  if (process.env.CONTEXT_ENV !== 'staging' || process.env.VERCEL_ENV === 'production') {
     return NextResponse.json({ error: 'Not found.' }, { status: 404 })
   }
 
