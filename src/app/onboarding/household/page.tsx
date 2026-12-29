@@ -69,7 +69,7 @@ export default function HouseholdPage() {
       })
 
       window.sessionStorage.removeItem('context-onboarding-setup')
-      router.push('/onboarding/intro')
+      router.push('/onboarding/plan')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create household')
     } finally {
@@ -147,7 +147,7 @@ export default function HouseholdPage() {
     {ready && mode === 'create' && <form onSubmit={handleCreate} style={onboardingStack}>
       <p>Give your Context space a familiar name so you can recognize it.</p>
       <label htmlFor="household-name">Household name</label>
-      <input id="household-name" required value={householdName} onChange={event => setHouseholdName(event.target.value)}
+      <input autoFocus id="household-name" required value={householdName} onChange={event => setHouseholdName(event.target.value)}
         placeholder="The Johnson Home" style={onboardingField} />
       {errorMessage}
       <ActionPair primary={back} secondary={{ label: loading ? 'Creating…' : 'Create household',
@@ -155,7 +155,7 @@ export default function HouseholdPage() {
     </form>}
     {ready && mode === 'join' && <form onSubmit={handleJoin} style={onboardingStack}>
       <label htmlFor="household-join-code">Six-character join code</label>
-      <input id="household-join-code" required value={joinCode}
+      <input autoFocus id="household-join-code" required value={joinCode}
         onChange={event => setJoinCode(event.target.value.toUpperCase().slice(0, 6))}
         maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false}
         placeholder="ABC123" style={onboardingField} />

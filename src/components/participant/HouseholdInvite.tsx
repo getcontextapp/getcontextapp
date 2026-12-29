@@ -23,7 +23,7 @@ export function HouseholdInvite({ sender, code, origin }: { sender: string; code
       }
       window.location.assign(`sms:${number}?body=${encodeURIComponent(message)}`)
     }}>
-    <label>Their name<input style={field} value={name} onChange={e => setName(e.target.value)} maxLength={80} /></label>
+    <label>Their name<input autoFocus style={field} value={name} onChange={e => setName(e.target.value)} maxLength={80} /></label>
     <label>Their mobile number<input style={field} type="tel" autoComplete="off" value={phone} onChange={e => setPhone(e.target.value)} required /></label>
     <p>This opens your messaging app so you can check and send the invitation.</p>
     <blockquote className="break-words">{message}</blockquote>

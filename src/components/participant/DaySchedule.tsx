@@ -1,6 +1,6 @@
 'use client'
 
-import { Band, BandCard, Card, EmptyBand, Row, type BandTone } from '@/components/today/primitives'
+import { Band, BandCard, Card, DayTimeline, EmptyBand, Row, type BandTone } from '@/components/today/primitives'
 import type { UnifiedCalendarItem } from '@/lib/unified-calendar'
 import type { CalendarEvent } from '@/types'
 import { writtenClock } from '@/components/daily-loop/frame-style'
@@ -17,13 +17,13 @@ export function DaySchedule({ title, items, events, past = false }: {
     { label: 'At a time', tone: 'upcoming', items: remaining.filter(item => !item.allDay) },
     { label: 'Any time', tone: 'later', items: remaining.filter(item => item.allDay) },
   ]
-  return <Card title={title}>
+  return <Card title={title}><DayTimeline>
     {groups.filter(group => group.items.length).map(group => <Band key={group.tone} tone={group.tone} label={group.label}>
       {group.items.map(item => {
         const [hour, minute] = item.sortTime.split(':').map(Number)
         const mark = marks.get(item.id)
         const outcome = mark === 'attended' ? 'Marked yes' : mark === 'did_not_attend' ? 'Marked no' : item.status === 'confirmed' ? 'Marked done' : null
-        return <BandCard key={item.id} tone={group.tone}><Row title={item.title}
+        return <BandCard key={item.id} tone={group.tone} answered={isMarked(item)}><Row timeline title={item.title}
           time={item.allDay ? item.timeLabel.replace('Anytime', 'Any time') : writtenClock(hour, minute)}
           timeFixed={!item.allDay}
           source={item.source === 'google' ? { kind: 'appointment', label: 'Your Google calendar' } : undefined}
@@ -32,5 +32,5 @@ export function DaySchedule({ title, items, events, past = false }: {
       })}
     </Band>)}
     {!items.length && <EmptyBand tone="upcoming">Nothing planned for this day.</EmptyBand>}
-  </Card>
+  </DayTimeline></Card>
 }

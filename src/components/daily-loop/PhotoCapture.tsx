@@ -1,24 +1,51 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { countPlanWords, PLAN_PRESERVATION_LIMIT, PLAN_PROCESSING_WORD_LIMIT } from '@/lib/natural-language-input'
+import { type PhotoItem } from '@/lib/photo-items'
 import { Card, Control } from '@/components/today/primitives'
 import { Open } from '@/components/participant/Navigation'
 import { Frame } from './Frame'
-import { field, inset } from './frame-style'
+import { field, inset, stack } from './frame-style'
 
+import tokens from '../../../docs/handoff/design-tokens.json'
+
+const { color, radius, target, nav, space } = tokens
 const photoPath = '/mci-user/add/photo'
-type Detector = new () => { detect: (bitmap: ImageBitmap) => Promise<{ rawValue: string }[]> }
+const photoEndpoint = '/api/capture/photo'
 
-export function PhotoCapture({ items, photo, text, onPhoto, onText, onCheck, pending }: {
-  items: boolean; photo: File | null; text: string; onPhoto: (file: File) => void
-  onText: (value: string) => void; onCheck: (value: string) => void; pending: boolean
+async function preparePhoto(file: File) {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error()
+    context.fillStyle = color.surface.page.value
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]
+  } finally {
+    bitmap.close()
+  }
+}
+
+export function PhotoCapture({ items, photo, onPhoto, onCheck, pending }: {
+  items: boolean; photo: File | null; onPhoto: (file: File) => void
+  onCheck: (items: PhotoItem[]) => void; pending: boolean
 }) {
   const router = useRouter()
+  const camera = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLInputElement>(null)
+  const id = useRef<string | null>(null)
+  const active = useRef(false)
   const [preview, setPreview] = useState('')
   const [reading, setReading] = useState(false)
   const [status, setStatus] = useState('')
+  const [kept, setKept] = useState(false)
+  const [candidates, setCandidates] = useState<(PhotoItem & { selected: boolean })[]>([])
 
   useEffect(() => {
     if (!photo) return
@@ -32,55 +59,84 @@ export function PhotoCapture({ items, photo, text, onPhoto, onText, onCheck, pen
     if (!file) return
     if (!file.type.startsWith('image/')) { setStatus('Choose a photo or image.'); return }
     onPhoto(file)
-    onText('')
     router.push(`${photoPath}/items`)
   }
 
-  async function readPhoto() {
-    if (!photo || reading) return
-    const TextDetector = (window as Window & { TextDetector?: Detector }).TextDetector
-    if (!TextDetector) {
-      setStatus('This browser cannot read the photo. You can type the words below.')
-      return
-    }
+  async function readPhoto(keepOnly: boolean) {
+    if (!photo || active.current) return
+    if (keepOnly && kept) { router.push('/mci-user/settings/photos'); return }
+    active.current = true
     setReading(true)
     setStatus('')
     try {
-      const bitmap = await createImageBitmap(photo)
-      try {
-        const lines = await new TextDetector().detect(bitmap)
-        const extracted = lines.map(line => line.rawValue).join('\n')
-        if (extracted) onText(extracted)
-        else setStatus('Context could not read the words. You can type them below.')
-      } finally {
-        bitmap.close()
+      id.current ??= crypto.randomUUID()
+      const response = await fetch(photoEndpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: await preparePhoto(photo), id: id.current, keepOnly }),
+      })
+      const result = await response.json()
+      if (response.status === 429 && result.limit === 'photos') {
+        router.push(result.kept ? '/mci-user/limit/photos?kept=1' : '/mci-user/limit/photos')
+        return
       }
-    } catch {
-      setStatus('Context could not read the photo. You can type the words below.')
+      if (response.status === 409) id.current = null
+      if (!response.ok) throw new Error(result.error || 'Context could not keep the photo.')
+      setKept(true)
+      if (keepOnly) { router.push('/mci-user/settings/photos'); return }
+      const found: PhotoItem[] = result.items ?? []
+      setCandidates(found.map(item => ({ ...item, selected: true })))
+      if (!found.length) setStatus('Context could not read the words. Your photo is saved.')
+    } catch (error) {
+      setStatus(error instanceof Error && error.message ? error.message : 'Context could not keep the photo. Try again.')
     } finally {
       setReading(false)
+      active.current = false
     }
   }
 
+  function edit(index: number, patch: Partial<PhotoItem & { selected: boolean }>) {
+    setCandidates(current => current.map((item, itemIndex) => index === itemIndex ? { ...item, ...patch } : item))
+  }
+
+  const selected = candidates.filter(item => item.selected && item.title.trim())
   return <Frame title={items ? 'What Context read' : 'Take a photo'} back={items ? photoPath : '/mci-user/add'}>
     {items && photo ? <Card title="Check each line"><div style={inset}>
       {/* The image is a local browser object URL. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {preview && <img src={preview} alt="Your selected note" style={{ maxWidth: '100%', height: 'auto' }} />}
-      <Control label={reading ? 'Reading…' : 'Read the photo'} disabled={reading || pending} onClick={() => void readPhoto()} />
-      <label>Words to check<textarea style={field} rows={5} value={text} onChange={e => onText(e.target.value)} disabled={reading || pending} /></label>
+      <p>The photo is kept either way.</p>
+      {!candidates.length && <Control label={reading ? 'Reading…' : 'Read the photo'} disabled={reading || pending}
+        onClick={() => void readPhoto(false)} />}
+      {candidates.map((item, index) => <fieldset key={index} style={stack}>
+        <legend>{item.kind === 'medicine' ? 'Medicine' : item.kind === 'appointment' ? 'Appointment' : item.kind === 'note' ? 'Note' : 'Task'} {index + 1}</legend>
+        <label style={{ display: 'flex', alignItems: 'center', gap: space.gap.default, minHeight: target.standard }}>
+          <input type="checkbox" checked={item.selected} onChange={e => edit(index, { selected: e.target.checked })} /> Keep this item
+        </label>
+        <label>What it says <input value={item.title} style={field} maxLength={160}
+          onChange={e => edit(index, { title: e.target.value })} /></label>
+        <label>Day <input type="date" value={item.date ?? ''} style={field} onChange={e => edit(index, { date: e.target.value || null })} /></label>
+        <label>Time <input type="time" value={item.time ?? ''} style={field} onChange={e => edit(index, { time: e.target.value || null })} /></label>
+      </fieldset>)}
       {status && <p role="status">{status}</p>}
-      {countPlanWords(text) > PLAN_PROCESSING_WORD_LIMIT && <p>Check a shorter part of the note at a time.</p>}
-      <Control label="Check these plans" variant="hero" disabled={reading || pending || !text.trim() || text.length > PLAN_PRESERVATION_LIMIT || countPlanWords(text) > PLAN_PROCESSING_WORD_LIMIT}
-        onClick={() => onCheck(text)} />
+      {candidates.length > 0 && <Control label="Check selected items" variant="hero" disabled={reading || pending || !selected.length}
+        onClick={() => onCheck(selected)} />}
+      <Control label="Keep the photo only" disabled={reading || pending} onClick={() => void readPhoto(true)} />
       <Open href={photoPath} label="Take the photo again" />
-    </div></Card> : <Card title="Photograph your note"><div style={inset}>
-      <p>Put the whole note inside the frame. You can check the words before saving a plan.</p>
-      <label>Take the photo<input type="file" accept="image/*" capture="environment" style={field} onChange={e => choose(e.target.files?.[0])} /></label>
-      <label>Choose one I already have<input type="file" accept="image/*" style={field} onChange={e => choose(e.target.files?.[0])} /></label>
-      {status && <p role="status">{status}</p>}
+    </div></Card> : <section aria-label="Photograph your note" style={stack}>
+      <p>Choose a handwritten note, letter or appointment card. You can check the words before saving a plan.</p>
+      <div style={{ ...inset, background: color.text.ink.value, borderRadius: radius.card, color: color.surface.page.value }}>
+        <p style={{ display: 'grid', placeItems: 'center', minBlockSize: target.mic * 2,
+          border: `${nav.borderWidth}px dashed ${color.line.border.value}`, padding: space.cardPadding, textAlign: 'center' }}>
+          Put the whole note inside the frame when the camera opens.
+        </p>
+      </div>
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={e => choose(e.target.files?.[0])} />
+      <input ref={gallery} hidden type="file" accept="image/*" onChange={e => choose(e.target.files?.[0])} />
+      <Control label="Take the photo" variant="hero" onClick={() => camera.current?.click()} />
+      <Control label="Choose one I already have" onClick={() => gallery.current?.click()} wrap />
       <Open href="/mci-user/add" label="Type it instead" />
-    </div></Card>}
-    <p>The photo is available while you work through this draft. Context saves the plans you confirm.</p>
+      {status && <p role="status">{status}</p>}
+    </section>}
+    <p>Context keeps the photograph separately. It saves the items only after you confirm them.</p>
   </Frame>
 }

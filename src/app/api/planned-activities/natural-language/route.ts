@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { parseSmsPlanReply } from '@/lib/anthropic'
@@ -111,7 +112,7 @@ async function getCurrentProfile() {
     .eq('user_id', user.id)
     .single()
 
-  return { supabase, user, profile }
+  return { supabase, user, profile: profile && { ...profile, timezone: await participantTimeZone(profile.timezone, profile.role) } }
 }
 
 export async function POST(request: NextRequest) {
@@ -353,6 +354,7 @@ export async function POST(request: NextRequest) {
         note: item.note?.trim().slice(0, 160) || current.note,
         expected_period: expectedTime ? periodForTime(expectedTime) : item.expected_period ?? current.expected_period,
         expected_time: expectedTime,
+        scheduled_timezone: repeatRule === 'none' && current.category !== 'medication' && expectedTime ? profile.timezone : null,
         repeat_rule: repeatRule,
         series_id: repeatRule === 'none' ? null : current.series_id ?? current.id,
         moved_from_id: current.id,
@@ -371,6 +373,8 @@ export async function POST(request: NextRequest) {
       note: item.note?.trim().slice(0, 160),
       expected_period: expectedTime ? periodForTime(expectedTime) : item.expected_period ?? 'anytime',
       expected_time: expectedTime,
+      scheduled_timezone: repeatRule === 'none' && current.category !== 'medication' && expectedTime
+        ? expectedTime === current.expected_time ? current.scheduled_timezone : profile.timezone : null,
       repeat_rule: repeatRule,
       series_id: repeatRule === 'none' ? null : current.series_id ?? current.id,
       planned_for: current.planned_for,
@@ -443,6 +447,7 @@ export async function POST(request: NextRequest) {
       note: item.note,
       expected_period: item.expected_period,
       expected_time: item.expected_time,
+      scheduled_timezone: item.repeat_rule === 'none' && item.category !== 'medication' && item.expected_time ? profile.timezone : null,
       reminder_window_start: item.reminder_window_start,
       reminder_window_end: item.reminder_window_end,
       preparation_minutes: item.preparation_minutes,

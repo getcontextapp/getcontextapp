@@ -185,19 +185,15 @@ inside the Today card, so the whole day lives in one place.
 
 ### Timezone
 
-Every time on every screen is rendered in **the participant's** timezone, never the
-viewer's, never the device's. This holds for the participant, for each care partner, and
-for a care partner in another country.
+The participant's web app reads the device clock and IANA timezone when it opens
+and when it returns to the foreground. It uses that timezone without prompting and
+updates the participant's stored timezone in the background. A one-time timed task with a recorded scheduling timezone keeps its actual
+instant. Legacy and repeating tasks without that timezone use their stored wall time. Provider appointments with an exact timestamp render at
+that instant in the device timezone.
 
-- Participant's own screen: "All times are yours, Eastern Time"
-- Care partner whose device timezone differs: "Shown in Ibrahim's time, Eastern. It is
-  7:40 PM where you are"
-- The care partner line renders only when the two timezones differ. Same timezone, the
-  plain line shows.
-- Reminder scheduling, day boundaries, `Yesterday's unfinished` and the evening preview
-  all use the participant's timezone. A care partner travelling does not shift anyone's
-  day.
-- Store the participant's IANA zone on the account. Never infer it per request.
+Care partner screens use the linked participant's timezone. A care partner's device
+does not change the participant's clock. Scheduled reminders and cron use the
+participant's last stored timezone while the app is closed.
 
 ### The five bands inside the Today card
 
@@ -439,15 +435,12 @@ Specification:
 
 ## 8. Full calendar page
 
-Orientation surface, not an action surface.
-
-- Week and Month toggle.
-- Month grid with a dot marking days that have anything scheduled.
-- Selected-day list shows both sources with source labels.
-- **No marking controls on this page.** No Done, no Yes or No, no In progress.
-- Tapping a day scrolls the same Today card component used on the home screen. One
-  component, two placements.
-- `Back to Today` returns home.
+The participant calendar opens on the month view. The week view uses one row
+of the same seven-column table. Both mark days with a visible plan or appointment
+and show only the selected date below the grid using the shared Today timeline.
+Previous and Next move by the current view's period. Go to today selects the
+current date in the current view. The chosen view lasts for the browser tab's
+session.
 
 ---
 
@@ -1098,12 +1091,9 @@ Push is not delivery.
 
 ### 20.16 Timezone and travel
 
-- Everything schedules in the person's home timezone until they confirm a change.
-- Never silently reshift times.
-- On a detected timezone change, ask once, at the next anchor.
-
-Time disorientation is the deficit being designed around. The app must never become a
-second source of it.
+The participant's most recent device timezone observed by the web app is the fallback
+used by the reminder scheduler when the app is closed. See the timezone rules for
+Today above.
 
 ### 20.17 Location cues
 
@@ -1201,6 +1191,18 @@ Google write scope flips `sync_direction`, changes nothing else.
 **Assistants.** Siri and Gemini deliver into a waiting state. They never commit.
 
 ---
+
+### Photographs and the items they contain
+
+A photograph of a note or letter is saved independently of anything Context reads
+from it. Keep it in private Supabase storage, scoped to the owner through RLS.
+Only short-lived signed links can open it. The only outside service that receives
+the image is Anthropic, to read the words in it. Nobody reviews the image by hand.
+A deleted photo is gone within thirty days.
+
+The photo can be kept on its own. Extracted items stay in review until the person
+has seen each one written out, chosen to keep it, and confirmed it. An unreadable
+photo never creates an item.
 
 ## 22. Failure states, all of them
 

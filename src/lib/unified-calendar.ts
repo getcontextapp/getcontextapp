@@ -1,3 +1,4 @@
+import { taskDateInZone, taskTimeInZone, todayClock } from './today-view'
 import type { CalendarEvent, PlannedActivity } from '@/types'
 
 export type UnifiedCalendarItem = {
@@ -70,18 +71,25 @@ export function buildUnifiedCalendarItems({
   const eventKeys = new Set(eventItems.map(item => `${item.dateKey}|${item.sortTime}|${normalizedTitle(item.title)}`))
   const planItems: UnifiedCalendarItem[] = plans
     .filter(plan => !linked.has(plan.id))
-    .filter(plan => !eventKeys.has(`${plan.planned_for}|${plan.expected_time?.slice(0, 5) ?? '23:59'}|${normalizedTitle(plan.note?.trim() || plan.label)}`))
-    .map(plan => ({
-      id: `context:${plan.id}`,
-      source: 'context',
-      title: plan.note?.trim() || plan.label,
-      dateKey: plan.planned_for,
-      sortTime: plan.expected_time?.slice(0, 5) ?? '23:58',
-      timeLabel: taskTimeLabel(plan),
-      location: null,
-      status: plan.status,
-      allDay: !plan.expected_time,
-    }))
+    .map(plan => {
+      const dateKey = taskDateInZone(plan, timeZone)
+      const time = taskTimeInZone(plan, timeZone)
+      const sortTime = time === null ? '23:58' : new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone,
+      }).format(time)
+      return {
+        id: `context:${plan.id}`,
+        source: 'context' as const,
+        title: plan.note?.trim() || plan.label,
+        dateKey,
+        sortTime,
+        timeLabel: time === null ? taskTimeLabel(plan) : todayClock(time, timeZone),
+        location: null,
+        status: plan.status,
+        allDay: time === null,
+      }
+    })
+    .filter(plan => !eventKeys.has(`${plan.dateKey}|${plan.allDay ? '23:59' : plan.sortTime}|${normalizedTitle(plan.title)}`))
 
   return [...eventItems, ...planItems].sort((left, right) =>
     left.dateKey.localeCompare(right.dateKey) || left.sortTime.localeCompare(right.sortTime) || left.title.localeCompare(right.title),

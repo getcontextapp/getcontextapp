@@ -191,7 +191,7 @@ function drawPlans(k){
       ${pl.yr?`<div class="yr">${pl.yr}<span class="save">${pl.save}</span></div>`:''}
       <ul>${pl.l.map(x => Array.isArray(x)
         ? `<li class="lim">${x[0]}</li>` : `<li>${x}</li>`).join('')}</ul>
-      <a class="cta dark" href="#start" style="width:100%">${pl.cta}</a>
+      <a class="cta dark" href="/auth/login" style="width:100%">${pl.cta}</a>
     </div>`).join('');
 }
 drawPlans('solo');

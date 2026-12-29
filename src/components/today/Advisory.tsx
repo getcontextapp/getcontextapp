@@ -9,10 +9,10 @@ const { color, radius, space } = designTokens
 export function Advisory({ tone = 'info', message, limit, actions }: {
   tone?: 'info' | 'conflict'; message: string; limit: string; actions?: ReactNode
 }) {
-  const ink = tone === 'info' ? color.affirm.greenInk.value : color.caution.clayInk.value
+  const ink = tone === 'info' ? color.affirm.green.value : color.caution.ink.value
   return <aside aria-label={tone === 'info' ? 'Information' : 'Conflict'} style={{
-    fontFamily: bodyFont, backgroundColor: tone === 'info' ? color.affirm.greenSoft.value : color.caution.claySoft.value,
-    padding: space.rowGap, borderRadius: radius.bandRow, color: ink,
+    fontFamily: bodyFont, backgroundColor: tone === 'info' ? color.surface.card.value : color.caution.band.value,
+    padding: space.gap.related, borderRadius: radius.card, color: ink,
   }}>
     <p style={{ ...detail, color: ink, marginBlockStart: '0' }}><span aria-hidden="true">{tone === 'info' ? 'ⓘ ' : '◇ '}</span>{message} {limit}</p>
     {actions}

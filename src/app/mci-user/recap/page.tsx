@@ -1,6 +1,5 @@
 import { Frame } from '@/components/daily-loop/Frame'
 import { Journal } from '@/components/participant/Journal'
-import { ParticipantNav } from '@/components/participant/Navigation'
 import { DaySchedule } from '@/components/participant/DaySchedule'
 import { addDays } from '@/lib/unified-calendar'
 import { dayData, participant } from '../participant-data'
@@ -19,6 +18,5 @@ export default async function RecapPage() {
     <Journal recap initialReflection={today.reflection} />
     <DaySchedule title="Tomorrow" items={tomorrow.items} events={tomorrow.events} />
     <p>Your words are saved in your daily reflection.</p>
-    <ParticipantNav active="Today" />
   </Frame>
 }

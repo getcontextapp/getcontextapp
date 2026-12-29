@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Card, Control } from '@/components/today/primitives'
 import WebSpeechMicButton from '@/components/mci/WebSpeechMicButton'
-import { field, inset, stack, writingField, writtenDate } from '@/components/daily-loop/frame-style'
+import { detailRow, field, inset, stack, writingField, writtenDate } from '@/components/daily-loop/frame-style'
 import type { Reflection } from '@/types'
 
 import tokens from '../../../docs/handoff/design-tokens.json'
@@ -30,7 +30,7 @@ async function loadReflections(recap: boolean, before?: string, signal?: AbortSi
     : { entries: result.reflections, nextBefore: result.nextBefore }
 }
 
-export function Journal({ recap = false, initialReflection = null }: { recap?: boolean; initialReflection?: Reflection | null }) {
+export function Journal({ recap = false, journalPage = false, initialReflection = null }: { recap?: boolean; journalPage?: boolean; initialReflection?: Reflection | null }) {
   const [entries, setEntries] = useState<Reflection[]>(initialReflection ? [initialReflection] : [])
   const [nextBefore, setNextBefore] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -96,32 +96,34 @@ export function Journal({ recap = false, initialReflection = null }: { recap?: b
   }
 
   const title = recap ? 'How was your day?' : 'Add a note'
-  const editor = <form style={recap ? stack : inset} onSubmit={event => { event.preventDefault(); void save() }}>
-    <textarea aria-label={title} value={text} rows={4} style={recap ? writingField : field}
-      placeholder={recap ? 'Type or speak.' : undefined} disabled={saving}
+  const editor = <form style={recap || journalPage ? stack : inset} onSubmit={event => { event.preventDefault(); void save() }}>
+    <textarea autoFocus aria-label={title} value={text} rows={4} style={recap || journalPage ? writingField : field}
+      placeholder={recap ? 'Type or speak.' : journalPage ? 'Write about today.' : undefined} disabled={saving}
       onChange={event => { inputMode.current = 'keyboard'; setText(event.target.value) }} />
     <Control type="submit" label={saving ? 'Saving…' : 'Save it'} variant="hero" disabled={!text.trim() || loading || saving} />
     {!saving && <WebSpeechMicButton value={text} onChange={setText} onNotice={setNotice}
       onStart={() => { inputMode.current = 'voice' }} ariaLabel="Speak instead" useControl />}
     {notice && <p role="status">{notice}</p>}
   </form>
+  const entriesTitle = recap ? 'What you wrote today' : 'Your reflections'
+  const history = <div style={journalPage ? stack : inset}>
+    {entries.map(entry => <article key={entry.id} style={detailRow}>
+      <time dateTime={entry.reflection_date}>{writtenDate(entry.reflection_date)}</time>
+      <blockquote className="whitespace-pre-wrap break-words">{entry.raw_input}</blockquote>
+    </article>)}
+    {loading && <p role="status">Loading your reflections…</p>}
+    {!loading && !loadError && entries.length === 0 && <p>No reflections yet.</p>}
+    {loadError && <p role="alert">Context could not load your reflections.</p>}
+    {nextBefore && <Control label={loadError ? 'Try loading earlier reflections again' : 'Load earlier reflections'}
+      disabled={loading || saving} onClick={() => void loadEarlier()} />}
+    {loadError && !nextBefore && <Control label="Try again" disabled={saving}
+      onClick={() => { setLoadError(false); setLoading(true); setRetry(value => value + 1) }} />}
+  </div>
   return <>
-    {recap ? <section aria-label={title} style={stack}><h2 style={recapHeading}>{title}</h2>{editor}</section>
+    {recap || journalPage ? <section aria-label={title} style={stack}><h2 style={recapHeading}>{title}</h2>{editor}</section>
       : <Card title={title} description="New words are added to today’s reflection.">{editor}</Card>}
-    {(!recap || entries.length > 0 || loadError) && <Card title={recap ? 'What you wrote today' : 'Your reflections'}>
-      <div style={inset}>
-        {entries.map(entry => <article key={entry.id} style={inset}>
-          <time dateTime={entry.reflection_date}>{writtenDate(entry.reflection_date)}</time>
-          <blockquote className="whitespace-pre-wrap break-words">{entry.raw_input}</blockquote>
-        </article>)}
-        {loading && <p role="status">Loading your reflections…</p>}
-        {!loading && !loadError && entries.length === 0 && <p>No reflections yet.</p>}
-        {loadError && <p role="alert">Context could not load your reflections.</p>}
-        {nextBefore && <Control label={loadError ? 'Try loading earlier reflections again' : 'Load earlier reflections'}
-          disabled={loading || saving} onClick={() => void loadEarlier()} />}
-        {loadError && !nextBefore && <Control label="Try again" disabled={saving}
-          onClick={() => { setLoadError(false); setLoading(true); setRetry(value => value + 1) }} />}
-      </div>
-    </Card>}
+    {(!recap || entries.length > 0 || loadError) && (journalPage
+      ? <section aria-label={entriesTitle} style={stack}><h2 style={recapHeading}>{entriesTitle}</h2>{history}</section>
+      : <Card title={entriesTitle}>{history}</Card>)}
   </>
 }

@@ -61,6 +61,7 @@ export interface PlannedActivity {
   note: string | null
   expected_period: ExpectedPeriod
   expected_time: string | null
+  scheduled_timezone?: string | null
   reminder_window_start?: string | null
   reminder_window_end?: string | null
   preparation_minutes?: number

@@ -1,30 +1,20 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import designTokens from '../../../docs/handoff/design-tokens.json'
-import { Band, BandCard } from './primitives'
+import tokens from '../../../docs/handoff/design-tokens.json'
+import { Band, BandCard, DayTimeline, type BandTone } from './primitives'
 
-const tones = ['progress', 'attention', 'upcoming', 'later', 'completed'] as const
-
-test('acceptance 15: every band has a distinct tint and the tint wraps its rows', () => {
-  const fills = tones.map(tone => designTokens.color.section[tone].band)
-  assert.equal(new Set(fills).size, tones.length)
-
-  for (const tone of tones) {
-    const markup = renderToStaticMarkup(<Band tone={tone} label={tone} count="1"><BandCard tone={tone}>row</BandCard></Band>)
-    assert.match(markup, new RegExp(`background-color:${designTokens.color.section[tone].band}`))
-    assert.match(markup, new RegExp(`border-left:5px solid ${designTokens.color.section[tone].rail}`))
-    assert.match(markup, new RegExp(`border:1px solid ${designTokens.color.section[tone].border}`))
-  }
-})
-
-test('acceptance 16 and 9: band labels, icons, sticky headers and rails remain available', () => {
-  const markup = renderToStaticMarkup(<>
-    {tones.map(tone => <Band key={tone} tone={tone} label={tone} count="1"><BandCard tone={tone}>row</BandCard></Band>)}
-  </>)
-  assert.match(markup, /class="sticky top-0 z-10"/)
-  assert.equal((markup.match(/border-left:5px solid/g) ?? []).length, tones.length)
-  const ids = [...markup.matchAll(/aria-labelledby="([^"]+)"/g)].map(match => match[1])
-  assert.equal(new Set(ids).size, tones.length)
-  for (const id of ids) assert.ok(markup.includes(`id="${id}"`))
+test('all Today sections share one unbroken rail and plain section labels', () => {
+  const tones: BandTone[] = ['progress', 'attention', 'upcoming', 'later', 'completed']
+  const markup = renderToStaticMarkup(<DayTimeline>
+    {tones.map((tone, index) => <Band key={tone} tone={tone} label={tokens.color.section.order[index]} count="1">
+      <BandCard tone={tone}>Plan</BandCard>
+    </Band>)}
+  </DayTimeline>)
+  assert.equal((markup.match(/data-day-rail=/g) ?? []).length, 1)
+  assert.ok(markup.includes(tokens.layout.dayGrid.gridTemplateColumns))
+  assert.ok(markup.includes(`background:${tokens.color.line.rail.value}`))
+  assert.deepEqual([...markup.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(match => match[1]), tokens.color.section.order)
+  assert.equal((markup.match(new RegExp(`color:${tokens.color.section.label.color}`, 'g')) ?? []).length, tones.length)
+  assert.doesNotMatch(markup, /position:sticky|<svg/)
 })

@@ -22,16 +22,16 @@ export function LandingPage() {
     <a className={"l"} href={"/care"}>For care partners</a>
     <a className={"l"} href={"#price"}>Pricing</a>
   </span>
-  <a className={"cta"} href={"#start"}>Get started</a>
+  <a className={"cta"} href={"/auth/login"}>Get started</a>
 </div></nav>
 
 <header className={"hero"}><div className={"wrap hero-row"}>
   <div>
-    <h1>The day goes on.<span className={"em"} id={"emline"}>Context keeps it.</span></h1>
+    <h1><span className="hero-first-line">The day goes on.</span><span className={"em"} id={"emline"}>Context keeps it.</span></h1>
     <p className={"lede"}>A place to put your day so that less of it has to be held in your head.
       Built with and for people living with memory changes, and the people who help them.</p>
     <div className={"btns"}>
-      <a className={"cta"} href={"#start"}>Get started</a>
+      <a className={"cta"} href={"/auth/login"}>Get started</a>
       <a className={"cta ghost"} href={"#how"}>See a day</a>
     </div>
     <p className={"fine"}>Free for one person. A phone number is all you need.</p>
@@ -111,7 +111,7 @@ export function LandingPage() {
         <h3>For myself</h3>
         <p>Your day is private until you decide otherwise. Letting someone see part of it
            takes one tap, and so does taking it back.</p>
-        <a className={"go"} href={"/care"}>Start on your own
+        <a className={"go"} href={"/auth/login"}>Start on your own
           <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.4"} strokeLinecap={"round"} strokeLinejoin={"round"}><path d={"M5 12h13M13 6l6 6-6 6"} /></svg></a>
       </div>
       <div className={"door"}>
@@ -159,7 +159,7 @@ export function LandingPage() {
       <h2>Start with one thing.</h2>
       <p style={{"fontSize": "20px", "margin": "18px auto 0", "maxWidth": "32em"}}>
         Put in the first thing you do not want to lose. It takes a minute.</p>
-      <div style={{"marginTop": "38px"}}><a className={"cta dark"} href={"#start"} style={{"minHeight": "62px", "padding": "0 42px", "fontSize": "19px"}}>Get started</a></div>
+      <div style={{"marginTop": "38px"}}><a className={"cta dark"} href={"/auth/login"} style={{"minHeight": "62px", "padding": "0 42px", "fontSize": "19px"}}>Get started</a></div>
     </div>
   </div>
 

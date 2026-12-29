@@ -13,7 +13,7 @@ export default async function CalmPage() {
     return [{ id: plan.id, title: item.title, time: item.allDay ? item.timeLabel.replace('Anytime', 'Any time') : writtenClock(hour, minute),
       running: plan.mark_state === 'in_progress' }]
   }).sort((left, right) => Number(right.running) - Number(left.running))
-  return <Frame title="Calm mode" back="/mci-user">
+  return <Frame title="One thing at a time." back="/mci-user">
     {data.incomplete && <p role="status">Some plans could not be loaded.</p>}
     <Calm tasks={tasks} />
   </Frame>

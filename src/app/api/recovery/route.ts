@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { getLocalDateKey } from '@/lib/dates'
@@ -45,11 +46,12 @@ export async function POST(request: NextRequest) {
 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { data: profile } = await supabase
+  const { data: storedProfile } = await supabase
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
     .single()
+  const profile = storedProfile && { ...storedProfile, timezone: await participantTimeZone(storedProfile.timezone, storedProfile.role) }
 
   if (!profile?.household_id || profile.role !== 'mci_user') {
     return NextResponse.json({ error: 'MCI profile required' }, { status: 403 })

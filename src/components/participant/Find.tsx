@@ -37,7 +37,7 @@ export function Find({ query, results, hidden, error }: {
 
   return <>
     <form action="/mci-user/find" style={inset} role="search">
-      <label>Type a word you remember <input type="search" name="q" defaultValue={query} maxLength={80} style={field} /></label>
+      <label>Type a word you remember <input autoFocus type="search" name="q" defaultValue={query} maxLength={80} style={field} /></label>
       <Control label="Find" type="submit" variant="hero" />
     </form>
     {query && <Card title="Search results">

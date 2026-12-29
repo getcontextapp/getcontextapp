@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { trackEvent } from '@/lib/analytics'
@@ -48,6 +49,8 @@ export async function POST(request: NextRequest) {
     note: body.note?.trim() || null,
     expected_period: expectedPeriod,
     expected_time: expectedTime,
+    scheduled_timezone: profile.role === 'mci_user' && repeatRule === 'none' && body.category !== 'medication' && expectedTime
+      ? await participantTimeZone(profile.timezone, profile.role) : null,
     planned_for: body.planned_for,
     repeat_rule: repeatRule,
     source: 'manual',
@@ -134,6 +137,10 @@ export async function PATCH(request: NextRequest) {
 
   if (fetchError || !plannedActivity) {
     return NextResponse.json({ error: fetchError?.message ?? 'Planned activity not found' }, { status: 404 })
+  }
+
+  if (plannedActivity.category === 'medication' && ['confirm', 'not_now', 'skipped', 'in_progress', 'stop_in_progress'].includes(body.action)) {
+    return NextResponse.json({ error: 'Open Today to answer this dose.' }, { status: 409 })
   }
 
   if (body.action === 'remove_today') {
@@ -284,6 +291,7 @@ export async function PATCH(request: NextRequest) {
         note: plannedActivity.note,
         expected_period: plannedActivity.expected_period,
         expected_time: plannedActivity.expected_time,
+        scheduled_timezone: plannedActivity.scheduled_timezone,
         planned_for: body.planned_for,
         repeat_rule: plannedActivity.repeat_rule ?? 'none',
         series_id: plannedActivity.series_id,
@@ -312,11 +320,20 @@ export async function PATCH(request: NextRequest) {
     const repeatRule = REPEAT_RULES.has(body.repeat_rule as RepeatRule)
       ? body.repeat_rule as RepeatRule
       : plannedActivity.repeat_rule ?? 'none'
+    const scheduleChanged = expectedTime !== (plannedActivity.expected_time?.slice(0, 5) ?? null)
+      || windowStart !== (plannedActivity.reminder_window_start?.slice(0, 5) ?? null)
+      || windowEnd !== (plannedActivity.reminder_window_end?.slice(0, 5) ?? null)
+      || Boolean(body.planned_for && body.planned_for !== plannedActivity.planned_for)
+    const scheduledTimezone = repeatRule !== 'none' || plannedActivity.category === 'medication' || !(expectedTime || windowStart)
+      ? null : scheduleChanged && profile.role === 'mci_user'
+        ? await participantTimeZone(profile.timezone, profile.role)
+        : plannedActivity.scheduled_timezone ?? null
     const updateValues = {
       label: body.note?.trim().slice(0, 160) || plannedActivity.label,
       note: body.note?.trim().slice(0, 160) || plannedActivity.note,
       expected_period: expectedTime ? periodForTime(expectedTime) : body.expected_period ?? plannedActivity.expected_period,
       expected_time: expectedTime,
+      scheduled_timezone: scheduledTimezone,
       reminder_window_start: windowStart,
       reminder_window_end: windowEnd,
       ...(body.planned_for ? { planned_for: body.planned_for } : {}),

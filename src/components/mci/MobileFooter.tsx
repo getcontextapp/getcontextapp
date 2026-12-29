@@ -21,7 +21,7 @@ function NotesIcon() {
 
 export default function MobileFooter({ active = 'home', onSettings }: { active?: 'home' | 'calendar' | 'notes'; onSettings?: () => void }) {
   const activeColor = designTokens.color.affirm.green.value
-  const muted = designTokens.color.text.faint.value
+  const muted = designTokens.color.text.muted.value
   const border = designTokens.color.line.border.value
   const surface = designTokens.color.surface.card.value
   const nav = designTokens.nav

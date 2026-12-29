@@ -1,3 +1,4 @@
+import { participantTimeZone } from '@/lib/request-time-zone'
 import { notFound, redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
 import { getLocalDateKey } from '@/lib/dates'
@@ -23,5 +24,5 @@ export default async function MovePage({ searchParams }: { searchParams: Promise
     .eq('id', task).eq('household_id', profile.household_id).eq('assigned_to', profile.id)
     .in('status', ['planned', 'not_now']).maybeSingle()
   if (!data) notFound()
-  return <MoveScreen task={data} today={getLocalDateKey(new Date(), profile.timezone)} />
+  return <MoveScreen task={data} today={getLocalDateKey(new Date(), await participantTimeZone(profile.timezone))} />
 }

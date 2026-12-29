@@ -54,6 +54,7 @@ export default function ReviewerLoginPage() {
                 Reviewer email
               </label>
               <input
+                autoFocus
                 id="reviewer-email"
                 type="email"
                 required

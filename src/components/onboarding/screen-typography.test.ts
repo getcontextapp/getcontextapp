@@ -11,10 +11,7 @@ const namedTextSize = /\btext-(?:xs|sm|base|lg|xl|2xl|3xl)\b/g
 const legacyLimits = new Map<string, number>([
   ['src/app/auth/reviewer/page.tsx', 10],
   ['src/app/care-partner/CarePartnerClient.tsx', 50],
-  ['src/app/mci-user/MCIUserClient.tsx', 69],
-  ['src/components/mci/EditTaskSheet.tsx', 11],
   ['src/components/mci/ReadOnlyDailyReflection.tsx', 3],
-  ['src/components/mci/TaskScheduleFields.tsx', 13],
 ])
 
 function tsxFiles(directory: string): string[] {

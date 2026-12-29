@@ -35,10 +35,9 @@ export async function POST(request: NextRequest) {
 
   const profileUserIds = Array.from(new Set((profiles ?? []).map(profile => profile.user_id)))
   if (profileUserIds.length === 0) {
-    return NextResponse.json(
-      { error: 'This phone number is not saved on an existing Context profile. Sign in by email and check the profile phone number.' },
-      { status: 404 },
-    )
+    // A verified phone without a matching profile can continue through the usual onboarding.
+    // Never attach it to an existing profile based on unverified client input.
+    return NextResponse.json({ reconciled: false })
   }
 
   if (profileUserIds.length > 1) {

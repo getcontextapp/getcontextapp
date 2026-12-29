@@ -188,6 +188,8 @@ export async function ensureNextOccurrence(
       note: activity.note,
       expected_period: activity.expected_period,
       expected_time: activity.expected_time,
+      reminder_window_start: activity.reminder_window_start ?? null,
+      reminder_window_end: activity.reminder_window_end ?? null,
       planned_for: plannedFor,
       repeat_rule: repeatRule,
       series_id: seriesId,
@@ -215,7 +217,7 @@ export async function ensureRepeatOccurrencesForDate(
 ) {
   const { data: repeatItems, error } = await supabase
     .from('planned_activities')
-    .select('id,household_id,created_by,assigned_to,category,label,note,expected_period,expected_time,planned_for,repeat_rule,series_id,source,status,created_at,updated_at')
+    .select('id,household_id,created_by,assigned_to,category,label,note,expected_period,expected_time,reminder_window_start,reminder_window_end,planned_for,repeat_rule,series_id,source,status,created_at,updated_at')
     .eq('household_id', householdId)
     .neq('repeat_rule', 'none')
     .not('status', 'in', '(skipped,abandoned)')
@@ -258,6 +260,8 @@ export async function ensureRepeatOccurrencesForDate(
         note: template.note,
         expected_period: template.expected_period,
         expected_time: template.expected_time,
+        reminder_window_start: template.reminder_window_start ?? null,
+        reminder_window_end: template.reminder_window_end ?? null,
         planned_for: dateKey,
         repeat_rule: repeatRule,
         series_id: canonicalSeriesId,
@@ -330,6 +334,8 @@ export async function ensureRepeatOccurrencesForRange(
               note: template.note,
               expected_period: template.expected_period,
               expected_time: template.expected_time,
+              reminder_window_start: template.reminder_window_start ?? null,
+              reminder_window_end: template.reminder_window_end ?? null,
               planned_for: dateKey,
               repeat_rule: repeatRule,
               series_id: seriesId,

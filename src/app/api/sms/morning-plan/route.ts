@@ -1,6 +1,7 @@
+import { answeredDoseIds } from '@/lib/medication-reminders'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
-import { sendSMS } from '@/lib/twilio'
+import { sendParticipantText } from '@/lib/participant-text'
 import { buildMorningPrompt, logSmsMessage } from '@/lib/sms'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import { getMciProfilesForSms } from '@/lib/household-links'
@@ -93,25 +94,27 @@ export async function GET(request: NextRequest) {
 
     const { data: planRows, error: planError } = await supabase
       .from('planned_activities')
-      .select('label,note,expected_time,expected_period,status,planned_for')
+      .select('id,category,assigned_to,label,note,expected_time,expected_period,status,planned_for')
       .eq('household_id', profile.household_id)
+      .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
       .eq('planned_for', getLocalDateKey(new Date(), profile.timezone))
       .in('status', ['planned', 'not_now'])
       .order('expected_time', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: true })
-      .limit(3)
+      .limit(15)
     if (planError) {
       results.push({ profile_id: profile.id, timezone: profile.timezone, outcome: 'plan_lookup_failed', error: planError.message })
       failed++
       continue
     }
 
-    const body = buildMorningPrompt(profile.display_name, (planRows ?? []).map(item => ({
+    const answered = await answeredDoseIds(supabase, planRows ?? [])
+    const body = buildMorningPrompt(profile.display_name, (planRows ?? []).filter(item => !answered.has(item.id)).slice(0, 3).map(item => ({
       label: item.note?.trim() || item.label,
       expected_time: item.expected_time,
       expected_period: item.expected_period,
     })))
-    const { sid, status, error } = await sendSMS(profile.phone_e164, body)
+    const { sid, status, error } = await sendParticipantText(profile.id, profile.phone_e164, body)
 
     await logSmsMessage(supabase, {
       householdId: profile.household_id,

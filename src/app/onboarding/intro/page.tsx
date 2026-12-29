@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase-server'
+import { FlatGroup } from '@/components/participant/FlatList'
+import { inset } from '@/components/daily-loop/frame-style'
 import { OnboardingFrame } from '@/components/onboarding/OnboardingFrame'
 import { IntroContinue } from './IntroContinue'
 
@@ -11,12 +13,12 @@ export default async function IntroPage() {
   if (!profile || profile.role !== 'mci_user' || !profile.household_id) redirect('/')
 
   return <OnboardingFrame title="Context holds your day"
-    description="Tell Context something you want to remember. You can check it before it is saved.">
-    <ul className="list-disc ps-5">
-      <li>Your plans stay available even when the day ends.</li>
-      <li>Context asks before it marks or saves anything for you.</li>
-      <li>You choose what someone else can see.</li>
-    </ul>
+    description="You tell it things. It tells them back to you at the right time. That is the whole of it.">
+    <FlatGroup title="Three things to know"><div style={inset}>
+      <p>Your plans stay available even when the day ends.</p>
+      <p>Context asks before it marks or saves anything for you.</p>
+      <p>You can check what Context understood before you save it.</p>
+    </div></FlatGroup>
     <IntroContinue />
   </OnboardingFrame>
 }

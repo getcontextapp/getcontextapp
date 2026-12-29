@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getLinkedMciProfile } from '@/lib/household-links'
 import { APP_URL, logSmsMessage } from '@/lib/sms'
-import { sendSMS, buildCarePartnerWeeklySummaryMessage, buildPersonalWeeklySummaryMessage } from '@/lib/twilio'
+import { buildPersonalWeeklySummaryMessage } from '@/lib/twilio'
+import { sendParticipantText } from '@/lib/participant-text'
 import { loadWeeklySummary } from '@/lib/weekly-summary-server'
 import type { Profile } from '@/types'
 
@@ -47,11 +47,9 @@ export async function runWeeklySummaryNotifications(
     // never bypass a participant's STOP/opt-out because of a lookup error.
     if (preferenceError || preference?.sms_enabled === false) continue
 
-    const mciProfile = profile.role === 'mci_user'
-      ? profile
-      : await getLinkedMciProfile(supabase, profile.household_id, profile.id)
-    if (!mciProfile || !profile.phone_e164 || !profile.household_id) continue
-
+    // A partner must never receive counts or rates about the participant.
+    if (profile.role !== 'mci_user' || !profile.phone_e164 || !profile.household_id) continue
+    const mciProfile = profile
     const summary = await loadWeeklySummary(supabase, mciProfile, now)
     const { data: existing } = await supabase
       .from('sms_messages')
@@ -63,20 +61,10 @@ export async function runWeeklySummaryNotifications(
       .maybeSingle()
     if (existing) continue
 
-    const body = profile.role === 'care_partner'
-      ? buildCarePartnerWeeklySummaryMessage(
-          summary.dateLabel,
-          summary.completed,
-          summary.totalPlanned,
-          APP_URL,
-        )
-      : buildPersonalWeeklySummaryMessage(
-          summary.dateLabel,
-          summary.completed,
-          summary.totalPlanned,
-          APP_URL,
-        )
-    const result = await sendSMS(profile.phone_e164, body)
+    const body = buildPersonalWeeklySummaryMessage(
+      summary.dateLabel, summary.completed, summary.totalPlanned, APP_URL,
+    )
+    const result = await sendParticipantText(profile.id, profile.phone_e164, body)
 
     await logSmsMessage(supabase, {
       householdId: profile.household_id,

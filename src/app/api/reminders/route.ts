@@ -1,12 +1,14 @@
+import { answeredDoseIds } from '@/lib/medication-reminders'
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase-server'
-import { sendSMS, buildContextRankNudgeMessage, buildPendingPlanReminderMessage } from '@/lib/twilio'
+import { buildContextRankNudgeMessage, buildPendingPlanReminderMessage } from '@/lib/twilio'
+import { sendParticipantText } from '@/lib/participant-text'
 import { ACTIVITY_TILES, type PlannedActivity, type Profile } from '@/types'
 import { trackEvent } from '@/lib/analytics'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
-import { getCarePartnersForHousehold, getMciProfilesForSms } from '@/lib/household-links'
-import { APP_URL, logSmsMessage, buildCarePartnerNoResponseAlert } from '@/lib/sms'
+import { getMciProfilesForSms } from '@/lib/household-links'
+import { APP_URL, logSmsMessage } from '@/lib/sms'
 import { ensureRepeatOccurrencesForDate } from '@/lib/task-scheduling-server'
 import { loadCalendarLinkedPlanIds } from '@/lib/nudge-rank'
 import { buildContextRankInput } from '@/lib/context-rank-adapter'
@@ -47,41 +49,6 @@ type RankedNudgeResult = {
   channels?: string[]
   score?: number
   confidence?: number
-}
-
-async function notifyNoonPromptLimit(
-  supabase: SupabaseClient,
-  profile: ReminderProfile,
-) {
-  const carePartners = await getCarePartnersForHousehold(supabase, profile.household_id)
-  for (const carePartner of carePartners) {
-    if (!carePartner.phone_e164) continue
-    const { data: preference } = await supabase.from('notification_preferences')
-      .select('sms_enabled')
-      .eq('profile_id', carePartner.id)
-      .maybeSingle()
-    if (preference?.sms_enabled === false) continue
-    const { data: already } = await supabase.from('sms_messages').select('id')
-      .eq('profile_id', carePartner.id)
-      .eq('purpose', 'care_partner_no_response')
-      .contains('metadata', { noon_prompt_limit: true })
-      .gte('created_at', getUtcRangeForLocalDay(new Date(), carePartner.timezone).start)
-      .maybeSingle()
-    if (already) continue
-    const body = buildCarePartnerNoResponseAlert(profile.display_name)
-    const result = await sendSMS(carePartner.phone_e164, body)
-    await logSmsMessage(supabase, {
-      householdId: profile.household_id,
-      profileId: carePartner.id,
-      direction: 'outbound',
-      purpose: 'care_partner_no_response',
-      phoneE164: carePartner.phone_e164,
-      body,
-      twilioSid: result.sid,
-      status: result.status,
-      metadata: { mci_profile_id: profile.id, noon_prompt_limit: true },
-    })
-  }
 }
 
 async function countUnansweredNoonPrompts(
@@ -193,11 +160,14 @@ async function sendRankedNudge(
     }
   }
 
-  const { data: taskRows, error: taskError } = await supabase.from('planned_activities')
+  const { data: rankedTaskRows, error: taskError } = await supabase.from('planned_activities')
     .select('*')
     .eq('household_id', profile.household_id)
+    .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
     .eq('planned_for', todayKey)
     .in('status', ['planned', 'not_now'])
+  const answered = await answeredDoseIds(supabase, rankedTaskRows ?? [])
+  const taskRows = rankedTaskRows?.filter(item => item.category !== 'medication' && !answered.has(item.id))
   if (taskError) return {
     sent: 0,
     failed: 1,
@@ -293,7 +263,7 @@ async function sendRankedNudge(
 
   if (smsBackstopAllowed && profile.phone_e164) {
     const smsBody = buildContextRankNudgeMessage(profile.display_name, choice.detail, APP_URL)
-    const sms = await sendSMS(profile.phone_e164, smsBody)
+    const sms = await sendParticipantText(profile.id, profile.phone_e164, smsBody)
     smsStatus = { sent: Boolean(sms.sid && sms.status !== 'failed'), status: sms.status, error: sms.error }
     await logSmsMessage(supabase, {
       householdId: profile.household_id,
@@ -478,6 +448,7 @@ export async function GET(request: NextRequest) {
       .from('planned_activities')
       .select('*')
       .eq('household_id', profile.household_id)
+      .or(`assigned_to.eq.${profile.id},assigned_to.is.null`)
       .eq('planned_for', todayKey)
       .in('status', ['planned', 'not_now'])
       .order('created_at', { ascending: true })
@@ -490,7 +461,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Only remind when there is at least one planned item waiting for confirmation.
-    const { data: pendingItems, error: pendingError } = await pendingQuery
+    const { data: pendingRows, error: pendingError } = await pendingQuery
+    const answered = await answeredDoseIds(supabase, pendingRows ?? [])
+    const pendingItems = pendingRows?.filter(item => item.category !== 'medication' && !answered.has(item.id))
 
     if (pendingError) {
       failed++
@@ -564,7 +537,6 @@ export async function GET(request: NextRequest) {
       ? decideNoonPrompt(unansweredNoonPrompts, Boolean(recentReminder), force)
       : recentReminder && !force ? 'already_sent' : 'send'
     if (noonDecision === 'stop_after_two_unanswered') {
-      await notifyNoonPromptLimit(supabase, profile)
       results.push({ profile_id: profile.id, local_hour: localHour, outcome: 'stopped_after_two_unanswered_noon_prompts' })
       continue
     }
@@ -602,7 +574,7 @@ export async function GET(request: NextRequest) {
     )
 
     // Send SMS
-    const { sid, status, error } = await sendSMS(profile.phone_e164!, smsBody)
+    const { sid, status, error } = await sendParticipantText(profile.id, profile.phone_e164!, smsBody)
     await logSmsMessage(supabase, {
       householdId: profile.household_id,
       profileId: profile.id,

@@ -39,7 +39,6 @@ export default function PrivacyPage() {
 <p>On our servers in the United States, encrypted on the way there and while it sits there.
    Photographs are read by a machine to find the words in them and are not looked at by a
    person.</p>
-
 <h2>How long we keep it</h2>
 <p>For as long as you use Context. If you delete something it is gone within thirty days.
    If you close your account everything goes within thirty days and we cannot get it back

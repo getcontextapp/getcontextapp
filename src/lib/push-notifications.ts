@@ -18,6 +18,7 @@ export type PushNotificationInput = {
 }
 
 export function plannedActivityIdFromMetadata(metadata?: Record<string, unknown>) {
+  if (metadata?.medication === true) return null
   const value = metadata?.planned_activity_id
   return typeof value === 'string' && value.length > 0 ? value : null
 }

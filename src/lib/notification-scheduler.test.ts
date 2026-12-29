@@ -206,3 +206,16 @@ test('23. all-day calendar items never receive an item-level push', () => {
   const item = task({ kind: 'event', tier: 1, allDay: true, startsAt: '2026-09-26T12:00:00.000Z' })
   assert.equal(scheduleFor(item, NOW, profile).some(delivery => delivery.rung === 'item'), false)
 })
+
+
+test('dose reminders use their own schedule and stop when the answer window closes', () => {
+  const first = task({ id: 'dose-a', kind: 'medication', tier: 1,
+    startsAt: '2026-09-26T14:30:00.000Z', doseWindowEndsAt: '2026-09-26T15:00:00.000Z' })
+  const second = { ...first, id: 'dose-b', doseWindowEndsAt: '2026-09-26T14:40:00.000Z' }
+  const doses = [first, second]
+  const at = (time: string) => new Date(`2026-09-26T${time}:00.000Z`)
+  assert.deepEqual(deliveriesDueForPoll(doses, at('14:29'), profile), [])
+  assert.deepEqual(deliveriesDueForPoll(doses, at('14:31'), profile).map(d => d.itemId), ['dose-a', 'dose-b'])
+  assert.deepEqual(deliveriesDueForPoll(doses, at('14:46'), profile).map(d => d.itemId), ['dose-a'])
+  assert.deepEqual(deliveriesDueForPoll([{ ...first, doseWindowEndsAt: at('14:46').toISOString() }], at('14:46'), profile), [])
+})

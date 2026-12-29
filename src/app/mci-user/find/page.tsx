@@ -1,7 +1,7 @@
 import { Frame } from '@/components/daily-loop/Frame'
 import { inset } from '@/components/daily-loop/frame-style'
 import { Find } from '@/components/participant/Find'
-import { Open, ParticipantNav } from '@/components/participant/Navigation'
+import { Open } from '@/components/participant/Navigation'
 import { Card } from '@/components/today/primitives'
 import { addDays } from '@/lib/unified-calendar'
 import { getLocalDateKey } from '@/lib/dates'
@@ -42,6 +42,5 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
       <Open href="/mci-user/journal" label="Your notes" />
       <Open href="/mci-user/recap" label="Your day" />
     </div></Card>
-    <ParticipantNav active="Find" />
   </Frame>
 }

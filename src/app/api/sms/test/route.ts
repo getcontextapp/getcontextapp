@@ -1,3 +1,4 @@
+import { isStagingEnvironment } from '@/lib/environment-safety'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient, createServiceClient } from '@/lib/supabase-server'
 import { ACTIVITY_TILES } from '@/types'
@@ -6,16 +7,17 @@ import { getHouseholdMembers } from '@/lib/household-links'
 import { trackEvent } from '@/lib/analytics'
 import {
   APP_URL,
-  buildCarePartnerNoResponse,
   buildMorningFollowup,
   buildMorningPrompt,
   logSmsMessage,
 } from '@/lib/sms'
-import { buildPendingPlanReminderMessage, sendSMS } from '@/lib/twilio'
+import { buildPendingPlanReminderMessage } from '@/lib/twilio'
+import { sendParticipantText } from '@/lib/participant-text'
 
 type TestAction = 'morning_prompt' | 'morning_followup' | 'pending_reminder' | 'care_partner_no_response'
 
 export async function POST(request: NextRequest) {
+  if (!isStagingEnvironment() || process.env.VERCEL_ENV === 'production') return new Response(null, { status: 404 })
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -43,30 +45,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === 'care_partner_no_response') {
-    if (!careProfile.phone_e164) return NextResponse.json({ error: 'Care partner needs a phone number first' }, { status: 400 })
-
-    const body = buildCarePartnerNoResponse(mciProfile.display_name)
-    const { sid, status, error } = await sendSMS(careProfile.phone_e164, body)
-    await logSmsMessage(service, {
-      householdId: careProfile.household_id,
-      profileId: careProfile.id,
-      direction: 'outbound',
-      purpose: 'care_partner_no_response',
-      phoneE164: careProfile.phone_e164,
-      body,
-      twilioSid: sid,
-      status,
-      metadata: { test: true, mci_profile_id: mciProfile.id },
-    })
-
-    await trackEvent(service, {
-      eventName: 'sms_test_sent',
-      profile: careProfile,
-      userId: careProfile.user_id,
-      properties: { action, status, sid, error },
-    })
-
-    return NextResponse.json({ sent: Boolean(sid), status, error, body })
+    return NextResponse.json({ error: 'Context does not send absence notifications.' }, { status: 403 })
   }
 
   if (!mciProfile.phone_e164) {
@@ -115,7 +94,7 @@ export async function POST(request: NextRequest) {
     purpose = 'pending_reminder'
   }
 
-  const { sid, status, error } = await sendSMS(mciProfile.phone_e164, body)
+  const { sid, status, error } = await sendParticipantText(mciProfile.id, mciProfile.phone_e164, body)
   await logSmsMessage(service, {
     householdId: careProfile.household_id,
     profileId: mciProfile.id,
