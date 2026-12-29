@@ -25,7 +25,7 @@ import type { CalendarDashboardData } from '@/lib/calendar-sync'
 import TodayCard from '@/components/today/TodayCard'
 import { useDeviceTimeZone } from '@/components/participant/DeviceTimeZone'
 import { controlsFor } from '@/lib/card-controls'
-import { chooseNowItem, todayClock, todayItems, todayItemDomId } from '@/lib/today-view'
+import { chooseNowItem, taskDateInZone, todayClock, todayItems, todayItemDomId } from '@/lib/today-view'
 
 interface Props {
   profile: Profile
@@ -111,9 +111,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
   const date = new Intl.DateTimeFormat('en-GB', {
     timeZone: timeZone, weekday: 'long', day: 'numeric', month: 'long',
   }).format(clockNow)
-  const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: timeZone, hour: 'numeric', minute: '2-digit', hour12: true,
-  }).format(clockNow).replace(' ', '').toLowerCase()
+  const time = todayClock(clockNow.getTime(), timeZone)
   const todayKey = getLocalDateKey(clockNow, timeZone)
   const tomorrowKey = addDaysToKey(todayKey, 1)
 
@@ -133,7 +131,8 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         .from('planned_activities')
         .select('*')
         .eq('household_id', profile.household_id)
-        .eq('planned_for', currentTodayKey)
+        .gte('planned_for', addDaysToKey(currentTodayKey, -2))
+        .lte('planned_for', addDaysToKey(currentTodayKey, 2))
         .in('status', ['planned', 'not_now', 'confirmed'])
         .order('created_at', { ascending: true }),
       supabase
@@ -204,7 +203,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
         filter: `household_id=eq.${profile.household_id}`,
       }, payload => {
         const created = payload.new as PlannedActivity
-        if (created.planned_for !== getLocalDateKey(new Date(), timeZone)) return
+        if (taskDateInZone(created, timeZone) !== getLocalDateKey(new Date(), timeZone)) return
         if (!VISIBLE_PLAN_STATUSES.has(created.status)) return
         setPlannedActivities(prev => prev.some(item => item.id === created.id) ? prev : [...prev, created])
       })
@@ -216,7 +215,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
       }, payload => {
         const updated = payload.new as PlannedActivity
         setPlannedActivities(prev => {
-          if (updated.planned_for !== getLocalDateKey(new Date(), timeZone) || !VISIBLE_PLAN_STATUSES.has(updated.status)) {
+          if (taskDateInZone(updated, timeZone) !== getLocalDateKey(new Date(), timeZone) || !VISIBLE_PLAN_STATUSES.has(updated.status)) {
             return prev.filter(item => item.id !== updated.id)
           }
           return prev.some(item => item.id === updated.id)
@@ -506,7 +505,7 @@ export default function MCIUserClient({ profile, renderedAt, initialActivities, 
     }
   }, [deleteCandidate, handlePlanAction])
 
-  const todayPlannedActivities = plannedActivities.filter(item => item.planned_for === todayKey)
+  const todayPlannedActivities = plannedActivities.filter(item => taskDateInZone(item, timeZone) === todayKey)
 
   const todayCalendarEvents = calendarEvents
     .filter(event => !event.hidden_at && getLocalDateKey(new Date(event.starts_at), timeZone) === todayKey)

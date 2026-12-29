@@ -1,10 +1,26 @@
 import type { CalendarEvent, PlannedActivity } from '@/types'
 import { localWallTime } from './notification-scheduler'
+import { validTimeZone } from './device-time-zone'
+import { getLocalDateKey } from './dates'
 import { doseWindow, type DoseAnswer } from './medication-answers'
 
 export type TodayItem =
   | { kind: 'task'; task: PlannedActivity; time: number | null }
   | { kind: 'appointment'; event: CalendarEvent; time: number | null }
+
+export function taskZone(task: Pick<PlannedActivity, 'scheduled_timezone'>, fallback: string) {
+  return validTimeZone(task.scheduled_timezone) ?? fallback
+}
+
+export function taskTimeInZone(task: PlannedActivity, zone: string) {
+  const clock = task.reminder_window_start ?? task.expected_time
+  return clock ? localWallTime(task.planned_for, clock, taskZone(task, zone)).getTime() : null
+}
+
+export function taskDateInZone(task: PlannedActivity, zone: string) {
+  const time = task.scheduled_timezone ? taskTimeInZone(task, zone) : null
+  return time === null ? task.planned_for : getLocalDateKey(new Date(time), zone)
+}
 
 export function todayItems(tasks: PlannedActivity[], events: CalendarEvent[], zone: string, answers: Record<string, DoseAnswer> = {}): TodayItem[] {
   return [
@@ -12,11 +28,10 @@ export function todayItems(tasks: PlannedActivity[], events: CalendarEvent[], zo
       kind: 'appointment' as const, event, time: event.all_day ? null : Date.parse(event.starts_at),
     })),
     ...tasks.map(task => {
-      const clock = task.reminder_window_start ?? task.expected_time
       return {
         kind: 'task' as const,
         task: answers[task.id] ? { ...task, status: 'confirmed' as const } : task,
-        time: clock ? localWallTime(task.planned_for, clock, zone).getTime() : null,
+        time: taskTimeInZone(task, zone),
       }
     }),
   ]

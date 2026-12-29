@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildTodayBands, chooseNowItem, todayItems, todayRowTime, todayItemDomId } from './today-view'
+import { buildTodayBands, chooseNowItem, taskDateInZone, todayItems, todayRowTime, todayItemDomId } from './today-view'
 import type { CalendarEvent, PlannedActivity } from '@/types'
 
 const task = (id: string, expectedTime: string | null, extra: Partial<PlannedActivity> = {}) => ({
@@ -81,4 +81,15 @@ test('Now prioritizes an unanswered dose, appointment, and task in that order', 
   assert.ok(chooseAt('08:45'))
   assert.ok(chooseAt('09:59'))
   assert.equal(chooseAt('10:00'), undefined)
+})
+
+test('a one-time Pacific plan converts to Eastern on reload without changing its instant', () => {
+  const activity = task('Testing', '15:40', { scheduled_timezone: 'America/Los_Angeles' })
+  const pacific = todayItems([activity], [], 'America/Los_Angeles')[0]
+  const eastern = todayItems([activity], [], 'America/New_York')[0]
+  assert.equal(todayRowTime(pacific, 'America/Los_Angeles'), '3:40pm')
+  assert.equal(todayRowTime(eastern, 'America/New_York'), '6:40pm')
+  assert.equal(pacific.time, eastern.time)
+  const late = { ...activity, expected_time: '23:40' }
+  assert.equal(taskDateInZone(late, 'America/New_York'), '2026-09-24')
 })

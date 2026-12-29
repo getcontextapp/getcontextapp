@@ -1,3 +1,5 @@
+import { taskDateInZone, taskTimeInZone } from '@/lib/today-view'
+import { addDaysToKey } from '@/lib/task-scheduling'
 import { doseWindow } from '@/lib/medication-answers'
 import { answeredDoseIds } from '@/lib/medication-reminders'
 import { NextRequest, NextResponse } from 'next/server'
@@ -6,7 +8,7 @@ import { getLocalDateKey } from '@/lib/dates'
 import { sendPushNotification } from '@/lib/push-notifications'
 import { APP_URL, buildCarePartnerReminderFallback, buildScheduledReminderSms, logSmsMessage } from '@/lib/sms'
 import { sendSMS } from '@/lib/twilio'
-import { deliveriesDueForPoll, localWallTime, type NotificationProfile, type SchedulableItem, tierFor } from '@/lib/notification-scheduler'
+import { deliveriesDueForPoll, type NotificationProfile, type SchedulableItem, tierFor } from '@/lib/notification-scheduler'
 import { hasValidCronAuth } from '@/lib/cron-auth'
 
 type ProfileRow = {
@@ -305,7 +307,7 @@ export async function GET(request: NextRequest) {
     const today = getLocalDateKey(now, profile.timezone)
     const [{ data: preference }, { data: taskRows, error: taskError }, { data: calendarRows, error: calendarError }, { data: historyRows }] = await Promise.all([
       service.from('notification_preferences').select('*').eq('profile_id', profile.id).maybeSingle(),
-      service.from('planned_activities').select('*').eq('household_id', profile.household_id).or(`assigned_to.eq.${profile.id},assigned_to.is.null`).eq('planned_for', today).in('status', ['planned', 'not_now']),
+      service.from('planned_activities').select('*').eq('household_id', profile.household_id).or(`assigned_to.eq.${profile.id},assigned_to.is.null`).gte('planned_for', addDaysToKey(today, -2)).lte('planned_for', addDaysToKey(today, 2)).in('status', ['planned', 'not_now']),
       service.from('calendar_events').select('*').eq('owner_profile_id', profile.id).eq('status', 'confirmed').is('hidden_at', null)
         .gte('starts_at', new Date(now.getTime() - 24 * 60 * 60_000).toISOString()).lte('starts_at', new Date(now.getTime() + 8 * 24 * 60 * 60_000).toISOString()),
       service.from('notification_events').select('metadata,channels,created_at').eq('profile_id', profile.id),
@@ -325,17 +327,18 @@ export async function GET(request: NextRequest) {
       history.push(row.created_at ?? now.toISOString())
       pushHistoryByItem.set(itemId, history)
     }
-    const answered = await answeredDoseIds(service, taskRows ?? [])
-    const tasks: SchedulableItem[] = (taskRows ?? []).filter(row => !answered.has(row.id)).map(row => {
+    const todayTasks = (taskRows ?? []).filter(row => taskDateInZone(row, profile.timezone ?? 'UTC') === today)
+    const answered = await answeredDoseIds(service, todayTasks)
+    const tasks: SchedulableItem[] = todayTasks.filter(row => !answered.has(row.id)).map(row => {
       const medication = row.category === 'medication'
       const window = medication ? doseWindow(row, profile.timezone ?? 'UTC') : null
+      const time = medication ? window?.start ?? null : taskTimeInZone(row, profile.timezone ?? 'UTC')
       return {
         id: row.id,
         kind: medication ? 'medication' : 'task',
         title: row.note?.trim() || row.label,
         doseWindowEndsAt: window ? new Date(window.end).toISOString() : undefined,
-        startsAt: medication ? (window && new Date(window.start).toISOString())
-          : row.expected_time ? localWallTime(row.planned_for, row.expected_time, profile.timezone ?? 'UTC').toISOString() : null,
+        startsAt: time === null ? null : new Date(time).toISOString(),
         expectedPeriod: row.expected_period,
         tier: tierFor({ kind: row.category === 'medication' ? 'medication' : 'task', startsAt: row.expected_time, location: null }),
         preparationMinutes: row.preparation_minutes ?? undefined,

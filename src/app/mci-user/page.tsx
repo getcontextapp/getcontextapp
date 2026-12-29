@@ -6,6 +6,7 @@ import { linkSavedPhoneToAuth } from '@/lib/auth-phone'
 import { getHouseholdMembers } from '@/lib/household-links'
 import { ensureRepeatOccurrencesForDate } from '@/lib/task-scheduling-server'
 import { getCalendarDashboardData } from '@/lib/calendar-sync'
+import { addDaysToKey } from '@/lib/task-scheduling'
 import MCIUserClient from './MCIUserClient'
 
 function dashboardSource(value: string | string[] | undefined) {
@@ -59,7 +60,8 @@ export default async function MCIUserPage({
     .from('planned_activities')
     .select('*')
     .eq('household_id', profile.household_id)
-    .eq('planned_for', todayKey)
+    .gte('planned_for', addDaysToKey(todayKey, -2))
+    .lte('planned_for', addDaysToKey(todayKey, 2))
     .in('status', ['planned', 'not_now', 'confirmed'])
     .order('created_at', { ascending: true })
 
