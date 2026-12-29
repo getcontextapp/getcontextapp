@@ -32,7 +32,18 @@ export async function reserveUsage(accountId: string, feature: UsageFeature) {
     p_account: accountId, p_feature: feature,
   })
   if (error) throw new Error('Could not check the plan limit.')
-  return data === true
+  return typeof data === 'string' ? data : null
+}
+
+export async function releaseUsage(accountId: string, feature: UsageFeature, period: string) {
+  try {
+    const { error } = await createServiceClient().rpc('release_account_usage', {
+      p_account: accountId, p_feature: feature, p_period: period,
+    })
+    if (error) console.error('[Entitlements] Could not release a usage reservation.')
+  } catch {
+    console.error('[Entitlements] Could not release a usage reservation.')
+  }
 }
 
 export async function participantIdForUser(userId: string) {

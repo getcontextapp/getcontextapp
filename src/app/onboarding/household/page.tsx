@@ -69,7 +69,7 @@ export default function HouseholdPage() {
       })
 
       window.sessionStorage.removeItem('context-onboarding-setup')
-      router.push('/onboarding/intro')
+      router.push('/onboarding/plan')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create household')
     } finally {

@@ -75,6 +75,10 @@ export function PhotoCapture({ items, photo, onPhoto, onCheck, pending }: {
         body: JSON.stringify({ image: await preparePhoto(photo), id: id.current, keepOnly }),
       })
       const result = await response.json()
+      if (response.status === 429 && result.limit === 'photos') {
+        router.push(result.kept ? '/mci-user/limit/photos?kept=1' : '/mci-user/limit/photos')
+        return
+      }
       if (response.status === 409) id.current = null
       if (!response.ok) throw new Error(result.error || 'Context could not keep the photo.')
       setKept(true)

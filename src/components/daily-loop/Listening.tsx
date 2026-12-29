@@ -32,7 +32,7 @@ export function Listening({ text, onTranscript, onStart }: {
         onText={words => {
           onTranscript(words)
           if (words) router.push('/mci-user/add')
-        }} /> : <WebSpeechMicButton value={text} onChange={onTranscript} onStart={onStart} onNotice={setNotice}
+        }} /> : <WebSpeechMicButton value={text} onChange={onTranscript} onStart={onStart} onLimit={() => router.push('/mci-user/limit/spoken')} onNotice={setNotice}
           ariaLabel="Start listening" useControl listeningScreen showTranscript={showWords} />}
       {notice && <p role="status">{notice}</p>}
       <Open href="/mci-user/add" label="Review or type your words" />

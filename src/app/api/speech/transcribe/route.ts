@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
+import { participantIdForUser, releaseUsage, reserveUsage } from '@/lib/entitlements'
 
 const MAX_AUDIO = 25_000_000
 
@@ -15,6 +16,18 @@ export async function POST(request: Request) {
   if (!mime || !extension || !request.body) return NextResponse.json({ error: 'Choose a supported audio recording.' }, { status: 415 })
   if (Number(request.headers.get('content-length')) > MAX_AUDIO) {
     return NextResponse.json({ error: 'This recording is too large.' }, { status: 413 })
+  }
+
+  let accountId: string
+  let period: string | null
+  try {
+    accountId = await participantIdForUser(user.id)
+    period = await reserveUsage(accountId, 'spoken')
+    if (!period) {
+      return NextResponse.json({ error: 'Your spoken entries limit has been reached.', limit: 'spoken' }, { status: 429 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'Context could not check your plan.' }, { status: 503 })
   }
 
   const boundary = 'context-' + crypto.randomUUID()
@@ -51,9 +64,13 @@ export async function POST(request: Request) {
     if (!response.ok) throw new Error()
     const result: { text?: unknown } = await response.json()
     const text = typeof result.text === 'string' ? result.text.trim() : ''
-    if (!text) return NextResponse.json({ error: 'Context could not hear that clearly' }, { status: 422 })
+    if (!text) {
+      await releaseUsage(accountId, 'spoken', period)
+      return NextResponse.json({ error: 'Context could not hear that clearly' }, { status: 422 })
+    }
     return NextResponse.json({ text }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
+    await releaseUsage(accountId, 'spoken', period)
     return NextResponse.json({ error: size > MAX_AUDIO ? 'This recording is too large.' : 'Context could not hear that clearly' },
       { status: size > MAX_AUDIO ? 413 : 502 })
   }

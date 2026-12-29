@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServerClient, createServiceClient } from '@/lib/supabase-server'
 import { extractPhotoItems } from '@/lib/anthropic'
 import { readPhotoItems } from '@/lib/photo-items'
+import { participantIdForUser, releaseUsage, reserveUsage } from '@/lib/entitlements'
 
 const bucket = 'capture-photos'
 const maxBytes = 2_500_000
@@ -38,9 +39,21 @@ export async function POST(request: Request) {
   }
   const headers = { 'Cache-Control': 'no-store' }
   if (input.keepOnly === true) return NextResponse.json({ id, items: [] }, { headers })
+  let accountId: string
+  let period: string | null
+  try {
+    accountId = await participantIdForUser(user.id)
+    period = await reserveUsage(accountId, 'photos')
+    if (!period) {
+      return NextResponse.json({ error: 'Your photograph limit has been reached.', limit: 'photos', kept: true }, { status: 429 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'Context could not check your plan.' }, { status: 503 })
+  }
   try {
     return NextResponse.json({ id, items: readPhotoItems(await extractPhotoItems(image)) }, { headers })
   } catch {
+    await releaseUsage(accountId, 'photos', period)
     return NextResponse.json({ id, items: [], extractionFailed: true }, { headers })
   }
 }

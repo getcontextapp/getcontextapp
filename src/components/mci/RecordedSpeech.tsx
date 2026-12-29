@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Control } from '@/components/today/primitives'
 import { stack } from '@/components/daily-loop/frame-style'
 
@@ -9,6 +10,7 @@ const mimeTypes = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus
 export function RecordedSpeech({ onText, onStart, onType }: {
   onText: (text: string) => void; onStart?: () => void; onType?: () => void
 }) {
+  const router = useRouter()
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
   const audio = useRef<AudioContext | null>(null)
@@ -60,6 +62,7 @@ export function RecordedSpeech({ onText, onStart, onType }: {
         method: 'POST', body: blob, headers: { 'Content-Type': blob.type }, signal: controller.signal,
       })
       const result = await response.json()
+      if (response.status === 429 && result.limit === 'spoken') { router.push('/mci-user/limit/spoken'); return }
       if (!response.ok || typeof result.text !== 'string' || !result.text.trim()) throw new Error()
       if (!active.current) return
       onText(result.text.trim())

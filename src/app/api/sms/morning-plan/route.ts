@@ -1,7 +1,7 @@
 import { answeredDoseIds } from '@/lib/medication-reminders'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
-import { sendSMS } from '@/lib/twilio'
+import { sendParticipantText } from '@/lib/participant-text'
 import { buildMorningPrompt, logSmsMessage } from '@/lib/sms'
 import { getLocalDateKey, getUtcRangeForLocalDay } from '@/lib/dates'
 import { getMciProfilesForSms } from '@/lib/household-links'
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
       expected_time: item.expected_time,
       expected_period: item.expected_period,
     })))
-    const { sid, status, error } = await sendSMS(profile.phone_e164, body)
+    const { sid, status, error } = await sendParticipantText(profile.id, profile.phone_e164, body)
 
     await logSmsMessage(supabase, {
       householdId: profile.household_id,

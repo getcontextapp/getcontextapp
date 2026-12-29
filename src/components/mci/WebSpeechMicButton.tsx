@@ -50,6 +50,7 @@ interface Props {
   ariaLabel?: string
   surface?: 'plan' | 'reflection'
   onStart?: () => void
+  onLimit?: () => void
   useControl?: boolean
   showTranscript?: boolean
   listeningScreen?: boolean
@@ -72,11 +73,14 @@ export default function WebSpeechMicButton({
   ariaLabel = 'Speak',
   surface = 'plan',
   onStart,
+  onLimit,
   useControl = false,
   showTranscript = true,
   listeningScreen = false,
 }: Props) {
   const [listening, setListening] = useState(false)
+  const startingRef = useRef(false)
+  const startRequest = useRef<AbortController | null>(null)
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
   const baseTextRef = useRef('')
   const sessionTranscriptRef = useRef('')
@@ -111,6 +115,7 @@ export default function WebSpeechMicButton({
 
   useEffect(() => {
     return () => {
+      startRequest.current?.abort()
       recognitionRef.current?.stop()
     }
   }, [])
@@ -120,7 +125,7 @@ export default function WebSpeechMicButton({
     setListening(false)
   }
 
-  function startRecognition(baseText: string) {
+  async function startRecognition(baseText: string) {
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
     if (!Recognition) {
       onNotice?.('Voice not available on this browser. Please type instead.')
@@ -128,6 +133,29 @@ export default function WebSpeechMicButton({
       return
     }
 
+    if (startingRef.current || recognitionRef.current) return
+    startingRef.current = true
+    const controller = new AbortController()
+    startRequest.current = controller
+    try {
+      const response = await fetch('/api/plan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start_browser_speech' }), signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      if (response.status === 429) {
+        if (onLimit) onLimit()
+        else onNotice?.('You have reached today’s spoken entry limit.')
+        return
+      }
+      if (!response.ok) throw new Error()
+    } catch {
+      if (!controller.signal.aborted) onNotice?.('Context could not check your plan. Please type instead.')
+      return
+    } finally {
+      startingRef.current = false
+      startRequest.current = null
+    }
     onNotice?.(null)
     const recognition = new Recognition()
     recognitionRef.current = recognition
@@ -199,7 +227,7 @@ export default function WebSpeechMicButton({
   }
 
   function startListening() {
-    startRecognition(latestValueRef.current)
+    void startRecognition(latestValueRef.current)
   }
 
   if (useControl) return <Control label={listening ? (listeningScreen ? 'Stop' : 'Stop voice input') : ariaLabel}

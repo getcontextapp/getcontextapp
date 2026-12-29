@@ -1,3 +1,4 @@
+import { sendParticipantText } from '@/lib/participant-text'
 import { taskDateInZone, taskTimeInZone } from '@/lib/today-view'
 import { addDaysToKey } from '@/lib/task-scheduling'
 import { doseWindow } from '@/lib/medication-answers'
@@ -6,8 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase-server'
 import { getLocalDateKey } from '@/lib/dates'
 import { sendPushNotification } from '@/lib/push-notifications'
-import { APP_URL, buildCarePartnerReminderFallback, buildScheduledReminderSms, logSmsMessage } from '@/lib/sms'
-import { sendSMS } from '@/lib/twilio'
+import { APP_URL, buildScheduledReminderSms, logSmsMessage } from '@/lib/sms'
 import { deliveriesDueForPoll, type NotificationProfile, type SchedulableItem, tierFor } from '@/lib/notification-scheduler'
 import { hasValidCronAuth } from '@/lib/cron-auth'
 
@@ -118,7 +118,7 @@ async function deliver(supabase: any, profile: ProfileRow, preference: any, deli
   const pushWorked = channels.includes('push')
   if (!pushWorked && preference?.sms_enabled !== false && profile.phone_e164) {
     const body = smsBodyForDelivery(delivery, profile.timezone || 'UTC')
-    const result = await sendSMS(profile.phone_e164, body)
+    const result = await sendParticipantText(profile.id, profile.phone_e164, body)
     smsStatus = { status: result.status, error: result.error, sent: Boolean(result.sid && result.status !== 'failed') }
     await logSmsMessage(supabase, {
       householdId: profile.household_id,
@@ -146,28 +146,7 @@ async function deliver(supabase: any, profile: ProfileRow, preference: any, deli
       outcome: result.sid && result.status !== 'failed' ? 'sent' : 'failed',
       metadata: { rung: delivery.rung, status: result.status },
     })
-    if (!channels.includes('sms') && delivery.tier === 1 && !isMedication) {
-      // A Tier 1 SMS failure is mirrored to the linked care partner, when one
-      // exists. This is a delivery fallback, not an automatic share for solo
-      // accounts.
-      const { data: carePartner } = await supabase.from('profiles')
-        .select('id,phone_e164,display_name')
-        .eq('household_id', profile.household_id)
-        .eq('role', 'care_partner')
-        .not('phone_e164', 'is', null)
-        .maybeSingle()
-      if (carePartner?.phone_e164) {
-        const fallbackBody = buildCarePartnerReminderFallback(profile.display_name, detail)
-        const fallback = await sendSMS(carePartner.phone_e164, fallbackBody)
-        await supabase.from('notification_delivery_attempts').insert({
-          profile_id: carePartner.id,
-          item_id: isAnchor ? null : delivery.itemId,
-          channel: 'care_partner',
-          outcome: fallback.sid && fallback.status !== 'failed' ? 'sent' : 'failed',
-          metadata: { rung: delivery.rung, source: 'tier1_sms_fallback' },
-        })
-      }
-    }
+
   }
   const eventValues = {
     channels,
@@ -242,7 +221,7 @@ async function deliverPendingSmsFallbacks(supabase: any, profile: ProfileRow, pr
           minutes: template.lead_minutes,
         })
       : buildScheduledReminderSms(event.body)
-    const sms = await sendSMS(profile.phone_e164, body)
+    const sms = await sendParticipantText(profile.id, profile.phone_e164, body)
     const sent = Boolean(sms.sid && sms.status !== 'failed')
     const itemId = event.metadata?.planned_activity_id ?? event.metadata?.calendar_event_id ?? null
     await logSmsMessage(supabase, {
@@ -269,23 +248,7 @@ async function deliverPendingSmsFallbacks(supabase: any, profile: ProfileRow, pr
       delivery_status: { ...(event.delivery_status ?? {}), sms: { sent, status: sms.status, error: sms.error } },
       metadata: { ...event.metadata, sms_fallback_attempted_at: now.toISOString() },
     }).eq('id', event.id)
-    if (!sent && event.metadata?.tier === 1 && !medication) {
-      const { data: carePartner } = await supabase.from('profiles')
-        .select('id,phone_e164').eq('household_id', profile.household_id).eq('role', 'care_partner')
-        .not('phone_e164', 'is', null).maybeSingle()
-      if (carePartner?.phone_e164) {
-        const fallbackBody = buildCarePartnerReminderFallback(profile.display_name, event.body)
-        const fallback = await sendSMS(carePartner.phone_e164, fallbackBody)
-        await supabase.from('notification_delivery_attempts').insert({
-          notification_event_id: event.id,
-          profile_id: carePartner.id,
-          item_id: itemId,
-          channel: 'care_partner',
-          outcome: fallback.sid && fallback.status !== 'failed' ? 'sent' : 'failed',
-          metadata: { source: 'tier1_sms_fallback' },
-        })
-      }
-    }
+
     results.push({ notification_event_id: event.id, outcome: sent ? 'sms_fallback_sent' : 'sms_fallback_failed' })
   }
   return results

@@ -53,7 +53,7 @@ grant all on public.account_usage to service_role;
 -- Serialize reservations against the entitlement row. Date boundaries use the
 -- participant's timezone, and the same rows are displayed on the plan page.
 create function public.reserve_account_usage(p_account uuid, p_feature text)
-returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+returns date language plpgsql security definer set search_path = public, pg_temp as $$
 declare e account_entitlement; tz text; day date; cap integer; n integer;
 begin
   select * into e from account_entitlement where account_id = p_account for update;
@@ -72,10 +72,19 @@ begin
     on conflict do nothing;
   update account_usage set used = used + 1 where account_id = p_account and feature = p_feature
     and period_start = day and (cap is null or used < cap) returning used into n;
-  return n is not null;
+  return case when n is not null then day end;
 end $$;
 revoke all on function public.reserve_account_usage(uuid,text) from public, anon, authenticated;
 grant execute on function public.reserve_account_usage(uuid,text) to service_role;
+
+-- Release only a failed operation's reservation, in its original period.
+create function public.release_account_usage(p_account uuid, p_feature text, p_period date)
+returns void language sql security definer set search_path = public, pg_temp as $$
+  update account_usage set used = used - 1
+  where account_id = p_account and feature = p_feature and period_start = p_period and used > 0
+$$;
+revoke all on function public.release_account_usage(uuid,text,date) from public, anon, authenticated;
+grant execute on function public.release_account_usage(uuid,text,date) to service_role;
 
 alter table public.account_entitlement add column trial_started_at timestamptz;
 create function public.start_solo_trial(p_account uuid) returns boolean language plpgsql security definer

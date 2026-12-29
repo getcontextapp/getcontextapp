@@ -48,6 +48,7 @@ export default async function SettingsPage() {
         <FlatRow title="One thing at a time" description="Calm mode" href="/mci-user/calm" />
       </FlatGroup>
       <FlatGroup title="Account">
+        <FlatRow title="Your plan" href="/mci-user/settings/plan" />
         <FlatRow title="Your name" href={preference('name')} />
         <FlatRow title="Close your account" href={settings + '/close'} />
       </FlatGroup>

@@ -9,7 +9,7 @@ import { OnboardingFrame, onboardingField, onboardingStack } from '@/components/
 import tokens from '../../../docs/handoff/design-tokens.json'
 import type { UserRole } from '@/types'
 
-type Step = 'role' | 'support' | 'profile'
+type Step = 'role' | 'profile'
 type SupportMode = 'solo' | 'shared'
 
 export default function OnboardingPage() {
@@ -107,27 +107,22 @@ export default function OnboardingPage() {
   }
 
   if (step === 'role') {
+    const { color, type, space, radius } = tokens
+    const choice = (label: string, note: string, selectedRole: UserRole) =>
+      <button type="button" onClick={() => { setRole(selectedRole); setSupportMode(selectedRole === 'mci_user' ? 'solo' : null); setStep('profile') }}
+        style={{ display: 'grid', gap: space.gap.default, padding: space.pageGutter, textAlign: 'left',
+          border: `2px solid ${color.text.ink.value}`, borderRadius: radius.control }}>
+        <span style={{ fontSize: type.scale.screen.size, lineHeight: tokens.calendar.headingLineHeight,
+          fontWeight: type.scale.screen.weight }}>{label}</span>
+        <span style={{ color: color.text.secondary.value, lineHeight: type.scale.bodyText.lineHeight }}>{note}</span>
+      </button>
     return <OnboardingFrame title="Who is Context for?"
-      description="Choose whether you will keep your own day or help someone with theirs.">
-      <Control label="It is for me" variant="primary"
-        onClick={() => { setRole('mci_user'); setSupportMode(null); setStep('support') }} />
-      <p>You keep your own day. You can ask someone to help later.</p>
-      <Control label="I am helping someone" onClick={() => { setRole('care_partner'); setStep('profile') }} />
-      <p>Use the joining code they give you. They decide what you can see.</p>
-    </OnboardingFrame>
-  }
-
-  if (step === 'support') {
-    return <OnboardingFrame title="Will someone support you in Context?"
-      description="This only asks whether another person will use Context with you. You can invite someone later.">
-      <ActionPair primary={{ label: 'Yes', onClick: () => {
-        setSupportMode('shared'); setStep('profile')
-      } }} secondary={{ label: 'No', onClick: () => {
-        setSupportMode('solo'); setStep('profile')
-      } }} />
-      <Control label="Back" onClick={() => {
-        setRole(null); setSupportMode(null); setStep('role')
-      }} />
+      description="This decides whose day it is. It is not about who is holding the phone right now.">
+      {choice('It is for me', 'You keep your own day. If you want someone to help, you can ask them later.', 'mci_user')}
+      {choice('I am helping someone', 'They send you a code. You set up your side and pay, and they decide what you can see.', 'care_partner')}
+      <p>Context cannot be set up for someone who is not there. The person has to answer a few questions themselves, on their own phone, before anyone can see anything of theirs.</p>
+      <Control label="This is a new phone" variant="bare" height="comfortable" onClick={() => router.push('/auth/new-phone')} />
+      <p>Some people who would benefit cannot answer those questions. For them, Context works on its own, without anyone sharing.</p>
     </OnboardingFrame>
   }
 
@@ -172,7 +167,7 @@ export default function OnboardingPage() {
       </p>
       {error && <p role="alert" style={{ color: color.caution.ink.value }}>{error}</p>}
       <ActionPair primary={{ label: 'Back', variant: 'secondary', disabled: loading,
-        onClick: () => setStep(role === 'mci_user' ? 'support' : 'role') }}
+        onClick: () => setStep('role') }}
         secondary={{ label: loading ? 'Saving…' : 'Continue', type: 'submit', variant: 'primary',
           disabled: loading || !displayName.trim() || !email.trim() || !phone.trim() || !smsConsent }} />
     </form>

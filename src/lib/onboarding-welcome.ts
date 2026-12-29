@@ -1,6 +1,6 @@
+import { sendParticipantText } from '@/lib/participant-text'
 import { createServiceClient } from '@/lib/supabase-server'
 import { buildWelcomeMessage, logSmsMessage } from '@/lib/sms'
-import { sendSMS } from '@/lib/twilio'
 import { trackEvent } from '@/lib/analytics'
 import type { Profile } from '@/types'
 
@@ -20,7 +20,7 @@ export async function sendOnboardingWelcome(profile: Profile) {
   if (existing) return
 
   const body = buildWelcomeMessage(profile.display_name, profile.role)
-  const result = await sendSMS(profile.phone_e164, body)
+  const result = await sendParticipantText(profile.id, profile.phone_e164, body)
 
   await logSmsMessage(service, {
     householdId: profile.household_id,
