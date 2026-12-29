@@ -5,39 +5,64 @@ import { useRouter } from 'next/navigation'
 import { deviceTimeZoneCookie, validTimeZone } from '@/lib/device-time-zone'
 
 const TimeZoneContext = createContext<string | undefined>(undefined)
+const writes = new Map<string, Promise<void>>()
+const desiredZones = new Map<string, string>()
+const savedZones = new Map<string, string>()
+
+function persistTimeZone(userId: string, zone: string) {
+  const key = `context-timezone-sync:${userId}`
+  desiredZones.set(key, zone)
+  if (writes.has(key)) return
+  const request = writeTimeZone(key, zone).finally(() => {
+    writes.delete(key)
+    const next = desiredZones.get(key)
+    if (next && next !== zone) persistTimeZone(userId, next)
+  })
+  writes.set(key, request)
+}
+
+async function writeTimeZone(key: string, zone: string) {
+  if (savedZones.get(key) === zone) return
+
+  // A short pending entry covers a full-page navigation while keepalive finishes.
+  const pending = `${zone}:${Date.now() + 30_000}`
+  try {
+    const entry = sessionStorage.getItem(key)
+    if (entry === zone || (entry?.startsWith(`${zone}:`) && Number(entry.split(':')[1]) > Date.now())) return
+    sessionStorage.setItem(key, pending)
+  } catch {}
+
+  let saved = false
+  try {
+    const response = await fetch('/api/profile/timezone', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timezone: zone }),
+      keepalive: true,
+    })
+    saved = response.status === 204
+  } catch {
+    // A failed write can be retried when the participant returns online.
+  } finally {
+    if (saved) savedZones.set(key, zone)
+    try {
+      if (sessionStorage.getItem(key) === pending) {
+        if (saved) sessionStorage.setItem(key, zone)
+        else sessionStorage.removeItem(key)
+      }
+    } catch {}
+  }
+}
 
 export function useDeviceTimeZone(fallback: string) {
   return useContext(TimeZoneContext) ?? fallback
 }
 
-export function DeviceTimeZone({ children }: { children: ReactNode }) {
+export function DeviceTimeZone({ children, userId }: { children: ReactNode; userId?: string }) {
   const router = useRouter()
   const [zone, setZone] = useState<string>()
 
   useEffect(() => {
-    let saved: string | undefined
-    let requested: string | undefined
-    let saving = false
-    let disposed = false
-
-    async function persist() {
-      if (saving || !requested || requested === saved || disposed) return
-      const current = requested
-      saving = true
-      try {
-        const response = await fetch('/api/profile/timezone', {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ timezone: current }),
-        })
-        if (response.ok) saved = current
-      } catch {
-        // The visible timezone still comes from the device. Retry when online or focused.
-      } finally {
-        saving = false
-        if (requested !== current) void persist()
-      }
-    }
-
     function sync() {
       const current = validTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
       if (!current) return
@@ -47,24 +72,21 @@ export function DeviceTimeZone({ children }: { children: ReactNode }) {
         document.cookie = `${cookie}; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`
         router.refresh()
       }
-      requested = current
-      void persist()
+      if (userId) void persistTimeZone(userId, current)
     }
 
-    queueMicrotask(() => { if (!disposed) sync() })
-    window.addEventListener('focus', sync)
+    const initial = window.setTimeout(sync, 0)
+    const onVisible = () => { if (document.visibilityState === 'visible') sync() }
     window.addEventListener('online', sync)
     window.addEventListener('pageshow', sync)
-    const onVisible = () => { if (document.visibilityState === 'visible') sync() }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
-      disposed = true
-      window.removeEventListener('focus', sync)
+      window.clearTimeout(initial)
       window.removeEventListener('online', sync)
       window.removeEventListener('pageshow', sync)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [router])
+  }, [router, userId])
 
   return <TimeZoneContext.Provider value={zone}>{children}</TimeZoneContext.Provider>
 }
