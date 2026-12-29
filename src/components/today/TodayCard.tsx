@@ -53,7 +53,7 @@ function emptyBandText(key: BandKey, total: number, finished: number) {
   return 'Nothing else planned for a specific time today.'
 }
 
-function ItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
+export function TodayItemRow({ item, timeZone, onTaskAction, appointmentDetailsHref, onAppointmentMark, onAppointmentReminder,
   onAppointmentAddToContext, onAppointmentHide, onMove, onMore, openMoreId, onToggleMore,
   busyTaskIds, busyEventIds, openAppointmentActionId, onToggleAppointmentAction, now, doseStatus, onDoseSkip, pendingDoseId
 }: Omit<TodayCardProps, 'tasks' | 'events' | 'appointmentError' | 'planError' | 'hiddenAppointmentTitle' | 'onUndoAppointmentHide'> & { item: TodayItem; now: number }) {
@@ -159,7 +159,7 @@ export default function TodayCard({ featuredId, recapHref, appointmentDetailsHre
         : band.map(item => {
           const id = todayItemDomId(item.kind, item.kind === 'task' ? item.task.id : item.event.id)
           return <BandCard id={id} key={id} tone={key} answered={key === 'completed'}>
-            <ItemRow doseStatus={doseStatus} onDoseSkip={onDoseSkip} pendingDoseId={pendingDoseId} item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
+            <TodayItemRow doseStatus={doseStatus} onDoseSkip={onDoseSkip} pendingDoseId={pendingDoseId} item={item} timeZone={timeZone} onTaskAction={onTaskAction} appointmentDetailsHref={appointmentDetailsHref} onAppointmentMark={onAppointmentMark}
               onAppointmentReminder={onAppointmentReminder} onAppointmentAddToContext={onAppointmentAddToContext}
               onAppointmentHide={onAppointmentHide} onMove={onMove} onMore={onMore}
               openMoreId={openMoreId} onToggleMore={onToggleMore} busyTaskIds={busyTaskIds} busyEventIds={busyEventIds}

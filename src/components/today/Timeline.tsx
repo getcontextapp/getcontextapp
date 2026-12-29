@@ -19,7 +19,7 @@ export function Timeline({ stops }: { stops: readonly TimelineStop[] }) {
         <strong style={{ flex: '1', fontSize: type.scale.sentence.size, fontWeight: type.scale.sentence.weight }}>{stop.title}</strong>
         <span style={{ whiteSpace: 'nowrap', ...detail }}>{stop.time}</span>
       </div>
-      {stop.complete && <span style={detail}>Completed</span>}
+      {stop.complete && <span style={detail}>Finished today</span>}
       {stop.next && <p style={{ ...detail, marginBlockStart: space.gap.default, padding: space.gap.default,
         backgroundColor: stop.next.kind === 'assist' ? color.surface.card.value : undefined,
         color: stop.next.kind === 'assist' ? color.affirm.green.value : detail.color }}>

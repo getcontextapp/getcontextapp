@@ -10,7 +10,7 @@ export default function EditTaskSheet({ task, onSaved, onClose, onDelete }: {
   task: PlannedActivity
   onSaved: (task: PlannedActivity, removedTaskIds?: string[]) => void
   onClose: () => void
-  onDelete: (action?: 'delete' | 'remove_today' | 'stop_repeating') => void
+  onDelete?: (action?: 'delete' | 'remove_today' | 'stop_repeating') => void
 }) {
   const [note, setNote] = useState(task.note || task.label)
   const [period, setPeriod] = useState<ExpectedPeriod>(task.expected_period)
@@ -63,10 +63,10 @@ export default function EditTaskSheet({ task, onSaved, onClose, onDelete }: {
         <ChoiceGrid label="Apply changes to" selected={seriesScope} options={[
           { value: 'one', label: 'This task only' }, { value: 'future', label: 'This and future' },
         ] as const} onSelect={setSeriesScope} />
-        <Control label="Remove from today" disabled={saving} onClick={() => onDelete('remove_today')} />
-        <Control label="Stop repeating" disabled={saving} onClick={() => onDelete('stop_repeating')} />
+        {onDelete && <Control label="Remove from today" disabled={saving} onClick={() => onDelete('remove_today')} />}
+        {onDelete && <Control label="Stop repeating" disabled={saving} onClick={() => onDelete('stop_repeating')} />}
       </>}
-      {!isRepeatingTask && <Control label="Delete task" disabled={saving} onClick={() => onDelete('delete')} />}
+      {!isRepeatingTask && onDelete && <Control label="Delete task" disabled={saving} onClick={() => onDelete('delete')} />}
       {error && <p role="alert">{error}</p>}
     </div>
   </Sheet>
