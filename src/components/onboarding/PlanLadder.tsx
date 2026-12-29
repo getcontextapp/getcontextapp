@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Control } from '@/components/today/primitives'
 import { Frame } from '@/components/daily-loop/Frame'
@@ -17,6 +17,10 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
+  const activeRequest = useRef<AbortController | null>(null)
+  useEffect(() => () => activeRequest.current?.abort(), [])
+  const [trialFailed, setTrialFailed] = useState(false)
   const [error, setError] = useState('')
   const name = partnerName || 'The person helping you'
   const free = together ? ['Everything on the solo free plan', `${name} can see what is on your day`,
@@ -27,17 +31,34 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
     'You decide each thing they can do, one at a time'] : soloPlus
 
   async function choose(action: 'free' | 'trial') {
-    setBusy(true); setError('')
+    if (submitting.current) return
+    submitting.current = true
+    const request = new AbortController()
+    activeRequest.current = request
+    setBusy(true)
+    setError('')
+    setTrialFailed(false)
     try {
       const res = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action }) })
-      const result = await res.json()
-      if (!res.ok) throw new Error(result.error || 'Your plan could not be saved.')
-      router.push(fromSettings ? '/mci-user/settings/plan' : '/onboarding/intro')
-      router.refresh()
-    } catch (e) { setError(e instanceof Error ? e.message : 'Your plan could not be saved.') }
-    finally { setBusy(false) }
+        body: JSON.stringify({ action }), signal: request.signal })
+      if (!res.ok) {
+        const result = await res.json().catch(() => null)
+        throw new Error(result?.error || 'Context could not check your plan. Please try again.')
+      }
+      if (request.signal.aborted) return
+      router.replace(fromSettings ? '/mci-user/settings/plan' : '/onboarding/intro')
+    } catch (e) {
+      if (request.signal.aborted) return
+      setTrialFailed(action === 'trial')
+      setError(action === 'trial' ? 'Context could not start your trial. You can try again or stay on free.'
+        : e instanceof Error ? e.message : 'Context could not check your plan. Please try again.')
+      submitting.current = false
+      setBusy(false)
+    } finally {
+      activeRequest.current = null
+    }
   }
+
   const { color, space, radius, type, icon } = tokens
   const card = { border: `2px solid ${color.line.faint.value}`, borderRadius: radius.control,
     padding: space.pageGutter, marginBlockStart: space.pageGutter }
@@ -82,5 +103,7 @@ export function PlanLadder({ together = false, partnerName, fromSettings = false
       ? 'Moving from the solo plan brings everything with you. Nothing is set up again and nothing is lost.'
       : 'No card needed to start the trial. If you stop paying you go back to free with everything still here.'}</p>
     {error && <p role="alert">{error}</p>}
+    {trialFailed && <Control label="Continue on free" outline="faint-full" height="comfortable" disabled={busy}
+      onClick={() => void choose('free')} />}
   </Frame>
 }

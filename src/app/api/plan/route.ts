@@ -50,7 +50,12 @@ export async function POST(request: Request) {
   const service = createServiceClient()
   if (body.action === 'trial') {
     const { data, error } = await service.rpc('start_solo_trial', { p_account: owner.profile.id })
-    if (error) return NextResponse.json({ error: 'The trial could not be started.' }, { status: 503 })
+    if (error) {
+      console.error('[Plan] Could not start solo trial.', { code: error.code })
+      return NextResponse.json({
+        error: 'Context could not start your trial. You can try again or stay on free.',
+      }, { status: 503 })
+    }
     if (!data) {
       const { data: row } = await owner.db.from('account_entitlement').select('*')
         .eq('account_id', owner.profile.id).maybeSingle()
@@ -61,7 +66,13 @@ export async function POST(request: Request) {
   } else {
     const { data, error } = await service.from('account_entitlement').select('*')
       .eq('account_id', owner.profile.id).single()
-    if (error || effectiveTier(data as Entitlement) !== 'free') return NextResponse.json({ error: 'Change your current plan in Your plan.' }, { status: 409 })
+    // Free onboarding already works without billing. A missing entitlement table
+    // cannot activate a trial or change a plan, but does not have to block entry.
+    if (error && ['42P01', 'PGRST205'].includes(error.code)) return NextResponse.json({ ok: true })
+    if (error) return NextResponse.json({ error: 'Context could not check your plan. Please try again.' }, { status: 503 })
+    if (effectiveTier(data as Entitlement) !== 'free') {
+      return NextResponse.json({ error: 'Change your current plan in Your plan.' }, { status: 409 })
+    }
   }
   return NextResponse.json({ ok: true })
 }
