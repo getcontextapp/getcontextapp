@@ -32,6 +32,9 @@ In `docs/handoff/`, in this order:
 1. `implementation-spec.md` — **start here.** The open items with the exact
    change and an acceptance test for each, the wiring for every feature that
    needs a backend, the per-type row control table, and what done means
+1a. `plans-and-care-partner-spec.md` — the account model, plan selection,
+   entitlements, the join code, and the care partner permission model. Read it
+   before any work on signup, plans, payment or the care partner side
 2. `phase-2-brief.md` — what changed since September, the web-first decision,
    and every product decision made in phase 2
 3. `phase-3-brief.md` — the batch plan and the QA bar
